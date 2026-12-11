@@ -14,6 +14,8 @@ import GuestHub from './GuestHub';
 import ContactMediaKit from './ContactMediaKit';
 import SearchOverlay from './SearchOverlay';
 import MastersInkSelection from './MastersInkSelection';
+import { ArtistProfile, ArticlePage, useArtists, ArtistCardLink, CATEGORY_LABEL } from './ProfilePages';
+import { ARTICLES } from './library';
 
 // Itens escondidos do site (as páginas continuam no ar pelo endereço direto e pelo admin).
 // Para mostrar de novo, troque para true.
@@ -126,12 +128,12 @@ function EventCard({ id, title, date, venue, city, country, desc, imageUrl, isUp
   );
 }
 
-function ArtistCard({ artist, isGold }) {
+function ArtistCard({ artist, isGold, onClick }) {
   const borderColor = isGold ? 'rgba(255,204,13,0.4)' : 'rgba(255,255,255,0.2)';
   const textColor = isGold ? 'var(--wte-gold)' : 'rgba(255,255,255,0.6)';
 
   return (
-    <article className="wte-event-card" style={{ textAlign: 'center', padding: '1rem', position: 'relative', overflow: 'hidden' }}>
+    <article className="wte-event-card" onClick={onClick} style={{ cursor: onClick ? 'pointer' : 'default', textAlign: 'center', padding: '1rem', position: 'relative', overflow: 'hidden' }}>
        {/* Logo da Mestres da Tattoo no fundo, centralizada atrás do artista */}
        <div style={{ 
          position: 'absolute', top: '10px', left: '50%', transform: 'translateX(-50%)', 
@@ -329,8 +331,15 @@ function EventsHub() {
 // --- PÁGINA 2: MAGAZINE ---
 
 function MagazineHub() {
-  const highlights = magazineArticles.filter(a => a.isHighlight);
-  const articles = magazineArticles; // Remove !a.isHighlight filter so they appear in both places
+  const navigate = useNavigate();
+  const [q, setQ] = useState('');
+  const [sec, setSec] = useState('Todas');
+  const highlights = ARTICLES.filter(a => a.highlight).map(a => ({ ...a, imageUrl: a.image }));
+  const sections = ['Todas', ...Array.from(new Set(ARTICLES.map(a => a.section)))];
+  const norm = (t) => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const articles = ARTICLES.filter(a => (sec === 'Todas' || a.section === sec) &&
+    (!q.trim() || norm(a.title + ' ' + a.description + ' ' + a.category).includes(norm(q.trim()))))
+    .map(a => ({ ...a, imageUrl: a.image, desc: a.description }));
   const sliderRef = useRef(null);
 
   useEffect(() => {
@@ -391,7 +400,7 @@ function MagazineHub() {
              style={{ display: 'flex', gap: '1.5rem', overflowX: 'auto', paddingBottom: '2rem', width: '100%' }}
           >
              {highlights.map((hlt, i) => (
-                <div key={i} style={{ flexShrink: 0, width: '320px', height: '400px', borderRadius: '12px', overflow: 'hidden', position: 'relative', border: '1px solid rgba(255,255,255,0.1)', boxShadow: '0 10px 30px rgba(0,0,0,0.8)' }}>
+                <div key={i} onClick={() => navigate(`/magazine/${hlt.slug}`)} style={{ cursor: 'pointer', flexShrink: 0, width: '320px', height: '400px', borderRadius: '12px', overflow: 'hidden', position: 'relative', border: '1px solid rgba(255,255,255,0.1)', boxShadow: '0 10px 30px rgba(0,0,0,0.8)' }}>
                   <img src={hlt.imageUrl} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="Highlight" />
                   <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '2rem 1.5rem 1.5rem', background: 'linear-gradient(0deg, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 100%)' }}>
                      <span style={{ color: 'var(--wte-gold)', fontSize: '0.8rem', fontWeight: 900, textTransform: 'uppercase' }}>{hlt.category}</span>
@@ -408,7 +417,13 @@ function MagazineHub() {
           
           <div className="wte-search-container in-filter" style={{ marginBottom: '3rem', maxWidth: '600px' }}>
             <Search size={15} className="wte-search-icon" style={{ left: '1rem' }}/>
-            <input type="text" className="wte-search-input" placeholder="Pesquisar entrevistas por artista, país, título..." style={{ height: '45px', paddingLeft: '3rem', background: 'rgba(255,255,255,0.05)', borderRadius: '8px' }}/>
+            <input type="text" value={q} onChange={e => setQ(e.target.value)} className="wte-search-input" placeholder="Pesquisar matérias por artista, tema, título..." style={{ height: '45px', paddingLeft: '3rem', background: 'rgba(255,255,255,0.05)', borderRadius: '8px' }}/>
+          </div>
+
+          <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', marginBottom: '2rem' }}>
+            {sections.map(sname => (
+              <button key={sname} onClick={() => setSec(sname)} style={{ padding: '0.55rem 1.1rem', borderRadius: '999px', cursor: 'pointer', fontWeight: 800, fontSize: '0.8rem', letterSpacing: '0.06em', textTransform: 'uppercase', border: '1px solid ' + (sec === sname ? 'var(--wte-gold)' : 'rgba(255,255,255,0.15)'), background: sec === sname ? 'var(--wte-gold)' : 'transparent', color: sec === sname ? '#000' : 'rgba(255,255,255,0.75)' }}>{sname}</button>
+            ))}
           </div>
 
           <h2 className="wte-section-header" style={{ marginBottom: '1rem', fontSize: '2rem' }}>ENTREVISTAS & ARTIGOS</h2>
@@ -416,7 +431,7 @@ function MagazineHub() {
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1.5rem' }}>
              {articles.map((article, idx) => (
-                <article key={idx} className="wte-event-card" style={{ display: 'flex', flexDirection: 'column' }}>
+                <article key={article.slug || idx} className="wte-event-card" onClick={() => navigate(`/magazine/${article.slug}`)} style={{ display: 'flex', flexDirection: 'column', cursor: 'pointer' }}>
                    <div style={{ height: '200px', width: '100%', overflow: 'hidden' }}>
                       <img src={article.imageUrl} alt={article.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                    </div>
@@ -424,11 +439,12 @@ function MagazineHub() {
                      <span style={{ color: 'var(--wte-gold)', fontSize: '0.75rem', fontWeight: 900, marginBottom: '0.5rem', textTransform: 'uppercase' }}>{article.category}</span>
                      <h3 style={{ fontSize: '1.1rem', color: 'white', marginBottom: '1rem', fontWeight: 900 }}>{article.title}</h3>
                      <p style={{ color: 'rgba(255,255,255,0.6)', fontSize: '0.9rem', marginBottom: '1.5rem', lineHeight: 1.4 }}>{article.desc}</p>
-                     <button onClick={() => window.open(article.url || '/magazine.html', '_blank')} style={{ marginTop: 'auto', background: 'transparent', border: '1px solid var(--wte-gold)', color: 'var(--wte-gold)', padding: '0.5rem', borderRadius: '4px', cursor: 'pointer', fontWeight: 700 }}>Ler Artigo</button>
+                     <button onClick={(e) => { e.stopPropagation(); navigate(`/magazine/${article.slug}`); }} style={{ marginTop: 'auto', background: 'transparent', border: '1px solid var(--wte-gold)', color: 'var(--wte-gold)', padding: '0.5rem', borderRadius: '4px', cursor: 'pointer', fontWeight: 700 }}>Ler matéria</button>
                    </div>
                 </article>
              ))}
           </div>
+          {articles.length === 0 && <p style={{ color: 'rgba(255,255,255,0.6)' }}>Nenhuma matéria encontrada.</p>}
         </div>
       </main>
     </div>
@@ -438,12 +454,16 @@ function MagazineHub() {
 // --- PÁGINA 3: ARTISTS ---
 
 function ArtistsHub() {
+  const navigate = useNavigate();
   const [selectedArtist, setSelectedArtist] = useState(null);
+  const allArtists = useArtists();
+  const open = (a) => navigate(`/artists/${a.slug}`);
 
-  const eraDeOuro = featuredArtists.filter(a => a.category === 'Era de Ouro');
-  const lendas = featuredArtists.filter(a => a.category === 'Lendas');
-  const mestres = featuredArtists.filter(a => a.category === 'Mestres');
-  const ranking = featuredArtists.filter(a => a.category === 'Ranking');
+  const convidados = allArtists.filter(a => a.category === 'Convidado' || a.featured);
+  const eraDeOuro = allArtists.filter(a => a.category === 'Era de Ouro');
+  const lendas = allArtists.filter(a => a.category === 'Lendas');
+  const mestres = allArtists.filter(a => a.category === 'Mestres');
+  const ranking = allArtists.filter(a => a.category === 'Ranking');
 
   const getArtistMeta = (name) => {
     const meta = {
@@ -481,7 +501,9 @@ function ArtistsHub() {
       'Ann Savage': { country: 'PHILIPPINES', handle: '@ANNSAVAGETATTOO' },
       'Debora Novati': { country: 'ITALY', handle: '@DEBORANOVATI_TATTOOIST' }
     };
-    return meta[name] || { country: 'INTERNATIONAL', handle: '@' + name.replace(/\s+/g, '').toLowerCase() };
+    const fromLib = allArtists.find(x => x.name === name);
+    if (fromLib && (fromLib.country || fromLib.instagram)) return { country: (fromLib.country || 'INTERNACIONAL').toUpperCase(), handle: fromLib.instagram || '' };
+    return meta[name] || { country: 'INTERNACIONAL', handle: '' };
   };
 
   return (
@@ -512,6 +534,18 @@ function ArtistsHub() {
       <main style={{ backgroundColor: '#050608', padding: '2rem 1.5rem', minHeight: '60vh' }}>
         <div style={{ maxWidth: '1440px', margin: '0 auto' }}>
           
+          {convidados.length > 0 && (
+            <>
+              <div style={{ borderBottom: '1px solid rgba(255,204,13,0.3)', paddingBottom: '1rem', marginBottom: '2rem' }}>
+                <h2 className="wte-section-header" style={{ margin: 0, fontSize: '2.5rem', color: 'var(--wte-gold)', fontWeight: 900, textTransform: 'uppercase' }}>EM DESTAQUE</h2>
+                <p style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.9rem', marginTop: '0.5rem' }}>Artistas convidados e perfis novos do Mestres da Tattoo</p>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '1.2rem', marginBottom: '5rem' }}>
+                {convidados.map(a => <ArtistCardLink key={a.slug} a={a} />)}
+              </div>
+            </>
+          )}
+
           {/* TOP RANKING (MELHORES DO MUNDO) */}
           <div style={{ borderBottom: '1px solid rgba(255,204,13,0.3)', paddingBottom: '1rem', marginBottom: '2rem' }}>
             <h2 className="wte-section-header" style={{ margin: 0, fontSize: '2.5rem', color: 'var(--wte-gold)', fontWeight: 900, textTransform: 'uppercase' }}>OS MELHORES DO MUNDO</h2>
@@ -522,7 +556,7 @@ function ArtistsHub() {
              {ranking.map((artist, idx) => {
                const meta = getArtistMeta(artist.name);
                return (
-                <div key={idx} style={{ background: '#0a0a0c', border: '1px solid var(--wte-gold)', borderRadius: '12px', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+                <div key={idx} onClick={() => open(artist)} style={{ cursor: 'pointer', background: '#0a0a0c', border: '1px solid var(--wte-gold)', borderRadius: '12px', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
                   {/* Photo area */}
                   <div style={{ position: 'relative', height: '350px', background: '#000' }}>
                     <div style={{ position: 'absolute', top: 0, left: 0, right: 0, padding: '1rem', textAlign: 'center', zIndex: 2 }}>
@@ -544,10 +578,10 @@ function ArtistsHub() {
                     </div>
                     
                     <button 
-                      onClick={() => setSelectedArtist({...artist, ...meta})}
+                      onClick={() => open(artist)}
                       style={{ marginTop: 'auto', background: 'transparent', border: 'none', color: 'var(--wte-gold)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 700, padding: 0, cursor: 'pointer', fontSize: '0.9rem' }}
                     >
-                      View Profile
+                      Ver perfil
                       <span style={{ fontSize: '1.2rem' }}>↗</span>
                     </button>
                   </div>
@@ -560,7 +594,7 @@ function ArtistsHub() {
           <h2 className="wte-section-header" style={{ marginBottom: '2rem', fontSize: '2rem', color: 'var(--wte-gold)' }}>LENDAS DA ERA DE OURO</h2>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '1rem', marginBottom: '4rem' }}>
              {eraDeOuro.map((artist, idx) => (
-                <ArtistCard key={idx} artist={artist} isGold={true} onClick={() => setSelectedArtist(artist)} />
+                <ArtistCard key={idx} artist={artist} isGold={true} onClick={() => open(artist)} />
              ))}
           </div>
 
@@ -568,7 +602,7 @@ function ArtistsHub() {
             <h2 className="wte-section-header" style={{ marginBottom: '2rem', fontSize: '2rem', color: 'white' }}>LENDAS</h2>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '1rem', marginBottom: '4rem' }}>
                {lendas.map((artist, idx) => (
-                  <ArtistCard key={idx} artist={artist} isGold={false} onClick={() => setSelectedArtist(artist)} />
+                  <ArtistCard key={idx} artist={artist} isGold={false} onClick={() => open(artist)} />
                ))}
             </div>
 
@@ -576,7 +610,7 @@ function ArtistsHub() {
             <h2 className="wte-section-header" style={{ marginBottom: '2rem', fontSize: '2rem', color: 'white' }}>MESTRES</h2>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '1rem', marginBottom: '4rem' }}>
                {mestres.map((artist, idx) => (
-                  <ArtistCard key={idx} artist={artist} isGold={false} onClick={() => setSelectedArtist(artist)} />
+                  <ArtistCard key={idx} artist={artist} isGold={false} onClick={() => open(artist)} />
                ))}
             </div>
           </div>
@@ -804,7 +838,9 @@ export default function App() {
         <Route path="/auth" element={<AuthPage />} />
         <Route path="/admin" element={<AdminPanel />} />
         <Route path="/magazine" element={<MagazineHub />} />
+        <Route path="/magazine/:slug" element={<ArticlePage Header={Header} />} />
         <Route path="/artists" element={<ArtistsHub />} />
+        <Route path="/artists/:slug" element={<ArtistProfile Header={Header} />} />
         <Route path="/submit" element={<SubmitEventHub />} />
         <Route path="/contato" element={<ContactMediaKit />} />
         
