@@ -1,4 +1,5 @@
 import React from 'react';
+import { trackAction } from './analytics';
 import { Phone, Star, Camera, MessageCircle, ChevronRight, TrendingUp, Users, Target, BarChart, CheckCircle2, Play, BookOpen } from 'lucide-react';
 
 export default function ContactMediaKit() {
@@ -6,6 +7,7 @@ export default function ContactMediaKit() {
   const WHATSAPP_LINK = `https://wa.me/${WHATSAPP_NUMBER}`;
 
   const openWhatsApp = (message) => {
+    trackAction('form_midia_kit', 'Mídia Kit');
     window.open(`${WHATSAPP_LINK}?text=${encodeURIComponent(message)}`, '_blank');
   };
 

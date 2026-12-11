@@ -14,8 +14,9 @@ import GuestHub from './GuestHub';
 import ContactMediaKit from './ContactMediaKit';
 import SearchOverlay from './SearchOverlay';
 import MastersInkSelection from './MastersInkSelection';
-import { ArtistProfile, ArticlePage, useArtists, ArtistCardLink, CATEGORY_LABEL } from './ProfilePages';
+import { ArtistProfile, ArticlePage, useArtists, useArticles, ArtistCardLink, CATEGORY_LABEL } from './ProfilePages';
 import { ARTICLES } from './library';
+import { SiteTracker } from './analytics';
 
 // Itens escondidos do site (as páginas continuam no ar pelo endereço direto e pelo admin).
 // Para mostrar de novo, troque para true.
@@ -334,10 +335,11 @@ function MagazineHub() {
   const navigate = useNavigate();
   const [q, setQ] = useState('');
   const [sec, setSec] = useState('Todas');
-  const highlights = ARTICLES.filter(a => a.highlight).map(a => ({ ...a, imageUrl: a.image }));
-  const sections = ['Todas', ...Array.from(new Set(ARTICLES.map(a => a.section)))];
+  const ALL = useArticles();
+  const highlights = ALL.filter(a => a.highlight).map(a => ({ ...a, imageUrl: a.image }));
+  const sections = ['Todas', ...Array.from(new Set(ALL.map(a => a.section)))];
   const norm = (t) => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const articles = ARTICLES.filter(a => (sec === 'Todas' || a.section === sec) &&
+  const articles = ALL.filter(a => (sec === 'Todas' || a.section === sec) &&
     (!q.trim() || norm(a.title + ' ' + a.description + ' ' + a.category).includes(norm(q.trim()))))
     .map(a => ({ ...a, imageUrl: a.image, desc: a.description }));
   const sliderRef = useRef(null);
@@ -832,6 +834,7 @@ export default function App() {
 
   return (
     <Router>
+      <SiteTracker />
       <Routes>
         <Route path="/" element={<EventsHub />} />
         <Route path="/evento/:id" element={<EventDetails />} />

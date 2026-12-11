@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { trackAction } from './analytics';
 import { useNavigate } from 'react-router-dom';
 import { Send, User, Mail, Smartphone, CreditCard, ArrowLeft } from 'lucide-react';
 
@@ -27,6 +28,7 @@ export default function MastersInkSelection() {
       `*Instagram:* @${formData.instagram}`;
 
     const wppUrl = `https://wa.me/5521985262854?text=${message}`;
+    trackAction('form_masters_ink', 'Seleção Masters Ink');
     window.open(wppUrl, '_blank');
   };
 

@@ -33,6 +33,33 @@ export function useArtists() {
     return [...fromDb, ...ARTISTS.filter(a => !slugs.has(a.slug))];
   }, [extra]);
 }
+// Matérias do acervo + matérias cadastradas pelo admin (tabela mt_articles).
+const textToHtml = (t) => (t || '').split(/\n{2,}/).map(p => p.trim()).filter(Boolean).map(p => {
+  if (/^##\s/.test(p)) return `<h2>${escapeHtml(p.replace(/^##\s*/, ''))}</h2>`;
+  if (/^>\s/.test(p)) return `<blockquote>${escapeHtml(p.replace(/^>\s*/, ''))}</blockquote>`;
+  if (/^https?:\/\/\S+\.(jpe?g|png|webp|gif)(\?\S*)?$/i.test(p)) return `<img src="${escapeHtml(p)}" alt="">`;
+  return `<p>${escapeHtml(p).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>')}</p>`;
+}).join('');
+export function useArticles() {
+  const [extra, setExtra] = useState([]);
+  useEffect(() => {
+    let off = false;
+    supabase.from('mt_articles').select('*').eq('published', true).order('created_at', { ascending: false })
+      .then(({ data, error }) => { if (!off && !error) setExtra(data || []); });
+    return () => { off = true; };
+  }, []);
+  return useMemo(() => {
+    const fromDb = extra.map(r => ({
+      slug: r.slug, title: r.title, description: r.description || '', category: r.category || 'Matéria', section: r.section || 'Cultura',
+      author: r.author || 'Redação Mestres', date: new Date(r.created_at).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }),
+      image: r.cover_url, highlight: !!r.highlight,
+      content: textToHtml(r.body) + (Array.isArray(r.gallery) && r.gallery.length ? r.gallery.map(g => `<img src="${escapeHtml(g)}" alt="">`).join('') : ''),
+      fromDb: true,
+    }));
+    const slugs = new Set(fromDb.map(a => a.slug));
+    return [...fromDb, ...ARTICLES.filter(a => !slugs.has(a.slug))];
+  }, [extra]);
+}
 const escapeHtml = (s) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const CSS = `
@@ -133,6 +160,7 @@ export function ArtistProfile({ Header }) {
   const { slug } = useParams();
   const navigate = useNavigate();
   const artists = useArtists();
+  const articles = useArticles();
   const [lb, setLb] = useState(null);
   const a = artists.find(x => x.slug === slug);
   useEffect(() => { window.scrollTo(0, 0); }, [slug]);
@@ -147,8 +175,8 @@ export function ArtistProfile({ Header }) {
       </div>
     );
   }
-  const related = (a.articles || []).map(s => ARTICLES.find(x => x.slug === s)).filter(Boolean);
-  const nameHits = ARTICLES.filter(x => !related.includes(x) && x.title.toLowerCase().includes(a.name.toLowerCase()));
+  const related = (a.articles || []).map(s => articles.find(x => x.slug === s)).filter(Boolean);
+  const nameHits = articles.filter(x => !related.includes(x) && x.title.toLowerCase().includes(a.name.toLowerCase()));
   const allRelated = [...related, ...nameHits].slice(0, 6);
   const more = artists.filter(x => x.category === a.category && x.slug !== a.slug).slice(0, 8);
   const gallery = (a.gallery || []).filter(Boolean);
@@ -218,7 +246,8 @@ export function ArticlePage({ Header }) {
   const { slug } = useParams();
   const navigate = useNavigate();
   const artists = useArtists();
-  const a = ARTICLES.find(x => x.slug === slug);
+  const ARTS = useArticles();
+  const a = ARTS.find(x => x.slug === slug);
   useEffect(() => { window.scrollTo(0, 0); }, [slug]);
   if (!a) {
     return (
@@ -231,8 +260,8 @@ export function ArticlePage({ Header }) {
     );
   }
   const people = artists.filter(x => (x.articles || []).includes(a.slug) || a.title.toLowerCase().includes(x.name.toLowerCase())).slice(0, 6);
-  const more = ARTICLES.filter(x => x.slug !== a.slug && x.section === a.section).slice(0, 3);
-  const moreFill = more.length >= 3 ? more : [...more, ...ARTICLES.filter(x => x.slug !== a.slug && !more.includes(x))].slice(0, 3);
+  const more = ARTS.filter(x => x.slug !== a.slug && x.section === a.section).slice(0, 3);
+  const moreFill = more.length >= 3 ? more : [...more, ...ARTS.filter(x => x.slug !== a.slug && !more.includes(x))].slice(0, 3);
   return (
     <div className="mt-page"><Style />{Header && <Header />}
       <header className="mt-ahero" style={{ backgroundImage: a.image ? `url("${a.image}")` : undefined }}>
