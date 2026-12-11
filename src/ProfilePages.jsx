@@ -207,6 +207,7 @@ export function ArtistProfile({ Header }) {
           <div><small>Categoria</small><b>{CATEGORY_LABEL[a.category] || a.category}</b></div>
           <div><small>Período</small><b>{a.years || '—'}</b></div>
           <div><small>País</small><b>{a.country || '—'}</b></div>
+          {a.city && <div><small>Cidade</small><b>{a.city}</b></div>}
           {a.studio && <div><small>Estúdio</small><b>{a.studio}</b></div>}
           {a.styles && <div><small>Estilo</small><b>{a.styles}</b></div>}
           <div><small>Na Magazine</small><b>{allRelated.length ? `${allRelated.length} ${allRelated.length > 1 ? 'matérias' : 'matéria'}` : '—'}</b></div>
@@ -214,7 +215,8 @@ export function ArtistProfile({ Header }) {
 
         <h2 className="mt-h2">Perfil do artista</h2>
         {a.bio
-          ? <div className="mt-prose" style={{ marginBottom: '3.5rem' }} dangerouslySetInnerHTML={{ __html: a.bio }} />
+          ? <><div className="mt-prose" style={{ marginBottom: a.bioPending ? '1.2rem' : '3.5rem' }} dangerouslySetInnerHTML={{ __html: a.bio }} />
+              {a.bioPending && <Link className="mt-btn solid" style={{ marginBottom: '3.5rem', display: 'inline-flex' }} to={`/contato?artista=${encodeURIComponent(a.name)}`}>Enviar minha história</Link>}</>
           : <div className="mt-empty">
               <p className="mt-lead" style={{ margin: 0 }}>{a.desc}</p>
               <p style={{ color: 'rgba(255,255,255,.6)', margin: '.8rem 0 1.2rem' }}>A redação do Mestres da Tattoo está ampliando este perfil. Se você é {a.name} ou conhece essa história, mande fotos, trabalhos e a trajetória.</p>
@@ -280,6 +282,191 @@ export function ArticlePage({ Header }) {
         </>}
         <h2 className="mt-h2">Continue lendo</h2>
         <div className="mt-cards">{moreFill.map(x => <ArticleCard key={x.slug} a={x} />)}</div>
+      </div>
+    </div>
+  );
+}
+
+// ---------- DIRETÓRIOS NO ESTILO REVISTA (Magazine e Artistas) ----------
+const FLAGS = { 'Brasil': '🇧🇷', 'Estados Unidos': '🇺🇸', 'Itália': '🇮🇹', 'Espanha': '🇪🇸', 'Alemanha': '🇩🇪', 'França': '🇫🇷', 'Japão': '🇯🇵', 'Holanda': '🇳🇱',
+  'Reino Unido': '🇬🇧', 'Inglaterra': '🇬🇧', 'Suíça': '🇨🇭', 'Filipinas': '🇵🇭', 'Vietnã': '🇻🇳', 'China': '🇨🇳', 'Colômbia': '🇨🇴', 'Venezuela': '🇻🇪', 'Rússia': '🇷🇺',
+  'Nova Zelândia': '🇳🇿', 'México': '🇲🇽', 'Argentina': '🇦🇷', 'Portugal': '🇵🇹', 'Polinésia': '🌺', 'Mundo': '🌍' };
+const flag = (c) => FLAGS[c] || (c ? '🌍' : '');
+const DIR_CSS = `
+.md-hero{position:relative;padding:8.5rem 0 3rem;background:radial-gradient(ellipse at 20% 0%,rgba(255,204,13,.12),transparent 55%),#050608;border-bottom:1px solid rgba(255,255,255,.06)}
+.md-kick{color:var(--wte-gold);font-size:.78rem;font-weight:900;letter-spacing:.2em;text-transform:uppercase}
+.md-h1{font-family:Cinzel,serif;font-size:clamp(2.6rem,6vw,4.6rem);margin:.4rem 0 .6rem;line-height:1}
+.md-sub{color:rgba(255,255,255,.65);font-size:1.1rem;max-width:620px}
+.md-feat{display:grid;grid-template-columns:1.25fr 1fr;gap:0;border:1px solid rgba(255,255,255,.08);border-radius:16px;overflow:hidden;background:#0a0a0c;text-decoration:none;color:#fff;margin:2.5rem 0}
+.md-feat .im{min-height:380px;background:#000 center/cover}
+.md-feat .tx{padding:2.4rem;display:flex;flex-direction:column;justify-content:center;gap:.9rem}
+.md-feat h2{font-family:Cinzel,serif;font-size:clamp(1.6rem,3vw,2.4rem);margin:0;line-height:1.15}
+.md-meta{display:flex;flex-wrap:wrap;gap:.5rem .9rem;align-items:center;color:rgba(255,255,255,.55);font-size:.8rem}
+.md-chip{display:inline-block;background:rgba(255,204,13,.12);color:var(--wte-gold);border:1px solid rgba(255,204,13,.35);font-size:.68rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase;padding:.25rem .55rem;border-radius:4px}
+.md-btn{align-self:flex-start;display:inline-flex;align-items:center;gap:.5rem;background:var(--wte-gold);color:#000;font-weight:900;font-size:.82rem;padding:.75rem 1.2rem;border-radius:8px;letter-spacing:.04em}
+.md-btn.ghost{background:transparent;color:var(--wte-gold);border:1px solid var(--wte-gold)}
+.md-sec{margin:3.5rem 0}
+.md-sechead{display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;border-bottom:1px solid rgba(255,204,13,.25);padding-bottom:.9rem;margin-bottom:1.5rem;flex-wrap:wrap}
+.md-sechead h2{font-family:Cinzel,serif;font-size:1.9rem;margin:0;text-transform:uppercase}
+.md-sechead p{margin:.3rem 0 0;color:rgba(255,255,255,.55);font-size:.92rem;max-width:620px}
+.md-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:1.3rem}
+.md-card{background:#0a0a0c;border:1px solid rgba(255,255,255,.08);border-radius:14px;overflow:hidden;text-decoration:none;color:#fff;display:flex;flex-direction:column;transition:transform .3s,border-color .3s}
+.md-card:hover{transform:translateY(-4px);border-color:rgba(255,204,13,.6)}
+.md-card .im{aspect-ratio:4/3;overflow:hidden;background:#000;position:relative}
+.md-card .im img{width:100%;height:100%;object-fit:cover;transition:transform .6s}
+.md-card:hover .im img{transform:scale(1.05)}
+.md-card .im .md-chip{position:absolute;left:.8rem;top:.8rem;background:rgba(0,0,0,.75)}
+.md-card .tx{padding:1.1rem 1.2rem 1.3rem;display:flex;flex-direction:column;gap:.55rem;flex:1}
+.md-card h3{margin:0;font-size:1.08rem;font-weight:900;line-height:1.3}
+.md-card h3 em{font-style:normal;color:var(--wte-gold)}
+.md-card p{margin:0;color:rgba(255,255,255,.6);font-size:.88rem;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.md-card .md-btn{margin-top:auto}
+.md-tabs{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:1.8rem}
+.md-tab{padding:.55rem 1.1rem;border-radius:999px;cursor:pointer;font-weight:800;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;border:1px solid rgba(255,255,255,.15);background:transparent;color:rgba(255,255,255,.75)}
+.md-tab.on{background:var(--wte-gold);color:#000;border-color:var(--wte-gold)}
+.md-search{width:100%;max-width:520px;margin-top:1.5rem;padding:.9rem 1.1rem;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.04);color:#fff;font-size:.95rem}
+.md-tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1rem;margin-top:2rem}
+.md-tier{background:#0a0a0c;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:1.1rem 1.2rem;text-decoration:none;color:#fff;cursor:pointer;text-align:left}
+.md-tier:hover,.md-tier.on{border-color:var(--wte-gold)}
+.md-tier b{display:block;font-family:Cinzel,serif;font-size:2rem;color:var(--wte-gold);line-height:1}
+.md-tier span{font-size:.78rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.7)}
+.ad-card{background:#0a0a0c;border:1px solid rgba(255,255,255,.08);border-radius:14px;overflow:hidden;text-decoration:none;color:#fff;display:flex;flex-direction:column;transition:transform .3s,border-color .3s}
+.ad-card:hover{transform:translateY(-4px);border-color:rgba(255,204,13,.6)}
+.ad-card .im{aspect-ratio:4/5;overflow:hidden;background:#000;position:relative}
+.ad-card .im img{width:100%;height:100%;object-fit:cover;transition:transform .6s}
+.ad-card:hover .im img{transform:scale(1.05)}
+.ad-card .im .md-chip{position:absolute;left:.8rem;top:.8rem;background:rgba(0,0,0,.75)}
+.ad-card .tx{padding:1rem 1.1rem 1.2rem;display:flex;flex-direction:column;gap:.35rem}
+.ad-card h3{margin:0;font-family:Cinzel,serif;font-size:1.15rem;text-transform:uppercase;line-height:1.15}
+.ad-card .loc{color:rgba(255,255,255,.6);font-size:.82rem}
+.ad-card .ig{color:var(--wte-gold);font-size:.8rem;font-weight:700}
+.ad-card .go{margin-top:.5rem;display:flex;justify-content:space-between;color:var(--wte-gold);font-weight:900;font-size:.82rem;border-top:1px solid rgba(255,255,255,.08);padding-top:.7rem}
+@media (max-width:860px){.md-feat{grid-template-columns:1fr}.md-feat .im{min-height:240px}}
+`;
+const SECTION_DESC = {
+  'Entrevistas': 'Conversas com os artistas que estão definindo a tatuagem brasileira e mundial.',
+  'Prêmios': 'As conquistas brasileiras nas maiores convenções do planeta.',
+  'História': 'A tatuagem no Brasil antes de ser profissão: documentos, personagens e descobertas.',
+  'Lendas': 'Os nomes que construíram a tatuagem moderna, do Bowery ao Japão.',
+  'Cultura': 'Origens, rituais e a virada da tatuagem rumo às galerias.',
+  'Eventos': 'Cobertura das convenções e encontros da cena.',
+};
+const SECTION_ORDER = ['Entrevistas', 'Prêmios', 'História', 'Lendas', 'Cultura', 'Eventos'];
+
+function MagCard({ a }) {
+  const title = a.title.includes(':') ? <>{a.title.split(':')[0]} <em>•</em> {a.title.split(':').slice(1).join(':').trim()}</> : a.title;
+  return (
+    <Link className="md-card" to={`/magazine/${a.slug}`}>
+      <div className="im">{a.image && <img src={a.image} alt="" loading="lazy" />}<span className="md-chip">{a.category}</span></div>
+      <div className="tx">
+        <div className="md-meta"><span>{a.section}</span>{a.date && <span>· {a.date}</span>}{a.country && <span>{flag(a.country)} {a.country}</span>}</div>
+        <h3>{title}</h3>
+        <p>{a.description}</p>
+        <span className="md-btn ghost">{a.section === 'Entrevistas' ? 'Ler entrevista' : 'Ler matéria'} →</span>
+      </div>
+    </Link>
+  );
+}
+
+export function MagazineDirectory({ Header }) {
+  const all = useArticles();
+  const [q, setQ] = useState('');
+  const [sec, setSec] = useState('Todas');
+  const norm = (t) => (t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const list = all.filter(a => (sec === 'Todas' || a.section === sec) && (!q.trim() || norm(a.title + ' ' + a.description + ' ' + a.category).includes(norm(q.trim()))));
+  const feat = all.find(a => a.highlight) || all[0];
+  const sections = SECTION_ORDER.filter(s => all.some(a => a.section === s));
+  const searching = q.trim() || sec !== 'Todas';
+  return (
+    <div className="mt-page"><Style /><style>{DIR_CSS}</style>{Header && <Header />}
+      <section className="md-hero"><div className="mt-wrap">
+        <span className="md-kick">Mestres da Tattoo</span>
+        <h1 className="md-h1">Tattoo Magazine</h1>
+        <p className="md-sub">Entrevistas, histórias, prêmios e a cultura da tatuagem do Brasil e do mundo.</p>
+        <input className="md-search" placeholder="Buscar por artista, tema ou título..." value={q} onChange={e => setQ(e.target.value)} />
+        <div className="md-tabs">{['Todas', ...sections].map(s => <button key={s} className={`md-tab ${sec === s ? 'on' : ''}`} onClick={() => setSec(s)}>{s}</button>)}</div>
+      </div></section>
+      <div className="mt-wrap">
+        {!searching && feat && (
+          <Link className="md-feat" to={`/magazine/${feat.slug}`}>
+            <div className="im" style={{ backgroundImage: `url("${feat.image}")` }} />
+            <div className="tx">
+              <span className="md-chip" style={{ alignSelf: 'flex-start' }}>Destaque · {feat.category}</span>
+              <h2>{feat.title}</h2>
+              <p className="mt-lead" style={{ margin: 0, fontSize: '1rem' }}>{feat.description}</p>
+              <div className="md-meta"><span>{feat.author}</span>{feat.date && <span>· {feat.date}</span>}</div>
+              <span className="md-btn">Ler matéria →</span>
+            </div>
+          </Link>
+        )}
+        {searching ? (
+          <div className="md-sec">
+            <div className="md-sechead"><div><h2>{sec === 'Todas' ? 'Resultados' : sec}</h2><p>{list.length} {list.length === 1 ? 'matéria' : 'matérias'}</p></div></div>
+            <div className="md-grid">{list.map(a => <MagCard key={a.slug} a={a} />)}</div>
+            {list.length === 0 && <p style={{ color: 'rgba(255,255,255,.6)' }}>Nenhuma matéria encontrada.</p>}
+          </div>
+        ) : sections.map(s => {
+          const items = all.filter(a => a.section === s && a !== feat);
+          if (!items.length) return null;
+          return (
+            <div className="md-sec" key={s}>
+              <div className="md-sechead"><div><h2>{s}</h2><p>{SECTION_DESC[s]}</p></div>
+                {items.length > 6 && <button className="md-tab" onClick={() => { setSec(s); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Ver todas ({items.length})</button>}</div>
+              <div className="md-grid">{items.slice(0, 6).map(a => <MagCard key={a.slug} a={a} />)}</div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+const TIERS = [
+  ['Convidado', 'Em destaque', 'Artistas convidados e perfis novos do Mestres da Tattoo.'],
+  ['Ranking', 'Melhores do mundo', 'Os artistas do Ranking 2025 do Mestres da Tattoo.'],
+  ['Mestres', 'Mestres', 'Os nomes que mudaram a técnica e a linguagem da tatuagem moderna.'],
+  ['Lendas', 'Lendas brasileiras', 'A velha guarda que construiu a tatuagem no Brasil.'],
+  ['Era de Ouro', 'Era de Ouro', 'Os pioneiros do século 19 e 20 que inventaram a profissão.'],
+];
+function ArtistDirCard({ a }) {
+  return (
+    <Link className="ad-card" to={`/artists/${a.slug}`}>
+      <div className="im"><img src={a.imageUrl} alt={a.name} loading="lazy" /><span className="md-chip">{CATEGORY_LABEL[a.category] || a.category}</span></div>
+      <div className="tx">
+        <h3>{a.name}</h3>
+        <div className="loc">{a.country ? `${flag(a.country)} ${[a.city, a.country].filter(Boolean).join(', ')}` : a.years}</div>
+        {a.instagram ? <div className="ig">{a.instagram}</div> : <div className="loc">{a.years}</div>}
+        <div className="go"><span>Ver perfil</span><span>↗</span></div>
+      </div>
+    </Link>
+  );
+}
+export function ArtistsDirectory({ Header }) {
+  const all = useArtists();
+  const [q, setQ] = useState('');
+  const [tier, setTier] = useState(null);
+  const norm = (t) => (t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const match = (a) => !q.trim() || norm(a.name + ' ' + a.country + ' ' + (a.styles || '') + ' ' + (a.desc || '')).includes(norm(q.trim()));
+  const tiers = TIERS.map(([id, label, desc]) => ({ id, label, desc, items: all.filter(a => (id === 'Convidado' ? (a.category === 'Convidado' || a.featured) : a.category === id) && match(a)) })).filter(t => t.items.length || t.id !== 'Convidado');
+  return (
+    <div className="mt-page"><Style /><style>{DIR_CSS}</style>{Header && <Header />}
+      <section className="md-hero"><div className="mt-wrap">
+        <span className="md-kick">Mestres da Tattoo</span>
+        <h1 className="md-h1">Artistas</h1>
+        <p className="md-sub">{all.length} perfis oficiais: os melhores do mundo hoje, os mestres e as lendas que construíram a tatuagem.</p>
+        <input className="md-search" placeholder="Buscar artista, país ou estilo..." value={q} onChange={e => setQ(e.target.value)} />
+        <div className="md-tiers">
+          {tiers.map(t => <button key={t.id} className={`md-tier ${tier === t.id ? 'on' : ''}`} onClick={() => setTier(tier === t.id ? null : t.id)}><b>{t.items.length}</b><span>{t.label}</span></button>)}
+        </div>
+      </div></section>
+      <div className="mt-wrap">
+        {tiers.filter(t => !tier || t.id === tier).map(t => t.items.length > 0 && (
+          <div className="md-sec" key={t.id}>
+            <div className="md-sechead"><div><h2>{t.label}</h2><p>{t.desc}</p></div><span className="md-chip">{t.items.length} artistas</span></div>
+            <div className="md-grid" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(220px,1fr))' }}>{t.items.map(a => <ArtistDirCard key={a.slug} a={a} />)}</div>
+          </div>
+        ))}
+        {tiers.every(t => !t.items.length) && <p style={{ color: 'rgba(255,255,255,.6)', padding: '3rem 0' }}>Nenhum artista encontrado.</p>}
       </div>
     </div>
   );

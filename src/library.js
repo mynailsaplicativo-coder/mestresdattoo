@@ -155,7 +155,7 @@ export const ARTICLES = [
   "date": "15 FEV 2026",
   "image": "/assets/brazil-history.png",
   "highlight": true,
-  "content": "<div class=\"article-intro\"><p>O Brasil, com sua mistura cultural explosiva, é terreno fértil para a arte na pele. Mas tudo começou oficialmente em um pequeno estúdio no Porto de Santos, onde o cheiro de maresia se misturava ao zumbido de uma máquina elétrica.</p></div>\n                <div class=\"article-section\">\n                    <h2>Lucky Tattoo: O Pioneiro (1959)</h2>\n                    <p>Knud Harald Lykke Gregersen, o \"Lucky\", foi o primeiro tatuador profissional a se estabelecer no Brasil. Dinamarquês de nascimento, ex-marinheiro e desenhista, ele trouxe a máquina elétrica e a mística do \"Old School\" europeu para o cais santista.</p>\n                    <p>Seus clientes eram prostitutas, marinheiros e malandros. A tatuagem no Brasil nasceu marginal, perigosa e irresistível. Lucky não vendia apenas desenhos; vendia coragem.</p>\n                </div>\n                <div class=\"article-section\">\n                    <h2>A Explosão nos Anos 80 e 90</h2>\n                    <p>Foi preciso esperar décadas para que a tatuagem saísse das sombras. Nos anos 80, o Caio Tattoo no Rio e o Marco Leão em São Paulo começaram a profissionalizar o setor. A chegada de materiais importados e a troca de informações com o exterior permitiram que o Brasil desenvolvesse um estilo próprio.</p>\n                </div>\n                <div class=\"article-section\">\n                    <h2>O Brasil no Topo do Mundo</h2>\n                    <p>Hoje, o Brasil é uma potência mundial. Nomes como Ralf Nonnweiler, Chico Morbene e Karlla Mendes são reverenciados globalmente. Das favelas aos bairros nobres, a tatuagem se tornou a expressão máxima da identidade brasileira: colorida, diversa e tecnicamente impecável.</p>\n                </div>"
+  "content": "<div class=\"article-intro\"><p>O Brasil, com sua mistura cultural explosiva, é terreno fértil para a arte na pele. Mas tudo começou oficialmente em um pequeno estúdio no Porto de Santos, onde o cheiro de maresia se misturava ao zumbido de uma máquina elétrica.</p></div>\n                <div class=\"article-section\">\n                    <h2>Lucky Tattoo: O Pioneiro (1959)</h2>\n                    <p>Knud Harald Lykke Gregersen, o \"Lucky\", foi o primeiro tatuador profissional a se estabelecer no Brasil. Dinamarquês de nascimento, ex-marinheiro e desenhista, ele trouxe a máquina elétrica e a mística do \"Old School\" europeu para o cais santista.</p>\n                    <p>Seus clientes eram prostitutas, marinheiros e malandros. A tatuagem no Brasil nasceu marginal, perigosa e irresistível. Lucky não vendia apenas desenhos; vendia coragem.</p>\n                </div>\n                <div class=\"article-section\">\n                    <h2>A Explosão nos Anos 80 e 90</h2>\n                    <p>Foi preciso esperar décadas para que a tatuagem saísse das sombras. Nos anos 80, o Caio Tattoo no Rio e o Marco Leão em São Paulo começaram a profissionalizar o setor. A chegada de materiais importados e a troca de informações com o exterior permitiram que o Brasil desenvolvesse um estilo próprio.</p>\n                </div>\n                <div class=\"article-section\">\n                    <h2>O Brasil no Topo do Mundo</h2>\n                    <p>Hoje, o Brasil é uma potência mundial. Nomes como Ralf Nonnweiler, Chico Morbene e Karlla Mendes são reverenciados globalmente. Das favelas aos bairros nobres, a tatuagem se tornou a expressão máxima da identidade brasileira: colorida, diversa e tecnicamente impecável.</p>\n                </div><div class=\"article-intro\"><p>Para saber mais</p></div><div class=\"article-section\"><h2>Antes de 1959</h2><p>Muito antes dos estúdios, a tatuagem já existia no Brasil entre marinheiros, soldados, trabalhadores do porto e pessoas presas. Parte dessa história ficou registrada em fichas policiais e médicas, como as do médico <strong>José de Moraes Mello</strong>, que nos anos 1920 documentou tatuagens de presos em São Paulo (leia a matéria completa aqui na Magazine).</p></div><div class=\"article-section\"><h2>Lucky Tattoo e Santos</h2><p>O dinamarquês Knud Harald Lykke Gregersen, o <strong>Lucky Tattoo</strong>, desembarcou em Santos em 1959 e abriu um dos primeiros espaços dedicados à tatuagem no país. A data de sua chegada, 20 de julho, é lembrada como o Dia do Tatuador no Brasil.</p></div><div class=\"article-section\"><h2>Leituras</h2><p>Duas obras ajudam a entender essa trajetória: <em>Uma história da tatuagem no Brasil</em>, da historiadora Silvana Jeha, e <em>O Brasil tatuado e outros mundos</em>, do jornalista Toni Marques.</p></div>"
  },
  {
   "slug": "o-significado-sagrado-da-tatuagem-polinesia",
@@ -181,7 +181,7 @@ export const ARTICLES = [
   "date": "02 ABR 2025",
   "image": "/assets/origin-tattoo.png",
   "highlight": false,
-  "content": "<div class=\"article-intro\"><p>Antes da escrita, antes das pirâmides, havia a marca na pele. A necessidade humana de se modificar é tão antiga quanto a própria consciência.</p></div>\n                <div class=\"article-section\">\n                    <h2>Ötzi: O Homem do Gelo</h2>\n                    <p>Em 1991, alpinistas encontraram um corpo preservado no gelo dos Alpes. Ötzi viveu há 5.300 anos e carregava 61 tatuagens. O mais fascinante? Elas estavam localizadas em pontos de acupuntura, sugerindo que a tatuagem nasceu como uma forma primitiva de medicina para tratar artrite e dor.</p>\n                </div>\n                <div class=\"article-section\">\n                    <h2>Egito e as Sacerdotisas</h2>\n                    <p>Múmias egípcias de mulheres, como a de Amunet, revelam tatuagens geométricas no abdômen e coxas. Acredita-se que serviam como proteção durante a gravidez e o parto, invocando a deusa Bes. A tinta era fuligem, a agulha era bronze, mas o propósito era divino.</p>\n                </div>"
+  "content": "<div class=\"article-intro\"><p>A tatuagem é uma das práticas artísticas mais antigas da humanidade. As provas mais antigas estão na própria pele de corpos preservados há milhares de anos.</p></div><div class=\"article-section\"><h2>Ötzi, o homem do gelo</h2><p>O corpo mumificado de Ötzi, encontrado em 1991 nos Alpes, entre a Itália e a Áustria, viveu há mais de 5 mil anos e tem dezenas de tatuagens: linhas e cruzes, muitas em pontos de articulação. Pesquisadores acreditam que podiam ter função terapêutica.</p></div><div class=\"article-section\"><h2>Egito e Sibéria</h2><p>Múmias egípcias, como a de uma sacerdotisa chamada Amunet, mostram desenhos de pontos e linhas. Na Sibéria, os corpos congelados da cultura <strong>Pazyryk</strong>, com cerca de 2.500 anos, têm animais fantásticos tatuados em braços e ombros.</p></div><div class=\"article-section\"><h2>Polinésia e a palavra \"tattoo\"</h2><p>A palavra tattoo vem do polinésio <em>tatau</em>. Ela entrou nas línguas europeias depois das viagens do capitão James Cook ao Pacífico, no século 18, cujos marinheiros voltaram tatuados. Na Polinésia, a tatuagem indicava linhagem, posição social e ritos de passagem.</p></div><div class=\"article-section\"><h2>Do ritual ao ofício</h2><p>Do Japão às Filipinas, da Nova Zelândia (com o moko maori) às Américas, cada povo desenvolveu técnica e significado próprios. O que hoje fazemos com máquina e tinta industrial é herdeiro direto desse conhecimento milenar.</p></div>"
  },
  {
   "slug": "da-pele-as-galerias-a-nova-era",
@@ -194,7 +194,7 @@ export const ARTICLES = [
   "date": "22 MAI 2026",
   "image": "/assets/gallery-modern.png",
   "highlight": false,
-  "content": "<div class=\"article-intro\"><p>O que antes era símbolo de rebeldia, hoje ocupa o Louvre. A pele se tornou o canvas definitivo da arte contemporânea.</p></div>\n                <div class=\"article-section\">\n                    <h2>A Queda do Preconceito</h2>\n                    <p>Até os anos 90, tatuagem era \"coisa de cadeia\" ou \"de marinheiro\". Hoje, advogados, médicos e celebridades exibem braços fechados. O que mudou? A qualidade. Com o Realismo, o Pontilhismo e o Aquarela, a técnica superou o estigma.</p>\n                </div>\n                <div class=\"article-section\">\n                    <h2>Artistas ou Tatuadores?</h2>\n                    <p>A linha se apagou. Tatuadores modernos estudam teoria das cores, composição e anatomia com o rigor de mestres renascentistas. Uma sessão com um mestre hoje pode custar mais que uma pintura a óleo. E diferentemente da tela, a tatuagem respira, envelhece e morre com seu portador. É a arte mais efêmera e, por isso, a mais preciosa.</p>\n                </div>"
+  "content": "<div class=\"article-intro\"><p>Em poucas décadas, a tatuagem saiu dos portos e dos fundos de estúdio para as paredes dos grandes museus. Essa virada mudou a forma como o mundo enxerga o ofício.</p></div><div class=\"article-section\"><h2>Os museus abrem as portas</h2><p>Em 2014, o Musée du quai Branly, em Paris, montou a exposição <em>Tatoueurs, tatoués</em>, que percorreu a história da tatuagem do mundo inteiro e depois viajou por outros países. Outras grandes instituições seguiram o mesmo caminho, tratando a tatuagem como patrimônio artístico.</p></div><div class=\"article-section\"><h2>O tatuador artista</h2><p>Nomes como Ed Hardy, Horiyoshi III e Filip Leu expõem pinturas e desenhos em galerias, e muitos tatuadores de hoje têm formação em artes visuais. A fronteira entre tatuador e artista plástico ficou cada vez mais fina.</p></div><div class=\"article-section\"><h2>E o Brasil</h2><p>No Brasil, pesquisadores e jornalistas vêm resgatando a história da tatuagem no país, dos registros policiais do começo do século 20 à chegada de Lucky Tattoo a Santos, em 1959. O Mestres da Tattoo nasce justamente desse movimento: tratar a tatuagem brasileira como arte e memória.</p></div>"
  },
  {
   "slug": "dr-fukushi-masaichi-o-colecionador-de-peles",
@@ -207,7 +207,7 @@ export const ARTICLES = [
   "date": "27 JAN 2026",
   "image": "/assets/history-fukushi-real.jpg",
   "highlight": false,
-  "content": "<div class=\"article-intro\"><p>No Japão do começo do século XX, tatuagem era proibida e malvista. Foi aí que surgiu Dr. Fukushi Masaichi, um médico patologista que enxergou nas tatuagens dos trabalhadores e criminosos um patrimônio cultural digno de ser preservado.</p></div>\n                <div class=\"article-section\">\n                    <h2>Uma Coleção Única</h2>\n                    <p>Fukushi frequentava casas de banho públicas e a prisão para encontrar obras-primas do Irezumi. Ele pagava aos donos das tatuagens para que, após a morte, ele pudesse preservar suas peles. Ele catalogou mais de 2.000 fotos e preservou dezenas de peles reais, mantendo vivas as obras de mestres antigos que, sem ele, teriam desaparecido no pó.</p>\n                </div>\n                <div class=\"article-section\">\n                    <h2>Ciência e Arte</h2>\n                    <p>Seu trabalho ajudou a entender como o pigmento se comporta na derme a longo prazo. Hoje, sua coleção na Universidade de Tóquio é um local de peregrinação (restrita) para estudiosos da tatuagem mundial.</p></div>"
+  "content": "<div class=\"article-intro\"><p>O médico patologista japonês <strong>Masaichi Fukushi</strong> reuniu, ao longo do século 20, uma das coleções mais estranhas e importantes da história da tatuagem: peles tatuadas preservadas.</p></div><div class=\"article-section\"><h2>Ciência e tatuagem</h2><p>Fukushi estudava a pele humana e se interessou pelo efeito dos pigmentos. Com o tempo, passou a pedir a pessoas tatuadas que doassem a pele após a morte, para que os desenhos de irezumi fossem preservados.</p></div><div class=\"article-section\"><h2>A coleção</h2><p>Parte dessa coleção ficou guardada no museu de patologia da Universidade de Tóquio, com dezenas de peças de corpo inteiro ou de grandes áreas. O trabalho foi continuado pelo seu filho, Katsunari Fukushi.</p></div><div class=\"article-section\"><h2>Por que importa</h2><p>Num país onde a tatuagem foi proibida por décadas e vista com preconceito, essas peças preservam obras inteiras de mestres do irezumi que, de outra forma, teriam desaparecido.</p></div>"
  },
  {
   "slug": "sailor-jerry-o-pai-do-old-school",
@@ -220,7 +220,7 @@ export const ARTICLES = [
   "date": "1911 - 1973",
   "image": "/assets/legend-sailor.png",
   "highlight": false,
-  "content": "<div class=\"article-intro\"><p>\"Eu não tenho nem um centímetro de pele virgem que não tenha sido marcada por uma agulha.\" - Norman 'Sailor Jerry' Collins.</p></div>\n                <div class=\"article-section\">\n                    <h2>Honolulu, Segunda Guerra Mundial</h2>\n                    <p>Imagine o Havaí nos anos 40. Milhares de marinheiros em licença, sabendo que poderiam não voltar do Pacífico. Eles queriam lembrar de casa, de amores e de coragem. Sailor Jerry lhes deu isso.</p>\n                </div>\n                <div class=\"article-section\">\n                    <h2>Inovação Técnica</h2>\n                    <p>Jerry não foi apenas um desenhista; ele foi um cientista. Ele expandiu a paleta de cores (criando o roxo pioneiro), modernizou as máquinas de tatuagem para menos trauma na pele e foi o primeiro a introduzir esterilização hospitalar. Seu estilo — linhas pretas grossas, sombreamento simples e cores sólidas — foi feito para resistir ao tempo e ao sol.</p>\n                </div>\n                <div class=\"article-section\">\n                    <h2>O Legado</h2>\n                    <p>Hoje, as andorinhas (voltar para casa), os navios (a jornada), as águias (Honra) e os corações \"MOM\" são a base da tatuagem tradicional americana. Ed Hardy, seu aprendiz, levou esse legado para o mundo da moda e da arte, mas a alma do estilo permanece nas ruas de Honolulu.</p></div>"
+  "content": "<div class=\"article-intro\"><p>Norman Keith Collins (1911–1973), o Sailor Jerry, é o nome mais associado ao <strong>tradicional americano</strong>. Suas linhas pretas grossas, cores chapadas e desenhos fortes viraram o vocabulário básico de quem tatua old school até hoje.</p></div><div class=\"article-section\"><h2>Da estrada para o mar</h2><p>Collins nasceu em Reno, Nevada, em 1911, e cresceu na Califórnia. Ainda adolescente, rodou o país pegando carona em trens de carga, e foi nesse período que aprendeu os primeiros traços tatuando à mão, com agulha e tinta.</p><p>Em Chicago conheceu <strong>Gib \"Tatts\" Thomas</strong>, que lhe ensinou a usar a máquina elétrica. Aos 19 anos entrou para a Marinha dos Estados Unidos. As viagens pelo Pacífico o colocaram em contato com a arte asiática, que nunca mais saiu do seu trabalho, e lhe deram o apelido que virou marca.</p></div><div class=\"article-section\"><h2>Hotel Street, Honolulu</h2><p>Jerry se fixou em Honolulu, no Havaí, e montou estúdio na Hotel Street, a rua dos bares e dos marinheiros de licença. Durante e depois da Segunda Guerra Mundial, milhares de militares passaram pela sua cadeira antes de embarcar para o Pacífico.</p><p>Os temas eram os que esses rapazes queriam levar na pele: andorinhas (a promessa de voltar para casa), navios, âncoras, águias, pin-ups, corações com o nome da mãe ou da namorada. Jerry deu a essas imagens um desenho limpo e equilibrado, pensado para ser lido de longe e durar décadas.</p></div><div class=\"article-section\"><h2>Técnica e ofício</h2><p>Jerry era obsessivo com o ofício. Trabalhava os próprios pigmentos, ajustava máquinas e agulhas e era conhecido pela exigência com a qualidade e a limpeza do trabalho, num tempo em que muitos tatuadores de porto não tinham cuidado nenhum.</p><p>Trocava cartas e desenhos com tatuadores japoneses, que admirava pela composição e pelo trabalho de corpo fechado. Dessa troca nasceu uma mistura marcante: a força gráfica americana com a noção japonesa de fundo e de composição em grande escala.</p></div><div class=\"article-section\"><h2>Ed Hardy e a herança</h2><p>Nos anos 1960 e 1970, Jerry se correspondeu com uma nova geração de tatuadores, entre eles <strong>Ed Hardy</strong>, Zeke Owen e Mike Malone. Hardy, que tinha formação em belas-artes, encontrou em Jerry um mestre de ofício e a ponte para o Japão, onde depois estudou com Horihide.</p><p>Sailor Jerry morreu em 1973. Seu estúdio passou a Mike Malone, e seus desenhos foram preservados por Hardy e Malone, que ajudaram a publicá-los. Em 1999, o nome virou marca de rum e roupas, o que levou o seu flash para o mundo inteiro.</p></div><div class=\"article-section\"><h2>Por que ele importa</h2><p>O tradicional americano já existia antes dele, com nomes como Cap Coleman, em Norfolk. Mas foi Sailor Jerry quem juntou desenho, técnica e atitude num estilo tão sólido que, mais de 50 anos depois da sua morte, continua sendo o ponto de partida de muitos aprendizes.</p></div>"
  },
  {
   "slug": "whang-od-a-ultima-mambabatok",
@@ -233,7 +233,7 @@ export const ARTICLES = [
   "date": "LENDA VIVA",
   "image": "/assets/whang-od.png",
   "highlight": false,
-  "content": "<div class=\"article-intro\"><p>Nas montanhas remotas de Kalinga, nas Filipinas, uma mulher centenária segura um espinho de pomelo e um bastão de bambu. O som é hipnótico: \"Tok, tok, tok\". É Whang-od, tatuando a história de seu povo.</p></div>\n                <div class=\"article-section\">\n                    <h2>A Guardiã do Batik</h2>\n                    <p>Tradicionalmente, apenas guerreiros que matavam inimigos em batalha podiam receber as tatuagens de Kalinga. Mulheres as recebiam por beleza. Whang-od viu os guerreiros desaparecerem, mas recusou-se a deixar a arte morrer. Ela começou a tatuar turistas que peregrinavam até sua aldeia, Buscalan.</p>\n                </div>\n                <div class=\"article-section\">\n                    <h2>Quebrando Tabus</h2>\n                    <p>A tradição dizia que a arte só podia ser passada para parentes de sangue. Sem filhos, Whang-od treinou suas sobrinhas-netas, Grace e Elyang, garantindo que o \"bater\" do bambu continue ecoando pelas montanhas. Ela não é apenas uma tatuadora; ela é um monumento vivo da resistência cultural indígena.</p></div>"
+  "content": "<div class=\"article-intro\"><p>Whang-Od Oggay, das montanhas da província de Kalinga, nas Filipinas, é conhecida como a última <strong>mambabatok</strong>, as tatuadoras tradicionais do povo Kalinga.</p></div><div class=\"article-section\"><h2>A técnica</h2><p>Ela tatua com o método tradicional de batidas: um espinho de árvore cítrica preso a um bastão de bambu é mergulhado numa mistura de fuligem e água e batido na pele com outro bastão. Antigamente, as tatuagens marcavam guerreiros e mulheres da comunidade.</p></div><div class=\"article-section\"><h2>Buscalan</h2><p>Sua aldeia, Buscalan, virou destino de viajantes do mundo inteiro que fazem horas de estrada e trilha para receber a sua marca, muitas vezes um simples conjunto de três pontos, a assinatura de Whang-Od.</p></div><div class=\"article-section\"><h2>Capa da Vogue</h2><p>Em 2023, Whang-Od foi capa da Vogue Philippines, apresentada como a pessoa mais velha a estampar uma capa da revista. Para garantir que a tradição continue, ela treinou parentes mais novas, como Grace Palicas e Elyang Wigan.</p></div>"
  },
  {
   "slug": "horiyoshi-iii-a-alma-do-japao",
@@ -246,7 +246,7 @@ export const ARTICLES = [
   "date": "LENDA VIVA",
   "image": "/assets/legend-irezumi.png",
   "highlight": false,
-  "content": "<div class=\"article-intro\"><p>Yoshihito Nakano, o Horiyoshi III, não é apenas um tatuador. Ele é um guardião de mitos, lendas e demônios japoneses.</p></div>\n                <div class=\"article-section\">\n                    <h2>O Caminho do Tebori</h2>\n                    <p>Embora use máquinas para linhas, Horiyoshi insiste no \"Tebori\" (tatuagem manual com vara de bambu) para o sombreamento e cores. Ele acredita que a máquina insere a tinta, mas o Tebori insere a alma. O processo é mais doloroso e demorado, mas cria uma textura e densidade de cor que nenhuma máquina consegue replicar.</p>\n                </div>\n                <div class=\"article-section\">\n                    <h2>Bodysuits e Narrativas</h2>\n                    <p>O Irezumi tradicional cobre o corpo inteiro como um traje. Horiyoshi desenha dragões, carpas, samurais e a Fênix não como desenhos isolados, mas como uma narrativa única que flui com os músculos do cliente. Ser tatuado por ele é entrar para a história da arte japonesa.</p></div>"
+  "content": "<div class=\"article-intro\"><p>Horiyoshi III (Yoshihito Nakano, nascido em 1946) é o mais conhecido mestre vivo do <strong>irezumi</strong>, a tatuagem tradicional japonesa. Seu nome é sinônimo de corpo fechado, rigor e tradição.</p></div><div class=\"article-section\"><h2>Aprendiz de Horiyoshi I</h2><p>Nakano começou a se interessar pela tatuagem depois de ver um corpo tatuado num banho público. Aos 25 anos virou aprendiz de <strong>Horiyoshi I</strong> (Yoshitsugu Muramatsu), em Yokohama, e mais tarde recebeu o nome de Horiyoshi III.</p></div><div class=\"article-section\"><h2>Tebori e máquina</h2><p>Trabalha com o método tradicional <em>tebori</em>, à mão, e também com máquina. Seus projetos de corpo inteiro levam anos e seguem a iconografia clássica: dragões, carpas, guerreiros do Suikoden, divindades budistas, flores e ondas.</p></div><div class=\"article-section\"><h2>Museu e ponte com o Ocidente</h2><p>Fundou um museu da tatuagem em Yokohama e tem longa amizade com tatuadores ocidentais como Ed Hardy e Filip Leu, com quem colaborou em projetos. Publicou livros e pinturas, e é considerado uma das grandes pontes entre a tatuagem japonesa e o mundo.</p></div>"
  },
  {
   "slug": "filip-leu-o-dragao-psicodelico",
@@ -259,7 +259,7 @@ export const ARTICLES = [
   "date": "LENDA VIVA",
   "image": "/assets/legend-leu.png",
   "highlight": false,
-  "content": "<div class=\"article-intro\"><p>Nascido na lendária Família Leu, nômades artísticos, Filip cresceu vendo o mundo como arte. Ele revolucionou a tatuagem ocidental ao fundir o fluxo japonês com temas biomecânicos e psicodélicos.</p></div>\n                <div class=\"article-section\">\n                    <h2>O Fluxo Perfeito</h2>\n                    <p>A maior contribuição de Filip é a forma como ele trabalha com a anatomia. Ele não coloca um desenho \"no\" braço; ele faz o desenho \"ser\" o braço. Seus dragões e crânios distorcidos encaixam-se perfeitamente nas curvas do corpo, criando uma ilusão de movimento orgânico.</p>\n                </div>\n                <div class=\"article-section\">\n                    <h2>Influência Global</h2>\n                    <p>De seu estúdio na Suíça, ele influenciou praticamente todos os tatuadores modernos de grande escala. Seu estilo ensinou ao mundo que a tatuagem grande não precisa ser rígida; ela pode ser fluida, suave e aterrorizante ao mesmo tempo.</p></div>"
+  "content": "<div class=\"article-intro\"><p>Filip Leu é um dos tatuadores mais influentes do mundo. Suíço, filho de <strong>Felix e Loretta Leu</strong>, cresceu dentro de um estúdio itinerante e transformou o japonês em grande escala com cores e movimento únicos.</p></div><div class=\"article-section\"><h2>Família Leu</h2><p>Felix e Loretta Leu viajaram pelo mundo com os filhos tatuando, até montar o estúdio <strong>Leu Family's Iron</strong>, em Lausanne, na Suíça. Filip começou a tatuar ainda criança e passou a adolescência aprendendo com os pais e com os tatuadores que passavam pela casa.</p></div><div class=\"article-section\"><h2>O estilo</h2><p>Seu trabalho parte da iconografia japonesa (dragões, carpas, flores, fundos de vento e água), mas com uma liberdade de cor e de forma que muitos chamam de psicodélica. Os corpos fechados de Filip parecem se mover.</p></div><div class=\"article-section\"><h2>Horiyoshi III</h2><p>Filip tem uma longa amizade e parceria com o mestre japonês <strong>Horiyoshi III</strong>, com quem já colaborou em projetos e publicações. Além de tatuador, é conhecido como malabarista de fogo. É referência para gerações de tatuadores de japonês ocidental.</p></div>"
  },
  {
   "slug": "lyle-tuttle-o-embaixador-da-tattoo",
@@ -272,7 +272,7 @@ export const ARTICLES = [
   "date": "1931 - 2019",
   "image": "/assets/legend-lyle.png",
   "highlight": false,
-  "content": "<div class=\"article-intro\"><p>Lyle Tuttle foi o homem que tirou a tatuagem dos becos escuros e a colocou sob os holofotes de Hollywood.</p></div>\n                <div class=\"article-section\">\n                    <h2>A Revolução de São Francisco</h2>\n                    <p>Em seu estúdio lendário em São Francisco, durante o Verão do Amor, Lyle tatuou Janis Joplin, Cher, Henry Fonda e os Allman Brothers. Quando Janis apareceu na capa da Rolling Stone exibindo sua tattoo (feita por Lyle), o estigma começou a ruir. Mulheres começaram a procurar tatuagens não como rebeldia, mas como adorno e libertação.</p>\n                </div>\n                <div class=\"article-section\">\n                    <h2>O Historiador</h2>\n                    <p>Lyle viajou para todos os continentes, colecionando máquinas, ferramentas tribais e histórias. Ele entendeu antes de todos que a tatuagem era uma linguagem humana universal. Seu museu pessoal é a base de muito do que sabemos hoje sobre a história da nossa arte.</p></div>"
+  "content": "<div class=\"article-intro\"><p>Lyle Tuttle (1931–2019) foi o grande <strong>embaixador da tatuagem</strong> nos Estados Unidos. Tatuou estrelas do rock nos anos 1970, apareceu na capa da Rolling Stone e ajudou a levar a tatuagem para o centro da cultura pop.</p></div><div class=\"article-section\"><h2>Aprendiz de Bert Grimm</h2><p>Tuttle fez a primeira tatuagem aos 14 anos e começou a carreira nos anos 1950, trabalhando com <strong>Bert Grimm</strong>, na Califórnia. Em 1960 abriu seu estúdio em San Francisco, onde trabalhou por décadas.</p></div><div class=\"article-section\"><h2>Os anos 70</h2><p>Na San Francisco da contracultura, tatuou nomes como <strong>Janis Joplin</strong>, Joan Baez e Cher. Em 1970 apareceu na capa da revista Rolling Stone. A tatuagem de Janis Joplin no pulso, feita por ele, ajudou a mudar a imagem da tatuagem feminina.</p></div><div class=\"article-section\"><h2>Os sete continentes</h2><p>Tuttle viajou pelo mundo tatuando e chegou a tatuar nos sete continentes, incluindo a Antártida. Também foi colecionador e manteve um museu da tatuagem em San Francisco. Morreu em 2019, aos 87 anos.</p></div>"
  },
  {
   "slug": "ed-hardy-o-padrinho-da-tatuagem-moderna",
@@ -285,7 +285,7 @@ export const ARTICLES = [
   "date": "LENDA VIVA",
   "image": "/assets/legend-edhardy-real.jpg",
   "highlight": false,
-  "content": "<div class=\"article-intro\"><p>Antes de virar marca de roupas, Ed Hardy foi o tatuador mais técnico e visionário de sua geração. Ele foi o elo perdido entre o Old School americano e a tradição japonesa.</p></div>\n                <div class=\"article-section\">\n                    <h2>O Primeiro Acadêmico</h2>\n                    <p>Hardy era formado em gravura e arte clássica. Ele recusou uma bolsa em Yale para tatuar. Foi o primeiro ocidental convidado a estudar no Japão com um mestre tradicional. Ele trouxe de volta não apenas desenhos, mas a mentalidade de tratar a tatuagem como uma forma de arte séria e complexa.</p>\n                </div>\n                <div class=\"article-section\">\n                    <h2>Tattoo City</h2>\n                    <p>Em seu estúdio em São Francisco, ele introduziu o conceito de \"Custom Tattoo\" — tatuagens desenhadas exclusivamente para o cliente, aposentando os desenhos prontos da parede. Ele mudou a indústria de \"escolha um desenho\" para \"crie uma arte\".</p></div>"
+  "content": "<div class=\"article-intro\"><p>Don Ed Hardy (nascido em 1945) é chamado de <strong>padrinho da tatuagem moderna</strong>. Foi ele quem juntou formação artística, tradição americana e tatuagem japonesa e mostrou que tatuagem podia ser arte autoral.</p></div><div class=\"article-section\"><h2>Do skate ao ateliê</h2><p>Hardy cresceu em Costa Mesa, na Califórnia, e desenhava tatuagens desde criança. Formou-se no <strong>San Francisco Art Institute</strong>, com bolsa para seguir carreira acadêmica, mas escolheu a tatuagem depois de conhecer o trabalho japonês.</p></div><div class=\"article-section\"><h2>Sailor Jerry e o Japão</h2><p>Trocou cartas e aprendeu com <strong>Sailor Jerry</strong>, que o colocou em contato com os tatuadores japoneses. Em 1973 foi ao Japão estudar com o mestre <strong>Horihide</strong>, uma das primeiras vezes que um ocidental trabalhou dentro dessa tradição.</p></div><div class=\"article-section\"><h2>Tattoo City e Tattootime</h2><p>Em 1974 abriu o <strong>Tattoo City</strong>, em San Francisco, um estúdio dedicado a trabalhos personalizados, algo raro numa época de flash de parede. Também criou a editora Hardy Marks e a publicação <em>Tattootime</em>, que documentou e valorizou a história da tatuagem.</p></div><div class=\"article-section\"><h2>A marca</h2><p>Nos anos 2000, seus desenhos foram licenciados para uma marca de roupas que se espalhou pelo mundo. Para muitos, o nome Ed Hardy virou estampa, mas para a tatuagem ele é o artista que abriu as portas da arte para o ofício.</p></div>"
  },
  {
   "slug": "george-burchett-o-rei-dos-tatuadores",
@@ -298,7 +298,7 @@ export const ARTICLES = [
   "date": "1872 - 1953",
   "image": "/assets/legend-burchett.jpg",
   "highlight": false,
-  "content": "<div class=\"article-intro\"><p>George Burchett foi o primeiro \"Celebrity Tattoo Artist\" do mundo, muito antes do termo existir. Ele tatuou reis, marajás e lordes ingleses, mas nunca deixou de atender os marinheiros em Waterloo Road.</p></div>\n                <div class=\"article-section\">\n                    <h2>Um Cavalheiro com uma Máquina</h2>\n                    <p>Burchett lutou para legitimar a tatuagem como profissão respeitável. Ele mantinha seu estúdio limpo como um consultório médico e vestia-se como um doutor. Sua habilidade em cobrir cicatrizes de guerra e melhorar tatuagens antigas o tornou famoso em toda a Europa.</p>\n                </div>\n                <div class=\"article-section\">\n                    <h2>O Diário de um Mestre</h2>\n                    <p>Suas memórias, \"Memoirs of a Tattooist\", são um documento vital da era vitoriana e eduardiana, mostrando como a tatuagem cruzava classes sociais em um império onde o sol nunca se punha.</p></div>"
+  "content": "<div class=\"article-intro\"><p>George Burchett (1872–1953) foi chamado de <strong>\"Rei dos Tatuadores\"</strong>. De Londres, tatuou aristocratas, militares e membros de casas reais europeias e ajudou a tornar a tatuagem um luxo da elite britânica.</p></div><div class=\"article-section\"><h2>Infância e Marinha</h2><p>Segundo a sua própria história, Burchett foi expulso da escola aos 12 anos por tatuar colegas. Entrou na Marinha Real britânica, viajou pelo mundo e conheceu a tatuagem japonesa e de outros povos.</p></div><div class=\"article-section\"><h2>O estúdio em Londres</h2><p>De volta à Inglaterra, abriu estúdio em Londres e ficou famoso pela delicadeza do traço. Entre os clientes estavam nobres e militares, e ele dizia ter tatuado membros da realeza, como o rei Frederico IX da Dinamarca.</p></div><div class=\"article-section\"><h2>Memórias</h2><p>Burchett tatuou por mais de 50 anos. Suas memórias foram publicadas depois da sua morte, em 1958, com o título <em>Memoirs of a Tattooist</em>, e são uma fonte preciosa sobre a tatuagem britânica da virada do século.</p></div>"
  },
  {
   "slug": "jessie-knight-a-dama-da-agulha",
@@ -311,7 +311,7 @@ export const ARTICLES = [
   "date": "1904 - 1992",
   "image": "/assets/legend-jessie.jpg",
   "highlight": false,
-  "content": "<div class=\"article-intro\"><p>Jessie Knight era um furacão. Nascida em uma família de artistas de circo e atiradores, ela não tinha medo de nada. Quando pegou na máquina de tatuar, ela dominou a arte com a mesma precisão que usava para atirar.</p></div>\n                <div class=\"article-section\">\n                    <h2>Ousadia e Estilo</h2>\n                    <p>Seu estilo era único: ela desenhava à mão livre (freehand) direto na pele, sem estêncil, um feito de coragem absurda. Seus desenhos eram fluidos, femininos e fortes. Ela ganhou o segundo lugar no campeonato \"Champion Tattoo Artist of All England\" em 1955, chocando os juízes conservadores.</p>\n                </div>\n                <div class=\"article-section\">\n                    <h2>Legado</h2>\n                    <p>Depois de se aposentar, seu trabalho foi redescoberto décadas depois. Hoje, Jessie é o ícone máximo para mulheres na indústria, provando que talento não tem gênero e que a arte verdadeira sempre encontra seu lugar.</p></div>"
+  "content": "<div class=\"article-intro\"><p>Jessie Knight (1904–1992) é considerada a <strong>primeira tatuadora profissional do Reino Unido</strong>. Trabalhou numa época em que a tatuagem era território de homens e marinheiros.</p></div><div class=\"article-section\"><h2>Filha de tatuador</h2><p>Jessie aprendeu o ofício com o pai, Charles Knight, que também tatuava. Começou ainda jovem, primeiro ajudando e depois trabalhando por conta própria.</p></div><div class=\"article-section\"><h2>Pioneira</h2><p>Ela teve estúdio em cidades do País de Gales e da Inglaterra, como Barry Island e Aldershot, cidade militar onde tatuou soldados. Enfrentou preconceito dentro e fora do ofício, mas manteve a carreira por décadas.</p><p>Seu trabalho era reconhecido pela qualidade, e ela chegou a disputar competições com os principais tatuadores britânicos da época.</p></div><div class=\"article-section\"><h2>Legado</h2><p>Jessie Knight abriu caminho para as mulheres na tatuagem britânica e hoje é lembrada como uma das grandes pioneiras do ofício.</p></div>"
  },
  {
   "slug": "cap-coleman-o-padrinho-da-tatuagem-americana",
@@ -324,7 +324,7 @@ export const ARTICLES = [
   "date": "1884–1973",
   "image": "/assets/legend-coleman.jpg",
   "highlight": false,
-  "content": "<div class=\"article-intro\"><p>August “Cap” Coleman nasceu em uma América que ainda não compreendia a tatuagem como profissão. Ele foi um dos grandes responsáveis por transformar a tatuagem de prática marginal em ofício reconhecível.</p></div><div class=\"article-section\"><h2>O Padrinho</h2><p>Coleman começou tatuando marinheiros e viajantes. Percebeu a necessidade de padronizar imagens, criando seus famosos flashes: águias, âncoras, corações, caveiras. Seu estúdio em Norfolk tornou-se referência.</p></div><div class=\"article-section\"><h2>Legado</h2><p>Cap Coleman não criou apenas imagens — criou um alfabeto visual. Seu trabalho está na raiz da tatuagem americana e continua vivo em cada estúdio tradicional do mundo.</p></div>"
+  "content": "<div class=\"article-intro\"><p>August \"Cap\" Coleman (1884–1973) tatuou marinheiros em <strong>Norfolk, Virgínia</strong>, a maior base naval dos Estados Unidos, e é considerado um dos pais do estilo que hoje chamamos de tradicional americano.</p></div><div class=\"article-section\"><h2>Norfolk</h2><p>Durante décadas, Norfolk foi uma das cidades mais tatuadas do país. Coleman tatuou ali gerações de marinheiros, numa época em que a tatuagem ficava nas zonas portuárias, longe da vida \"respeitável\".</p></div><div class=\"article-section\"><h2>O traço</h2><p>Seu estilo tinha contornos pretos fortes, sombreamento firme e cores sólidas. Era tatuagem pensada para durar e para ser lida de longe, os mesmos princípios que Sailor Jerry levaria para o Havaí.</p></div><div class=\"article-section\"><h2>Influência</h2><p>Sailor Jerry e outros tatuadores da geração seguinte admiravam e estudavam o trabalho de Coleman. Seus desenhos e seu modo de tatuar estão na base do tradicional americano. Coleman morreu em 1973.</p></div>"
  },
  {
   "slug": "amund-dietzel-o-mestre-silencioso",
@@ -337,7 +337,7 @@ export const ARTICLES = [
   "date": "1891–1974",
   "image": "/assets/legend-dietzel.jpg",
   "highlight": false,
-  "content": "<div class=\"article-intro\"><p>Nascido na Noruega e radicado nos Estados Unidos, Amund Dietzel construiu uma das carreiras mais longas e prolíficas da história da tatuagem. De 1913 até 1967, tatuou milhares de pessoas em Milwaukee.</p></div><div class=\"article-section\"><h2>Padrões Técnicos</h2><p>Dietzel ajudou a fixar padrões técnicos e visuais. Seus desenhos simples, diretos e duráveis definiram o que a tatuagem precisava ser para sobreviver no tempo.</p></div><div class=\"article-section\"><h2>Legado</h2><p>Dietzel representa a base sólida da tattoo americana — sem espetáculo, mas com permanência.</p></div>"
+  "content": "<div class=\"article-intro\"><p>Amund Dietzel (1891–1974), nascido na Noruega, foi o <strong>\"Mestre de Milwaukee\"</strong>: tatuou na cidade americana por mais de meio século e deixou alguns dos flashes mais bonitos do tradicional americano.</p></div><div class=\"article-section\"><h2>Marinheiro</h2><p>Dietzel foi para o mar ainda jovem e aprendeu os primeiros traços tatuando colegas a bordo. Chegou aos Estados Unidos no começo do século 20 e, depois de passar por várias cidades, fixou-se em <strong>Milwaukee</strong>, no Wisconsin, por volta de 1913.</p></div><div class=\"article-section\"><h2>O desenho</h2><p>Seu trabalho é lembrado pela elegância do desenho e pelo equilíbrio das cores. Os flashes de Dietzel, com navios, águias, pin-ups e rosas, circularam pelos estúdios do país e até hoje são estudados e reproduzidos.</p></div><div class=\"article-section\"><h2>O fim de uma era</h2><p>Dietzel tatuou em Milwaukee até 1967, quando a cidade passou a restringir a tatuagem. Morreu em 1974. Sua discrição e a qualidade constante do trabalho lhe valeram o apelido de mestre silencioso.</p></div>"
  },
  {
   "slug": "betty-broadbent-a-tattooed-venus",
@@ -350,7 +350,7 @@ export const ARTICLES = [
   "date": "1909–1983",
   "image": "/assets/legend-broadbent.jpg",
   "highlight": false,
-  "content": "<div class=\"article-intro\"><p>Conhecida como a “Tattooed Venus”, Betty Broadbent foi uma figura essencial na popularização da tatuagem no século XX. Mais do que um corpo tatuado, Betty era uma voz ativa em defesa da tatuagem.</p></div><div class=\"article-section\"><h2>Pioneirismo</h2><p>Ela viajou pelo mundo e foi a primeira mulher a entrar para o Tattoo Hall of Fame. Também atuou como tatuadora, algo raro para mulheres em sua época.</p></div><div class=\"article-section\"><h2>Legado</h2><p>Betty abriu caminhos. Sua presença ajudou a retirar a tatuagem das sombras e apresentá-la ao grande público.</p></div>"
+  "content": "<div class=\"article-intro\"><p>Betty Broadbent (1909–1983), a <strong>\"Vênus Tatuada\"</strong>, foi uma das mulheres tatuadas mais famosas do século 20 e passou cerca de 40 anos viajando com os maiores circos dos Estados Unidos.</p></div><div class=\"article-section\"><h2>A pele como espetáculo</h2><p>Ainda adolescente, Betty conheceu tatuadores em Atlantic City e decidiu cobrir o corpo. Foi tatuada por nomes como <strong>Charlie Wagner</strong> e Joe Van Hart e chegou a ter centenas de desenhos, com retratos, figuras religiosas e históricas.</p><p>A partir de 1927, passou a se apresentar no <strong>Ringling Bros. and Barnum & Bailey</strong>, o maior circo do país, e em outros espetáculos itinerantes. Além de exibir as tatuagens, montava a cavalo nos números.</p></div><div class=\"article-section\"><h2>A Feira Mundial de 1939</h2><p>Na Feira Mundial de Nova York de 1939, Betty se inscreveu num concurso de beleza, provocando os organizadores e o público com a ideia de uma mulher tatuada disputando título de beleza. O episódio virou parte da sua lenda.</p></div><div class=\"article-section\"><h2>Do circo ao ofício</h2><p>Betty também aprendeu a tatuar e trabalhou como tatuadora. Aposentou-se do circo em 1967. Depois da sua morte, em 1983, passou a ser lembrada como pioneira e ícone das mulheres tatuadas, numa época em que isso era quase impensável.</p></div>"
  },
  {
   "slug": "horst-streckenbach-tattoo-samy",
@@ -376,7 +376,7 @@ export const ARTICLES = [
   "date": "1932–2001",
   "image": "/assets/legend-raven.jpg",
   "highlight": false,
-  "content": "<div class=\"article-intro\"><p>Cliff Raven foi um dos primeiros artistas ocidentais a incorporar de forma respeitosa e profunda a estética japonesa em seu trabalho. Com formação em belas-artes, ele trouxe composição e fluidez.</p></div><div class=\"article-section\"><h2>O Caminho</h2><p>Atuando em Chicago e depois na Califórnia, Raven ajudou a preparar o terreno para a aceitação do estilo japonês no Ocidente.</p></div><div class=\"article-section\"><h2>Legado</h2><p>Ele mostrou que tradição pode viajar sem perder a alma.</p></div>"
+  "content": "<div class=\"article-intro\"><p>Cliff Raven (Clifford Ingram, 1932–2001) foi um dos primeiros tatuadores ocidentais a estudar e adotar a <strong>tatuagem japonesa</strong>, abrindo caminho para o estilo que hoje se vê em convenções do mundo inteiro.</p></div><div class=\"article-section\"><h2>Arte antes da agulha</h2><p>Raven estudou artes antes de tatuar. Aprendeu o ofício em Chicago, no fim dos anos 1950, com <strong>Phil Sparrow</strong> (o escritor e professor Samuel Steward, que também tatuava), e abriu seu próprio estúdio na cidade nos anos 1960.</p></div><div class=\"article-section\"><h2>O olhar para o Japão</h2><p>Numa época em que a tatuagem americana se resumia ao flash de parede, Raven se interessou pelas grandes composições japonesas, com fundos, ondas e figuras cobrindo costas e braços inteiros. Trocou cartas com Sailor Jerry e fez parte da mesma geração de Ed Hardy, que levou essa influência para a tatuagem ocidental moderna.</p></div><div class=\"article-section\"><h2>Los Angeles</h2><p>Nos anos 1970 mudou-se para Los Angeles, onde manteve estúdio por décadas. Também foi uma figura importante da cena gay de Chicago e de Los Angeles, num tempo de forte preconceito.</p><p>Morreu em 2001. Seu nome é lembrado como uma das pontes entre Oriente e Ocidente na tatuagem.</p></div>"
  },
  {
   "slug": "jacci-gresham-resistencia",
@@ -389,7 +389,7 @@ export const ARTICLES = [
   "date": "1951–Presente",
   "image": "/assets/legend-gresham.jpg",
   "highlight": false,
-  "content": "<div class=\"article-intro\"><p>Jacci Gresham é reconhecida como a primeira tatuadora negra dos Estados Unidos. Em 1976, abriu seu próprio estúdio em New Orleans, enfrentando preconceitos de gênero e raça.</p></div><div class=\"article-section\"><h2>Luta</h2><p>Sua trajetória é marcada pela resistência, profissionalismo e luta por espaço em um meio extremamente fechado.</p></div><div class=\"article-section\"><h2>Legado</h2><p>Jacci não apenas tatuou — ela abriu portas.</p></div>"
+  "content": "<div class=\"article-intro\"><p>Jacci Gresham é reconhecida como uma das primeiras <strong>tatuadoras negras profissionais dos Estados Unidos</strong>. Seu estúdio em Nova Orleans virou símbolo de resistência num ofício dominado por homens brancos.</p></div><div class=\"article-section\"><h2>Começo nos anos 70</h2><p>Jacci entrou na tatuagem nos anos 1970, quando quase não havia mulheres, e menos ainda mulheres negras, atrás da máquina. Em 1976 abriu o <strong>Aart Accent Tattoos</strong>, em Nova Orleans, que manteve por décadas.</p></div><div class=\"article-section\"><h2>Pele negra</h2><p>Ela ficou conhecida pelo domínio da tatuagem em peles escuras, num tempo em que muitos tatuadores se recusavam a atender clientes negros ou não sabiam trabalhar a cor e o contraste nesses tons de pele.</p></div><div class=\"article-section\"><h2>Inspiração</h2><p>Jacci é citada como inspiração por gerações de tatuadoras e tatuadores negros que hoje ocupam estúdios e convenções. Sua história é lembrada como prova de que talento e persistência abrem portas mesmo nos lugares mais fechados.</p></div>"
  },
  {
   "slug": "mary-jane-haake-profissionalismo",
@@ -415,7 +415,7 @@ export const ARTICLES = [
   "date": "1957–Presente",
   "image": "/assets/legend-mahoney.jpg",
   "highlight": false,
-  "content": "<div class=\"article-intro\"><p>Mark Mahoney iniciou sua carreira em Los Angeles nos anos 1970. Influenciado por grafite e lettering clássico, desenvolveu um traço fino e preciso, o Black and Grey single needle.</p></div><div class=\"article-section\"><h2>Shamrock Social Club</h2><p>Fundador do lendário estúdio em Hollywood, Mahoney inseriu a tatuagem em novos círculos culturais, tatuando estrelas sem perder a alma da rua.</p></div><div class=\"article-section\"><h2>Legado</h2><p>Mahoney consolidou o fine line como linguagem respeitável e expandiu o alcance cultural da tatuagem.</p></div>"
+  "content": "<div class=\"article-intro\"><p>Mark Mahoney é o rosto do <strong>Shamrock Social Club</strong>, em Sunset Boulevard, Los Angeles, e um dos nomes que levaram o preto e cinza de agulha fina para o mundo das celebridades.</p></div><div class=\"article-section\"><h2>De Boston para East LA</h2><p>Nascido em Massachusetts, Mahoney começou a tatuar na Costa Leste e mudou-se para a Califórnia no fim dos anos 1970. Em Los Angeles trabalhou com o grupo do <strong>Good Time Charlie's Tattooland</strong>, onde Jack Rudy e Freddy Negrete desenvolviam o fine line preto e cinza que nasceu nas ruas e prisões da cidade.</p></div><div class=\"article-section\"><h2>Shamrock Social Club</h2><p>Seu estúdio em Sunset Boulevard virou ponto de encontro de músicos, atores e modelos, e Mahoney ficou conhecido como tatuador de Hollywood. Sua marca registrada são as letras e retratos delicados, com sombras suaves, e uma estética que mistura o chicano com o glamour antigo do cinema.</p></div><div class=\"article-section\"><h2>Legado</h2><p>Mahoney ajudou a mostrar que o preto e cinza fino podia ser refinado, elegante e desejado no mais alto nível. Sua caligrafia e suas rosas viraram referência para gerações de tatuadores.</p></div>"
  },
  {
   "slug": "kari-barba-a-forca-do-tradicional",
@@ -428,7 +428,7 @@ export const ARTICLES = [
   "date": "1966–Presente",
   "image": "/assets/legend-barba.jpg",
   "highlight": false,
-  "content": "<div class=\"article-intro\"><p>Kari Barba fundou o Outer Limits Tattoo, transformando-o em um dos estúdios mais respeitados do mundo. Barba posicionou-se como defensora rigorosa do tradicional americano.</p></div><div class=\"article-section\"><h2>Formação</h2><p>Seu estúdio tornou-se espaço de formação para inúmeros artistas, mantendo viva a estética clássica em meio à modernização.</p></div><div class=\"article-section\"><h2>Legado</h2><p>Kari Barba é uma das principais guardiãs do American Traditional contemporâneo.</p></div>"
+  "content": "<div class=\"article-intro\"><p>Kari Barba é uma das tatuadoras mais respeitadas dos Estados Unidos e guardiã de um endereço histórico: o estúdio de <strong>Long Beach</strong> onde Bert Grimm tatuou marinheiros do parque The Pike.</p></div><div class=\"article-section\"><h2>Começo</h2><p>Kari começou a tatuar no fim dos anos 1970, numa época em que pouquíssimas mulheres trabalhavam no ofício, e fundou o <strong>Outer Limits Tattoo</strong> no sul da Califórnia. Ficou conhecida pela versatilidade: do tradicional americano a trabalhos coloridos detalhados, sempre com técnica sólida.</p></div><div class=\"article-section\"><h2>O endereço de Bert Grimm</h2><p>O Outer Limits de Long Beach funciona no ponto da <strong>22 Chestnut Place</strong>, onde Bert Grimm tatuou nos anos 1950 e 1960. O estúdio se apresenta como o estúdio de tatuagem em funcionamento contínuo mais antigo dos Estados Unidos e preserva essa história com fotos, flashes e memória do lugar.</p></div><div class=\"article-section\"><h2>Formação e legado</h2><p>Ao longo de décadas, o Outer Limits virou escola para dezenas de tatuadores. Kari Barba é citada como referência e pioneira por muitas mulheres que entraram na tatuagem depois dela, e é uma das principais guardiãs do tradicional americano contemporâneo.</p></div>"
  },
  {
   "slug": "junko-shimada-delicadeza-e-forca",
@@ -467,8 +467,11 @@ export const ARTISTS = [
   "desc": "Respeito Absoluto.",
   "imageUrl": "/fotos artistas/Alemão.jpg",
   "country": "Brasil",
+  "city": "",
+  "styles": "",
   "instagram": "",
-  "bio": "",
+  "bio": "<p><strong>Alemão</strong> faz parte da galeria de <strong>Lendas Brasileiras</strong> do Mestres da Tattoo, a velha guarda que tatuou quando a profissão ainda não tinha estúdio, material importado nem reconhecimento, e abriu o caminho para tudo o que veio depois.</p><p>A redação está levantando a trajetória completa, com datas, estúdios e depoimentos. Se você conhece a história, tem fotos ou é da família, use o botão \"É você? Atualize este perfil\" para nos ajudar a registrar essa memória.</p>",
+  "bioPending": true,
   "gallery": [],
   "articles": []
  },
@@ -480,8 +483,11 @@ export const ARTISTS = [
   "desc": "Miami Ink.",
   "imageUrl": "/fotos artistas/Ami James.jpeg",
   "country": "",
+  "city": "",
+  "styles": "",
   "instagram": "",
   "bio": "<p>Nascido em Tel Aviv, Ami James ficou conhecido no mundo inteiro como o rosto de <strong>Miami Ink</strong>, o reality que mostrou o dia a dia do seu estúdio Love Hate Tattoo, em Miami Beach, e levou a tatuagem para a TV aberta de vários países.</p><p>Depois vieram <strong>NY Ink</strong> e a cofundação do <strong>Tattoodo</strong>, uma das maiores plataformas de tatuagem do mundo. Seu trabalho mistura o tradicional americano com influências japonesas.</p>",
+  "bioPending": false,
   "gallery": [],
   "articles": []
  },
@@ -493,8 +499,11 @@ export const ARTISTS = [
   "desc": "O mestre silencioso de Milwaukee",
   "imageUrl": "/fotos artistas/Amund Dietzel.jpg",
   "country": "",
+  "city": "",
+  "styles": "",
   "instagram": "",
   "bio": "<h3>Mestre Silencioso (1891-1974)</h3><p class=\"drop-cap\">De 1913 a 1967, Dietzel tatuou milhares em Milwaukee. Conhecido por sua ética impecável, ele definiu os padrões técnicos de durabilidade da tatuagem americana.</p><h3>Engenharia da Pele</h3><p>Ele fabricava suas próprias máquinas e pigmentos. Sem espetáculo, mas com permanência, ele provou que a tatuagem é um serviço profissional digno.</p>",
+  "bioPending": false,
   "gallery": [
    "/assets/legend-dietzel.jpg"
   ],
@@ -510,8 +519,11 @@ export const ARTISTS = [
   "desc": "Velha Guarda.",
   "imageUrl": "/fotos artistas/beicinho.jpg",
   "country": "Brasil",
+  "city": "",
+  "styles": "",
   "instagram": "",
-  "bio": "",
+  "bio": "<p><strong>Beicinho</strong> faz parte da galeria de <strong>Lendas Brasileiras</strong> do Mestres da Tattoo, a velha guarda que tatuou quando a profissão ainda não tinha estúdio, material importado nem reconhecimento, e abriu o caminho para tudo o que veio depois.</p><p>A redação está levantando a trajetória completa, com datas, estúdios e depoimentos. Se você conhece a história, tem fotos ou é da família, use o botão \"É você? Atualize este perfil\" para nos ajudar a registrar essa memória.</p>",
+  "bioPending": true,
   "gallery": [],
   "articles": []
  },
@@ -522,9 +534,12 @@ export const ARTISTS = [
   "years": "Pioneiro",
   "desc": "American Traditional.",
   "imageUrl": "/fotos artistas/Bert Grimm.jpg",
-  "country": "",
+  "country": "Estados Unidos",
+  "city": "Long Beach",
+  "styles": "Tradicional americano",
   "instagram": "",
-  "bio": "",
+  "bio": "<p>Bert Grimm (1900–1985) é chamado por muita gente de <strong>\"avô do old school\"</strong>. Ele mesmo se apresentava como \"o mundialmente famoso Bert Grimm\" e \"o maior tatuador do mundo\", e boa parte da sua biografia mistura fato e lenda contada por ele próprio.</p><p>O que é certo é o endereço que o tornou eterno: o parque de diversões <strong>The Pike, em Long Beach, Califórnia</strong>, onde manteve estúdio dos anos 1950 até o fim dos 1960, tatuando marinheiros que passavam pelo porto. O ponto da <strong>22 Chestnut Place</strong> funciona até hoje, como Outer Limits Tattoo, e se apresenta como o estúdio de tatuagem em funcionamento contínuo mais antigo dos Estados Unidos.</p><p>Grimm teve estúdios também em San Diego e Portland, influenciou e formou nomes como <strong>Bob Shaw</strong>, que assumiu suas lojas, e é citado na formação de gente como Ed Hardy e Lyle Tuttle. Aposentou-se no Oregon em 1965. Seus sóis sorridentes, corações chorando e desenhos de flash são até hoje base do tradicional americano.</p>",
+  "bioPending": false,
   "gallery": [],
   "articles": []
  },
@@ -536,8 +551,11 @@ export const ARTISTS = [
   "desc": "Rock n Roll.",
   "imageUrl": "/fotos artistas/Beto Satan.jpg",
   "country": "Brasil",
+  "city": "",
+  "styles": "",
   "instagram": "",
-  "bio": "",
+  "bio": "<p><strong>Beto Satan</strong> faz parte da galeria de <strong>Lendas Brasileiras</strong> do Mestres da Tattoo, a velha guarda que tatuou quando a profissão ainda não tinha estúdio, material importado nem reconhecimento, e abriu o caminho para tudo o que veio depois.</p><p>A redação está levantando a trajetória completa, com datas, estúdios e depoimentos. Se você conhece a história, tem fotos ou é da família, use o botão \"É você? Atualize este perfil\" para nos ajudar a registrar essa memória.</p>",
+  "bioPending": true,
   "gallery": [],
   "articles": []
  },
@@ -549,8 +567,11 @@ export const ARTISTS = [
   "desc": "A mulher que levou a tatuagem ao mundo",
   "imageUrl": "/fotos artistas/Betty Broadbent.jpg",
   "country": "",
+  "city": "",
+  "styles": "",
   "instagram": "",
   "bio": "<h3>Tattooed Venus (1909-1983)</h3><p class=\"drop-cap\">Betty cobriu seu corpo com mais de 565 tatuagens em 1927 e viajou com o circo. Ela não era apenas atração, mas uma voz ativa em defesa da arte.</p><h3>Pioneira</h3><p>Foi também tatuadora e a primeira mulher no Hall of Fame. Ela tirou a tatuagem das sombras e a apresentou ao grande público como beleza e coragem.</p>",
+  "bioPending": false,
   "gallery": [
    "/assets/legend-broadbent.jpg"
   ],
@@ -566,8 +587,11 @@ export const ARTISTS = [
   "desc": "Realismo preto e cinza.",
   "imageUrl": "/fotos artistas/bobtyrell.jpg",
   "country": "",
+  "city": "",
+  "styles": "",
   "instagram": "",
   "bio": "<p>Bob Tyrrell, de Detroit, é referência mundial em <strong>realismo preto e cinza</strong>. Começou a tatuar já adulto, vindo da música, e se tornou conhecido por retratos e temas de horror com enorme profundidade de sombra.</p><p>É um dos artistas mais premiados e respeitados do estilo.</p>",
+  "bioPending": false,
   "gallery": [],
   "articles": []
  },
@@ -579,8 +603,11 @@ export const ARTISTS = [
   "desc": "Underground.",
   "imageUrl": "/fotos artistas/bruxo.jpg",
   "country": "Brasil",
+  "city": "",
+  "styles": "",
   "instagram": "",
-  "bio": "",
+  "bio": "<p><strong>Bruxo</strong> faz parte da galeria de <strong>Lendas Brasileiras</strong> do Mestres da Tattoo, a velha guarda que tatuou quando a profissão ainda não tinha estúdio, material importado nem reconhecimento, e abriu o caminho para tudo o que veio depois.</p><p>A redação está levantando a trajetória completa, com datas, estúdios e depoimentos. Se você conhece a história, tem fotos ou é da família, use o botão \"É você? Atualize este perfil\" para nos ajudar a registrar essa memória.</p>",
+  "bioPending": true,
   "gallery": [],
   "articles": []
  },
@@ -592,8 +619,11 @@ export const ARTISTS = [
   "desc": "O padrinho da tatuagem americana",
   "imageUrl": "/fotos artistas/cap coleman.jpg",
   "country": "",
+  "city": "",
+  "styles": "",
   "instagram": "",
   "bio": "<h3>O Padrinho (1884-1973)</h3><p class=\"drop-cap\">Cap Coleman transformou a tatuagem de prática marginal em ofício reconhecível. Em Norfolk, criou a \"Coleman School\": linhas sólidas, sombreamento pesado e cores vibrantes.</p><h3>Flash Master</h3><p>Seus flashes (águias, navios, panteras) definiram o vocabulário visual americano. \"A tatuagem deve ser vista do outro lado da rua\" era seu lema.</p>",
+  "bioPending": false,
   "gallery": [
    "/assets/legend-coleman.jpg"
   ],
@@ -603,14 +633,17 @@ export const ARTISTS = [
  },
  {
   "slug": "carolina-caosvalle",
-  "name": "Carolina Caosvalle",
+  "name": "Carolina Caos Avalle",
   "category": "Ranking",
   "years": "Contemporâneo",
   "desc": "Artista internacional, com linguagem autoral.",
   "imageUrl": "/fotos artistas/Carolina Caosvalle.jpg",
   "country": "Itália",
-  "instagram": "@carolina_caosvalle",
-  "bio": "",
+  "city": "Voghera",
+  "styles": "Realismo surreal, 3D",
+  "instagram": "@carolinacaosavalle",
+  "bio": "<p><strong>Carolina Caos Avalle</strong> nasceu em Milão e trabalha entre a Itália, no coletivo RoyaleInk, em Voghera (província de Pavia), e os Estados Unidos, com passagens por Nova York.</p><p>Sua tatuagem vive num diálogo entre <strong>realidade e sonho</strong>: retratos e elementos hiper-realistas se fundem com composições surreais e volumes em 3D. A revista <em>Tattoo Life</em> descreveu seu trabalho exatamente assim, como um diálogo contínuo entre o real e o onírico.</p><p>É uma das artistas italianas mais reconhecidas da nova geração do realismo autoral.</p>",
+  "bioPending": false,
   "gallery": [],
   "articles": []
  },
@@ -622,8 +655,11 @@ export const ARTISTS = [
   "desc": "Pioneiro da tatuagem elétrica.",
   "imageUrl": "/fotos artistas/Charlie Wagner.jpg",
   "country": "",
+  "city": "",
+  "styles": "",
   "instagram": "",
   "bio": "<p>Charlie Wagner foi um dos grandes tatuadores do <strong>Bowery</strong>, em Nova York, no começo do século 20. Em <strong>1904</strong> patenteou uma versão aperfeiçoada da máquina elétrica de tatuar.</p><p>Tatuou milhares de marinheiros e soldados e ajudou a consolidar a tatuagem como profissão nos Estados Unidos.</p>",
+  "bioPending": false,
   "gallery": [],
   "articles": []
  },
@@ -635,8 +671,11 @@ export const ARTISTS = [
   "desc": "Nome tradicional da tatuagem brasileira, reconhecido como referência.",
   "imageUrl": "/fotos artistas/Chico Morbene.jpg",
   "country": "Brasil",
+  "city": "Alvorada (RS)",
+  "styles": "Realismo, preto e cinza",
   "instagram": "@chicomorbene",
-  "bio": "",
+  "bio": "<p>Chico Morbene (Márcio Morbene) é tatuador gaúcho, de Alvorada, região metropolitana de Porto Alegre, especialista em <strong>realismo preto e cinza</strong>.</p><p>É um dos tatuadores brasileiros com maior alcance nas redes sociais e também trabalha com formação: oferece cursos pela <strong>Morbene School</strong>, passando a técnica do realismo para novos tatuadores. Atua entre o Rio Grande do Sul e São Paulo.</p>",
+  "bioPending": false,
   "gallery": [],
   "articles": []
  },
@@ -648,8 +687,11 @@ export const ARTISTS = [
   "desc": "A ponte entre o Japão e o Ocidente",
   "imageUrl": "/fotos artistas/Cliff Raven.jpg",
   "country": "",
+  "city": "",
+  "styles": "",
   "instagram": "",
   "bio": "<h3>Ponte Oriente-Ocidente (1932-2001)</h3><p class=\"drop-cap\">Raven foi pioneiro em incorporar a estética japonesa no Ocidente com respeito profundo. Com formação em Belas Artes, trouxe composição fluida para o corpo.</p><h3>Alma</h3><p>Atuando na Califórnia, preparou o terreno para o estilo japonês nos EUA. Provou que a tradição pode viajar sem perder sua essência espiritual.</p>",
+  "bioPending": false,
   "gallery": [
    "/assets/legend-raven.jpg"
   ],
@@ -665,8 +707,11 @@ export const ARTISTS = [
   "desc": "Artista brasileiro com trabalho consistente.",
   "imageUrl": "/assets/highlight-cris.jpg",
   "country": "Brasil",
+  "city": "",
+  "styles": "",
   "instagram": "@crisniero",
   "bio": "<div class=\"article-intro\">\n                    <p>Existem vitórias que celebram um trabalho. E existem vitórias que mudam uma carreira. O último fim de semana foi desse segundo tipo para <strong>Cris Nieiro</strong>, que conquistou a AllStars Tattoo Convention e a TattooWeek — duas das competições mais respeitadas do cenário atual.</p>\n                </div>\n                <div class=\"article-section\">\n                    <h2>Um Feito Histórico</h2>\n                    <p>Vencer uma já é difícil. Vencer as duas no mesmo fim de semana é raro. Vencer com a segurança e a qualidade que ele apresentou… isso é histórico. Na AllStars, as peças de Cris chamaram atenção pela força técnica e pela direção artística.</p>\n                </div>\n                <div class=\"article-section\">\n                    <h2>Colaboração e Domínio</h2>\n                    <p>Na TattooWeek, ele venceu em colaboração com seu amigo <strong>@catolico_tattoo</strong>, superando artistas internacionais de altíssimo nível como Posco Losco, Kindamo e Web. Superar artistas dessa prateleira deixa claro: isso não é coincidência. É domínio. É consistência.</p>\n                </div>\n                <div class=\"article-section\">\n                    <h2>Evolução e Horizonte</h2>\n                    <p>Filho de tatuador, Cris carrega a tatuagem como sobrenome, mas o que faz hoje é evolução e assinatura. Seu realismo cria atmosfera e profundidade emocional quase cinematográfica. O limite dele não está nas competições — está no horizonte. O Brasil não é promessa, é potência. E Cris Nieiro é prova disso.</p>\n                </div>",
+  "bioPending": false,
   "gallery": [],
   "articles": [
    "cris-nieiro-vitorias-que-mudam-carreiras"
@@ -680,8 +725,11 @@ export const ARTISTS = [
   "desc": "Tatuador brasileiro com identidade visual forte.",
   "imageUrl": "/fotos artistas/Coimbra.jpg",
   "country": "Brasil",
+  "city": "",
+  "styles": "",
   "instagram": "@coimbratattoo",
-  "bio": "",
+  "bio": "<p><strong>Coimbra</strong> está no <strong>Ranking 2025</strong> do Mestres da Tattoo, seleção dos artistas que mais se destacaram pela técnica, pela consistência e pela identidade do trabalho.</p><p>A biografia completa está em produção. Se este perfil é seu, use o botão \"É você? Atualize este perfil\" para enviar sua história, estúdio, prêmios e fotos.</p>",
+  "bioPending": true,
   "gallery": [],
   "articles": []
  },
@@ -693,8 +741,11 @@ export const ARTISTS = [
   "desc": "Nome ativo da tatuagem brasileira.",
   "imageUrl": "/fotos artistas/Diego Nunes.jpg",
   "country": "Brasil",
+  "city": "",
+  "styles": "",
   "instagram": "@diegonunestattoo",
-  "bio": "",
+  "bio": "<p><strong>Diego Nunes</strong> está no <strong>Ranking 2025</strong> do Mestres da Tattoo, seleção dos artistas que mais se destacaram pela técnica, pela consistência e pela identidade do trabalho.</p><p>A biografia completa está em produção. Se este perfil é seu, use o botão \"É você? Atualize este perfil\" para enviar sua história, estúdio, prêmios e fotos.</p>",
+  "bioPending": true,
   "gallery": [],
   "articles": []
  },
@@ -706,8 +757,11 @@ export const ARTISTS = [
   "desc": "Artista vietnamita reconhecido mundialmente pelo realismo.",
   "imageUrl": "/fotos artistas/Dung Tran.jpg",
   "country": "Vietnã",
+  "city": "",
+  "styles": "",
   "instagram": "@dungtattoo",
-  "bio": "",
+  "bio": "<p><strong>Dung Tran</strong> está no <strong>Ranking 2025</strong> do Mestres da Tattoo, seleção dos artistas que mais se destacaram pela técnica, pela consistência e pela identidade do trabalho.</p><p>A biografia completa está em produção. Se este perfil é seu, use o botão \"É você? Atualize este perfil\" para enviar sua história, estúdio, prêmios e fotos.</p>",
+  "bioPending": true,
   "gallery": [],
   "articles": []
  },
@@ -719,8 +773,11 @@ export const ARTISTS = [
   "desc": "Lenda Biker.",
   "imageUrl": "/fotos artistas/Estopa.jpg",
   "country": "Brasil",
+  "city": "",
+  "styles": "",
   "instagram": "",
-  "bio": "",
+  "bio": "<p><strong>Estopa</strong> faz parte da galeria de <strong>Lendas Brasileiras</strong> do Mestres da Tattoo, a velha guarda que tatuou quando a profissão ainda não tinha estúdio, material importado nem reconhecimento, e abriu o caminho para tudo o que veio depois.</p><p>A redação está levantando a trajetória completa, com datas, estúdios e depoimentos. Se você conhece a história, tem fotos ou é da família, use o botão \"É você? Atualize este perfil\" para nos ajudar a registrar essa memória.</p>",
+  "bioPending": true,
   "gallery": [],
   "articles": []
  },
@@ -732,8 +789,11 @@ export const ARTISTS = [
   "desc": "Tatuador brasileiro com estilo sólido.",
   "imageUrl": "/fotos artistas/Fabricio Galdino.jpg",
   "country": "Brasil",
-  "instagram": "@fabriciogaldino",
-  "bio": "",
+  "city": "Guarujá",
+  "styles": "Realismo, preto e cinza",
+  "instagram": "@fabriciogaldino89",
+  "bio": "<p>Fabricio Galdino começou a tatuar em <strong>2013</strong>, depois de comprar uma máquina de um amigo. Em pouco mais de uma década virou um dos nomes fortes do <strong>realismo preto e cinza</strong> no Brasil.</p><p>Baseado em Guarujá, no litoral de São Paulo, é artista patrocinado, tem mais de meio milhão de seguidores e faz agenda como convidado em estúdios fora do país, como o Logia Barcelona, na Espanha.</p>",
+  "bioPending": false,
   "gallery": [],
   "articles": []
  },
@@ -745,8 +805,11 @@ export const ARTISTS = [
   "desc": "Mestre da Tatuagem",
   "imageUrl": "/fotos artistas/foto triz.jpg",
   "country": "",
+  "city": "",
+  "styles": "",
   "instagram": "",
-  "bio": "",
+  "bio": "<p><strong>Triz</strong> integra a galeria de <strong>Mestres</strong> do Mestres da Tattoo.</p><p>A redação está levantando a trajetória completa. Se você tem informações ou é o artista, use o botão \"É você? Atualize este perfil\".</p>",
+  "bioPending": true,
   "gallery": [],
   "articles": []
  },
@@ -758,8 +821,11 @@ export const ARTISTS = [
   "desc": "Lenda do Chicano.",
   "imageUrl": "/fotos artistas/freddy negrete.jpg",
   "country": "",
+  "city": "",
+  "styles": "",
   "instagram": "",
   "bio": "<p>Freddy Negrete é uma das grandes lendas do estilo <strong>chicano</strong>. Aprendeu a tatuar com equipamento improvisado, ainda jovem, e levou o preto e cinza de agulha fina de East Los Angeles para os estúdios profissionais, trabalhando ao lado de Jack Rudy no Good Time Charlie's Tattooland.</p><p>Contou sua trajetória no livro de memórias <em>Smile Now, Cry Later</em>.</p>",
+  "bioPending": false,
   "gallery": [],
   "articles": []
  },
@@ -768,11 +834,14 @@ export const ARTISTS = [
   "name": "Ganso Galvão",
   "category": "Ranking",
   "years": "Contemporâneo",
-  "desc": "Referência do blackwork no Brasil.",
+  "desc": "Referência do realismo preto e cinza no Rio de Janeiro.",
   "imageUrl": "/fotos artistas/Ganso Galvão —.jpg",
   "country": "Brasil",
+  "city": "Rio de Janeiro",
+  "styles": "Realismo preto e cinza",
   "instagram": "@gansogalvao",
-  "bio": "",
+  "bio": "<p>Marcelino <strong>\"Ganso\" Galvão</strong> é tatuador do Rio de Janeiro e um dos nomes de referência do <strong>realismo preto e cinza</strong> no Brasil, com quase 20 anos de carreira.</p><p>Artista do time da Cheyenne, é conhecido por retratos e composições realistas de grande formato, com contraste forte e acabamento suave.</p>",
+  "bioPending": false,
   "gallery": [],
   "articles": []
  },
@@ -784,8 +853,11 @@ export const ARTISTS = [
   "desc": "Bio-orgânico.",
   "imageUrl": "/fotos artistas/guy atkson.jpg",
   "country": "",
+  "city": "",
+  "styles": "",
   "instagram": "",
   "bio": "<p>Guy Aitchison é um dos pioneiros do estilo <strong>bio-orgânico</strong>, que mistura formas orgânicas, texturas e estruturas inspiradas na natureza e na biomecânica.</p><p>Além de tatuador, é pintor e educador: escreveu <em>Reinventing the Tattoo</em>, livro de referência sobre técnica e composição.</p>",
+  "bioPending": false,
   "gallery": [],
   "articles": []
  },
@@ -797,8 +869,11 @@ export const ARTISTS = [
   "desc": "Hanky Panky.",
   "imageUrl": "/fotos artistas/Henk Schiffmacher.jpg",
   "country": "",
+  "city": "",
+  "styles": "",
   "instagram": "",
   "bio": "<p>Conhecido como <strong>Hanky Panky</strong>, o holandês Henk Schiffmacher é um dos nomes mais importantes da tatuagem europeia. De seu estúdio em Amsterdã, tatuou músicos de bandas como Red Hot Chili Peppers e Pearl Jam.</p><p>Também é pesquisador e colecionador: fundou o <strong>Amsterdam Tattoo Museum</strong> e publicou livros sobre a história da tatuagem.</p>",
+  "bioPending": false,
   "gallery": [],
   "articles": []
  },
@@ -810,8 +885,11 @@ export const ARTISTS = [
   "desc": "Artista latino-americano com reconhecimento internacional.",
   "imageUrl": "/fotos artistas/Hernan Yepes.jpg",
   "country": "Colômbia",
-  "instagram": "@hernanyepes",
-  "bio": "",
+  "city": "San Luis de Cubarral",
+  "styles": "Preto e cinza surreal",
+  "instagram": "@hernanyepes_art",
+  "bio": "<p>Hernan Yepes é um tatuador colombiano baseado em San Luis de Cubarral, especialista em <strong>preto e cinza</strong> com forte carga surrealista.</p><p>Suas composições juntam retratos, figuras simbólicas e cenários oníricos em degradês suaves, linguagem que lhe rendeu centenas de milhares de seguidores e um lugar entre os nomes latino-americanos de destaque no Ranking do Mestres da Tattoo.</p>",
+  "bioPending": false,
   "gallery": [],
   "articles": []
  },
@@ -820,11 +898,14 @@ export const ARTISTS = [
   "name": "Horiyasu",
   "category": "Mestres",
   "years": "1953 - Presente",
-  "desc": "Mestre Tebori.",
+  "desc": "Mestre do irezumi de Asakusa.",
   "imageUrl": "/fotos artistas/Horiyasu.jpg",
-  "country": "",
+  "country": "Japão",
+  "city": "Asakusa, Tóquio",
+  "styles": "Irezumi (wabori)",
   "instagram": "",
-  "bio": "",
+  "bio": "<p><strong>Asakusa Horiyasu</strong> (Shinji Yasuda, nascido em 1953 na província de Hyogo) é um dos tatuadores mais respeitados do Japão contemporâneo, com estúdio em Asakusa, o bairro histórico de Tóquio.</p><p>Começou tatuando à mão, no método tradicional <em>tebori</em>, mas aprendeu a máquina com o mestre Gifu Horihiro e passou a trabalhar com ela: segundo o próprio perfil, o tebori não era prático para o volume de trabalho. Mesmo assim, toda a sua iconografia é a do <strong>irezumi clássico</strong>, com carpas, dragões, heróis do Suikoden e fundos de vento e água cobrindo o corpo inteiro.</p><p>Em <strong>2007</strong> recebeu o primeiro lugar de \"Best Overall\" na New York Tattoo Convention, prova de que a tatuagem japonesa feita à máquina, com rigor tradicional, conquistou o mundo.</p>",
+  "bioPending": false,
   "gallery": [],
   "articles": []
  },
@@ -836,8 +917,11 @@ export const ARTISTS = [
   "desc": "O engenheiro da tatuagem",
   "imageUrl": "/fotos artistas/Horst Streckenbach.jpg",
   "country": "",
+  "city": "",
+  "styles": "",
   "instagram": "",
   "bio": "<h3>O Engenheiro (1925-2001)</h3><p class=\"drop-cap\">Na Alemanha do pós-guerra, Horst \"Samy\" Streckenbach inovou. Desenvolveu máquinas rotativas, pigmentos e equipamentos que modernizaram a indústria.</p><h3>Memória</h3><p>Foi um dos primeiros historiadores da tatuagem europeia. Sua contribuição técnica permitiu avanços em precisão e cicatrização que usamos até hoje.</p>",
+  "bioPending": false,
   "gallery": [
    "/assets/legend-streckenbach.jpg"
   ],
@@ -853,8 +937,11 @@ export const ARTISTS = [
   "desc": "Tatuador brasileiro com trabalho consistente.",
   "imageUrl": "/fotos artistas/Ibrahim Barboza.jpg",
   "country": "Brasil",
-  "instagram": "@ibrahimbarboza",
-  "bio": "",
+  "city": "Porto Alegre",
+  "styles": "Geométrico, tribal",
+  "instagram": "@ibrahimbarbozatattoo",
+  "bio": "<p>Ibrahim Barboza é tatuador de Porto Alegre com cerca de duas décadas de carreira, especialista em <strong>geométrico e tribal</strong>.</p><p>Seus projetos usam padrões precisos que acompanham a anatomia, e ele é conhecido pelo cuidado com a biossegurança e o conforto de quem tatua.</p>",
+  "bioPending": false,
   "gallery": [],
   "articles": []
  },
@@ -866,8 +953,11 @@ export const ARTISTS = [
   "desc": "Ética Profissional.",
   "imageUrl": "/fotos artistas/Inácio da Glória.jpg",
   "country": "Brasil",
+  "city": "",
+  "styles": "",
   "instagram": "",
-  "bio": "",
+  "bio": "<p><strong>Inácio da Glória</strong> faz parte da galeria de <strong>Lendas Brasileiras</strong> do Mestres da Tattoo, a velha guarda que tatuou quando a profissão ainda não tinha estúdio, material importado nem reconhecimento, e abriu o caminho para tudo o que veio depois.</p><p>A redação está levantando a trajetória completa, com datas, estúdios e depoimentos. Se você conhece a história, tem fotos ou é da família, use o botão \"É você? Atualize este perfil\" para nos ajudar a registrar essa memória.</p>",
+  "bioPending": true,
   "gallery": [],
   "articles": []
  },
@@ -879,8 +969,11 @@ export const ARTISTS = [
   "desc": "Resistência e representatividade",
   "imageUrl": "/fotos artistas/Jacci Gresham.jpg",
   "country": "",
+  "city": "",
+  "styles": "",
   "instagram": "",
   "bio": "<h3>Resistência</h3><p class=\"drop-cap\">Primeira tatuadora negra dos EUA a abrir estúdio (1976, New Orleans). Enfrentou racismo e machismo para criar um espaço seguro e criativo.</p><h3>Portas Abertas</h3><p>Sua trajetória não é apenas sobre arte, mas sobre ocupação de espaço. Ela abriu portas para mulheres negras na indústria que pareciam trancadas.</p>",
+  "bioPending": false,
   "gallery": [
    "/assets/legend-gresham.jpg"
   ],
@@ -896,21 +989,27 @@ export const ARTISTS = [
   "desc": "Pai do Fine Line.",
   "imageUrl": "/fotos artistas/jack rudy.jpg",
   "country": "",
+  "city": "",
+  "styles": "",
   "instagram": "",
   "bio": "<p>Jack Rudy é considerado um dos pais do <strong>fine line preto e cinza</strong>. Nos anos 1970, ao lado de Charlie Cartwright, ajudou a criar o Good Time Charlie's Tattooland, em East Los Angeles, levando para dentro do estúdio a estética de agulha única nascida nas ruas e nas prisões da Califórnia.</p><p>Sua técnica de sombras suaves e linhas finas virou base do realismo preto e cinza que se pratica hoje no mundo todo.</p>",
+  "bioPending": false,
   "gallery": [],
   "articles": []
  },
  {
   "slug": "javi-tattooedtheory",
-  "name": "Javi Tattooedtheory",
+  "name": "Javier Antunez",
   "category": "Ranking",
   "years": "Contemporâneo",
   "desc": "Artista e pensador da tatuagem.",
   "imageUrl": "/fotos artistas/Javi Tattooedtheory.jpg",
-  "country": "Espanha",
+  "country": "Estados Unidos",
+  "city": "Hollywood, Flórida",
+  "styles": "Realismo ilustrativo, preto e cinza",
   "instagram": "@tattooedtheory",
-  "bio": "",
+  "bio": "<p>Por trás do perfil Tattooedtheory está <strong>Javier Antunez</strong>, veterano da tatuagem no sul da Flórida, com estúdio particular em Hollywood (FL).</p><p>Especialista em <strong>realismo ilustrativo</strong> preto e cinza, ficou conhecido por levar ferramentas digitais para o desenho de tatuagem: usa modelagem 3D no ZBrush para criar elementos que reaproveita e combina nos projetos, assunto que já explicou em podcasts do setor.</p><p>Além de tatuar, ensina: vende cursos online pelo site Tattooedtheory, onde divide o seu método com outros tatuadores.</p>",
+  "bioPending": false,
   "gallery": [],
   "articles": []
  },
@@ -922,8 +1021,11 @@ export const ARTISTS = [
   "desc": "Artista latino-americano com estilo próprio.",
   "imageUrl": "/fotos artistas/Joybacks Morales.jpg",
   "country": "Estados Unidos",
+  "city": "",
+  "styles": "",
   "instagram": "@joybacksmorales",
-  "bio": "",
+  "bio": "<p><strong>Joybacks Morales</strong> está no <strong>Ranking 2025</strong> do Mestres da Tattoo, seleção dos artistas que mais se destacaram pela técnica, pela consistência e pela identidade do trabalho.</p><p>A biografia completa está em produção. Se este perfil é seu, use o botão \"É você? Atualize este perfil\" para enviar sua história, estúdio, prêmios e fotos.</p>",
+  "bioPending": true,
   "gallery": [],
   "articles": []
  },
@@ -935,8 +1037,11 @@ export const ARTISTS = [
   "desc": "Artista alemão.",
   "imageUrl": "/fotos artistas/Julian Siebert.jpg",
   "country": "Alemanha",
-  "instagram": "@juliansiebert",
-  "bio": "",
+  "city": "Munique",
+  "styles": "Neotradicional, preto e cinza",
+  "instagram": "@julian.siebert",
+  "bio": "<p>Julian Siebert é dono do <strong>Corpsepainter Tattoo</strong>, em Munique, e um dos tatuadores mais conhecidos da Alemanha. Começou a formação como tatuador em <strong>2005</strong>, depois de deixar uma escola técnica de design.</p><p>Seu trabalho circula entre o <strong>neotradicional</strong>, o preto e cinza realista, o quadrinho e o biomecânico, sempre com desenho sólido e autoral. É artista patrocinado por marcas como Cheyenne, Intenze e H2Ocean.</p><p>Também é conhecido por formar aprendizes e por defender, em entrevista à <em>Tattoo Life</em>, que não existe talento, mas sim milhares de horas de prática.</p>",
+  "bioPending": false,
   "gallery": [],
   "articles": []
  },
@@ -948,8 +1053,11 @@ export const ARTISTS = [
   "desc": "A delicadeza que rompeu barreiras",
   "imageUrl": "/fotos artistas/Junko Shimada.jpg",
   "country": "",
+  "city": "",
+  "styles": "",
   "instagram": "",
   "bio": "<h3>Delicadeza e Força</h3><p class=\"drop-cap\">Junko iniciou em um cenário masculino no Japão. Uniu a precisão técnica japonesa com uma sensibilidade gráfica moderna e delicada.</p><h3>Identidade</h3><p>Conquistou respeito global mantendo sua identidade. Seu trabalho mostra que a força da tatuagem não precisa ser agressiva; pode ser sutil.</p>",
+  "bioPending": false,
   "gallery": [
    "/assets/legend-shimada.jpg"
   ],
@@ -965,8 +1073,11 @@ export const ARTISTS = [
   "desc": "A força do tradicional vivo",
   "imageUrl": "/fotos artistas/kari barba.jpg",
   "country": "",
+  "city": "",
+  "styles": "",
   "instagram": "",
   "bio": "<h3>Força Tradicional</h3><p class=\"drop-cap\">Fundadora do Outer Limits. Defensora rigorosa do American Traditional, mas com um olhar contemporâneo. Manteve a chama clássica acesa nos anos 90.</p><h3>Mentora</h3><p>Seu estúdio é um celeiro de talentos. Kari provou que é possível inovar sem desrespeitar as regras fundamentais que fazem uma tatuagem durar.</p>",
+  "bioPending": false,
   "gallery": [
    "/assets/legend-barba.jpg"
   ],
@@ -982,8 +1093,11 @@ export const ARTISTS = [
   "desc": "Artista internacional, composição sólida.",
   "imageUrl": "/fotos artistas/Kasas Ink —.jpg",
   "country": "Espanha",
+  "city": "",
+  "styles": "",
   "instagram": "@kasasink",
-  "bio": "",
+  "bio": "<p><strong>Kasas Ink</strong> está no <strong>Ranking 2025</strong> do Mestres da Tattoo, seleção dos artistas que mais se destacaram pela técnica, pela consistência e pela identidade do trabalho.</p><p>A biografia completa está em produção. Se este perfil é seu, use o botão \"É você? Atualize este perfil\" para enviar sua história, estúdio, prêmios e fotos.</p>",
+  "bioPending": true,
   "gallery": [],
   "articles": []
  },
@@ -995,8 +1109,11 @@ export const ARTISTS = [
   "desc": "Artista brasileiro versátil.",
   "imageUrl": "/fotos artistas/Klebyz Tattoo.jpg",
   "country": "Brasil",
+  "city": "",
+  "styles": "",
   "instagram": "@klebyz_tattoo",
-  "bio": "",
+  "bio": "<p><strong>Klebyz Tattoo</strong> está no <strong>Ranking 2025</strong> do Mestres da Tattoo, seleção dos artistas que mais se destacaram pela técnica, pela consistência e pela identidade do trabalho.</p><p>A biografia completa está em produção. Se este perfil é seu, use o botão \"É você? Atualize este perfil\" para enviar sua história, estúdio, prêmios e fotos.</p>",
+  "bioPending": true,
   "gallery": [],
   "articles": []
  },
@@ -1008,8 +1125,11 @@ export const ARTISTS = [
   "desc": "Pai do Neo-tribal.",
   "imageUrl": "/fotos artistas/leo zulueta.jpg",
   "country": "",
+  "city": "",
+  "styles": "",
   "instagram": "",
   "bio": "<p>Leo Zulueta é chamado de <strong>pai do tribal moderno</strong>. Inspirado nas tatuagens tradicionais de Bornéu, da Polinésia e de outros povos do Pacífico, criou nos anos 1980 o estilo preto sólido e gráfico que ficou conhecido como neo-tribal.</p><p>Seu trabalho ajudou a resgatar e a dar visibilidade às tradições ancestrais que inspiraram o estilo.</p>",
+  "bioPending": false,
   "gallery": [],
   "articles": []
  },
@@ -1021,8 +1141,11 @@ export const ARTISTS = [
   "desc": "Tatuadora brasileira.",
   "imageUrl": "/fotos artistas/Luiza Bello.jpg",
   "country": "Brasil",
-  "instagram": "@luizabello",
-  "bio": "",
+  "city": "São Leopoldo (RS)",
+  "styles": "Realismo, preto e cinza",
+  "instagram": "@luizabelloart",
+  "bio": "<p>Luiza Bello é tatuadora de São Leopoldo, no Rio Grande do Sul, dedicada ao <strong>realismo</strong> e ao <strong>preto e cinza</strong>.</p><p>Seu estúdio soma 19 premiações em convenções, e ela é um dos nomes femininos do realismo gaúcho presentes no Ranking do Mestres da Tattoo.</p>",
+  "bioPending": false,
   "gallery": [],
   "articles": []
  },
@@ -1034,8 +1157,11 @@ export const ARTISTS = [
   "desc": "A nova escola europeia",
   "imageUrl": "/fotos artistas/Luke Atkinson.jpg",
   "country": "",
+  "city": "",
+  "styles": "",
   "instagram": "",
   "bio": "<h3>Nova Escola</h3><p class=\"drop-cap\">Representa a ponte para o século XXI. Concilia técnica avançada, pesquisa histórica e a linguagem contemporânea da tatuagem europeia.</p><h3>Evolução</h3><p>Luke simboliza a tradição que não estagna. Ele carrega o bastão dos mestres antigos para uma nova era de higiene, arte e profissionalismo.</p>",
+  "bioPending": false,
   "gallery": [
    "/assets/legend-atkinson.jpg"
   ],
@@ -1051,8 +1177,11 @@ export const ARTISTS = [
   "desc": "Artista brasileiro.",
   "imageUrl": "/fotos artistas/Machado Artes.jpg",
   "country": "Brasil",
+  "city": "",
+  "styles": "",
   "instagram": "@machadoartes",
-  "bio": "",
+  "bio": "<p><strong>Machado Artes</strong> está no <strong>Ranking 2025</strong> do Mestres da Tattoo, seleção dos artistas que mais se destacaram pela técnica, pela consistência e pela identidade do trabalho.</p><p>A biografia completa está em produção. Se este perfil é seu, use o botão \"É você? Atualize este perfil\" para enviar sua história, estúdio, prêmios e fotos.</p>",
+  "bioPending": true,
   "gallery": [],
   "articles": []
  },
@@ -1064,8 +1193,11 @@ export const ARTISTS = [
   "desc": "A caligrafia de Hollywood",
   "imageUrl": "/fotos artistas/mark mahoney.jpg",
   "country": "",
+  "city": "",
+  "styles": "",
   "instagram": "",
   "bio": "<h3>Caligrafia de Hollywood</h3><p class=\"drop-cap\">Fundador do Shamrock Social Club. Uniu o estilo chicano das ruas de LA com o glamour de Hollywood. Mestre do \"Single Needle Black & Grey\".</p><h3>Elegância</h3><p>Seus retratos e letras têm uma elegância atemporal. Tatuou de gângsteres a estrelas de cinema, tratando todos com o mesmo respeito sagrado.</p>",
+  "bioPending": false,
   "gallery": [
    "/assets/legend-mahoney.jpg",
    "/assets/highlight-mondial-cover-v3.jpg"
@@ -1082,8 +1214,11 @@ export const ARTISTS = [
   "desc": "Primeiro tatuador profissional nos EUA",
   "imageUrl": "/fotos artistas/martin hilderbrant.jpg",
   "country": "",
+  "city": "",
+  "styles": "",
   "instagram": "",
   "bio": "<p>O imigrante alemão Martin Hildebrandt é considerado o <strong>primeiro tatuador profissional dos Estados Unidos</strong>. Abriu estúdio em Nova York no século 19.</p><p>Durante a Guerra Civil americana, tatuou soldados dos dois lados do conflito.</p>",
+  "bioPending": false,
   "gallery": [],
   "articles": []
  },
@@ -1095,8 +1230,11 @@ export const ARTISTS = [
   "desc": "A tatuagem como prática profissional",
   "imageUrl": "/fotos artistas/Mary Jane Haake.jpg",
   "country": "",
+  "city": "",
+  "styles": "",
   "instagram": "",
   "bio": "<h3>Profissionalismo</h3><p class=\"drop-cap\">Pioneira na integração entre tatuagem artística, médica e cosmética. Desde os anos 80, lutou para elevar a ética e a higiene da profissão.</p><h3>Multidisciplinar</h3><p>Haake mostrou que a tatuagem podia restaurar dignidade (reconstrução de mamilos, cicatrizes) além de decorar. Um olhar humano e técnico.</p>",
+  "bioPending": false,
   "gallery": [
    "/assets/legend-haake.jpg"
   ],
@@ -1112,8 +1250,11 @@ export const ARTISTS = [
   "desc": "Mestre Oriental.",
   "imageUrl": "/fotos artistas/Maurício Teodoro.jpg",
   "country": "Brasil",
+  "city": "São Paulo",
+  "styles": "Oriental, tradicional",
   "instagram": "",
-  "bio": "",
+  "bio": "<p>Maurício Teodoro é um dos grandes nomes do <strong>estilo oriental</strong> na tatuagem brasileira. Em entrevistas, tatuadores de gerações mais novas o citam como mestre e como uma das principais influências do japonês feito no Brasil, ao lado de Ivan Szazi.</p><p>Seu nome está ligado à turma do <strong>Black Dragon</strong>, em São Paulo, grupo lembrado como uma das marcas mais duradouras da história da tatuagem paulistana. O próprio Teodoro conta ter afinidade com as linguagens técnicas da tatuagem tradicional e da oriental, o que aparece nos seus fechamentos de grande formato em preto.</p><p>A revista italiana <em>Tattoo Life</em> dedicou a ele uma matéria sobre a sua visão em preto, um reconhecimento internacional raro para um artista da velha guarda brasileira.</p>",
+  "bioPending": false,
   "gallery": [],
   "articles": []
  },
@@ -1125,8 +1266,11 @@ export const ARTISTS = [
   "desc": "Técnica Fina.",
   "imageUrl": "/fotos artistas/Mick_Tattoo.jpg",
   "country": "Brasil",
+  "city": "",
+  "styles": "",
   "instagram": "",
-  "bio": "",
+  "bio": "<p><strong>Mick Tattoo</strong> faz parte da galeria de <strong>Lendas Brasileiras</strong> do Mestres da Tattoo, a velha guarda que tatuou quando a profissão ainda não tinha estúdio, material importado nem reconhecimento, e abriu o caminho para tudo o que veio depois.</p><p>A redação está levantando a trajetória completa, com datas, estúdios e depoimentos. Se você conhece a história, tem fotos ou é da família, use o botão \"É você? Atualize este perfil\" para nos ajudar a registrar essa memória.</p>",
+  "bioPending": true,
   "gallery": [],
   "articles": []
  },
@@ -1138,8 +1282,11 @@ export const ARTISTS = [
   "desc": "Tatuador brasileiro com trajetória sólida.",
   "imageUrl": "/assets/highlight-neto-full.jpg",
   "country": "Brasil",
+  "city": "",
+  "styles": "",
   "instagram": "@netocoutinho",
   "bio": "<div class=\"article-intro\">\n                    <p>Quando a Tattoo Week São Paulo abriu suas portas entre os dias 14 e 16 de novembro de 2025 no Expo Center Norte, o mundo da tatuagem respirou criação, suor e precisão. Entre mais de 3.500 expositores, 584 estandes e artistas de todos os cantos do planeta, um nome ressoou com brilho próprio: <strong>Neto Coutinho</strong> — de São Bernardo do Campo (ABC Paulista) — o artista coroado com o mais cobiçado título da convenção: <strong>Best of Show</strong> (Melhor do Evento).</p>\n                </div>\n                <div class=\"article-section\">\n                    <h2>Best of Show</h2>\n                    <p>Esse prêmio é o ápice da competição, coroando o trabalho que mais impressionou jurados e público no conjunto da obra durante todo o festival. E não foi um detalhe menor: a peça vencedora foi criada ali mesmo, no calor do evento e sob os olhos de milhares de aficionados — um verdadeiro ato de coragem artística.</p>\n                </div>\n                <div class=\"article-section\">\n                    <h2>🎨 A Arte Que Ecoa</h2>\n                    <p>A Tattoo Week, em sua 13ª edição, consolidou-se novamente como a celebração mais importante do tatuador contemporâneo, reunindo talentos e latitudes diversas. Neto, com sua técnica apurada e sensibilidade única, não apenas levou o título — ele imprimiu ali uma mensagem poderosa: a tatuagem é linguagem viva, pulsante, e pode ser tanto um espelho quanto uma janela para o mundo interior de quem a cria e de quem a recebe.</p>\n                </div>\n                <div class=\"article-section\">\n                    <h2>🪩 O Significado da Vitória</h2>\n                    <p>Esse prêmio não é apenas um troféu: É a consagração de um caminho de dedicação, de noites em claro desenhando, de mãos firmes e olhos atentos — é receber o reconhecimento de uma comunidade inteira que respira pele, cor e estilo. Para Neto Coutinho, conquistar o título de Melhor do Evento é um selo de excelência no cenário nacional e internacional da tatuagem contemporânea.</p>\n                </div>\n                <div class=\"article-section\">\n                    <h2>🌍 Festival, Cultura e Movimento</h2>\n                    <p>Mais do que um concurso, a Tattoo Week 2025 foi um ritual de expressão humana: debates, artistas lendários como Steve Butcher e Yomico Moreno, música e encontros que atravessaram fronteiras culturais. E, no meio disso tudo, um brasileiro — Neto Coutinho — levou sua interpretação do mundo para a pele e ganhou o coração de quem entende a tatuagem como arte maior.</p>\n                </div>",
+  "bioPending": false,
   "gallery": [
    "/assets/highlight-neto-trophy.jpg"
   ],
@@ -1155,8 +1302,11 @@ export const ARTISTS = [
   "desc": "Realismo Colorido.",
   "imageUrl": "/fotos artistas/Nikko Hurtado.jpg",
   "country": "Estados Unidos",
+  "city": "",
+  "styles": "",
   "instagram": "@nikkohurtado",
   "bio": "<p>Nikko Hurtado é um dos maiores nomes do <strong>realismo colorido</strong> no mundo, conhecido por retratos com cor, luz e textura de pintura.</p><p>Comanda o Black Anchor Collective, na Califórnia, e é presença frequente nas principais convenções do planeta.</p>",
+  "bioPending": false,
   "gallery": [],
   "articles": []
  },
@@ -1168,8 +1318,11 @@ export const ARTISTS = [
   "desc": "Nome histórico da tatuagem brasileira.",
   "imageUrl": "/fotos artistas/Paulinho De Deus.jpg",
   "country": "Brasil",
+  "city": "",
+  "styles": "",
   "instagram": "@paulinhodedeus",
-  "bio": "",
+  "bio": "<p><strong>Paulinho de Deus</strong> está no <strong>Ranking 2025</strong> do Mestres da Tattoo, seleção dos artistas que mais se destacaram pela técnica, pela consistência e pela identidade do trabalho.</p><p>A biografia completa está em produção. Se este perfil é seu, use o botão \"É você? Atualize este perfil\" para enviar sua história, estúdio, prêmios e fotos.</p>",
+  "bioPending": true,
   "gallery": [],
   "articles": []
  },
@@ -1181,8 +1334,11 @@ export const ARTISTS = [
   "desc": "Artista alemão reconhecido.",
   "imageUrl": "/assets/highlight-ralf-portrait.jpg",
   "country": "Alemanha",
+  "city": "",
+  "styles": "",
   "instagram": "@ralfnonnweilertattoo",
   "bio": "<div class=\"article-intro\">\n                    <p>No universo da tatuagem — onde cada linha é um sopro de vida íntima — poucos artistas conseguem fundir técnica e emoção com a intensidade de um retrato vivo. <strong>Ralf Nonnweiler</strong> é um desses raros nomes que transcende a simples aplicação de tinta: ele captura alma em preto e cinza, traduzindo memórias e mitos em tatuagens que muitas vezes parecem mais fotografias do que arte no corpo humano.</p>\n                </div>\n                <div class=\"article-section\">\n                    <h2>🌑 O Homem por Trás da Agulha</h2>\n                    <p>Nascido e radicado na Alemanha, Ralf construiu sua reputação no terreno árduo e exigente do realismo em preto e cinza — um estilo que, na mão dele, não é apenas técnica, mas poesia visual. Sua arte se estende por retratos humanos e de animais, cenas inspiradas no cinema, na televisão e no imaginário horrífico, sempre com um nível de profundidade que beira o hipnotizante. Ele comanda o <strong>NoArts! Tattoo Studio</strong>, um espaço onde a tatuagem deixa de ser decoração corporal e se torna narrativa viva.</p>\n                </div>\n                <div class=\"article-section\">\n                    <h2>🔍 A Arte que Confunde Olhos e Coração</h2>\n                    <p>O que torna Ralf tão especial não é apenas a precisão técnica — que já seria suficiente para colocá-lo em outro patamar —, mas sua capacidade de evocar emoção e profundidade a partir de sombras e tons de cinza. Seus retratos têm aquela qualidade estranha e bela de fazer quem os vê se perguntar: “Será que é uma foto… ou uma tatuagem?” Essa magia estética é o que distingue um tatuador exemplar de um verdadeiro mestre.</p>\n                </div>\n                <div class=\"article-section\">\n                    <h2>🧪 Influência e Legado</h2>\n                    <p>Além de seu trabalho na pele de clientes, Ralf também colaborou com marcas do setor, como a fabricante de tintas <strong>Panthera Ink</strong>, assinando produtos que refletem seu entendimento delicado e técnico das nuances tonais — ferramentas pensadas para artistas que buscam alcançar níveis elevados de realismo. Isso o coloca não apenas como artista, mas como um mentor indireto de tatuadores que usam suas séries de tintas.</p>\n                </div>\n                <div class=\"article-section\">\n                    <h2>🌍 O Mundo na Pele</h2>\n                    <p>No cenário global da tatuagem, Ralf é frequentemente citado como referência entre praticantes e entusiastas do realismo. Sua presença online — especialmente no Instagram, onde ele compartilha trabalhos e processos criativos — alimenta um ciclo de aprendizado e admiração que se estende de novatos curiosos a veteranos em busca de evolução. Mais que um artista, ele representa uma ponte entre a arte clássica e a tatuagem contemporânea.</p>\n                </div>",
+  "bioPending": false,
   "gallery": [],
   "articles": [
    "ralf-nonnweiler-o-poeta-do-realismo-na-pele"
@@ -1196,8 +1352,11 @@ export const ARTISTS = [
   "desc": "Mestre de Convenções.",
   "imageUrl": "/fotos artistas/russo.jpg",
   "country": "Brasil",
+  "city": "",
+  "styles": "",
   "instagram": "",
-  "bio": "",
+  "bio": "<p><strong>Russo</strong> faz parte da galeria de <strong>Lendas Brasileiras</strong> do Mestres da Tattoo, a velha guarda que tatuou quando a profissão ainda não tinha estúdio, material importado nem reconhecimento, e abriu o caminho para tudo o que veio depois.</p><p>A redação está levantando a trajetória completa, com datas, estúdios e depoimentos. Se você conhece a história, tem fotos ou é da família, use o botão \"É você? Atualize este perfil\" para nos ajudar a registrar essa memória.</p>",
+  "bioPending": true,
   "gallery": [],
   "articles": []
  },
@@ -1209,8 +1368,11 @@ export const ARTISTS = [
   "desc": "Inventor da máquina de tatuagem",
   "imageUrl": "/fotos artistas/Samuel O’Reilly.jpg",
   "country": "",
+  "city": "",
+  "styles": "",
   "instagram": "",
   "bio": "<p>Samuel O'Reilly patenteou em <strong>1891</strong>, em Nova York, a primeira <strong>máquina elétrica de tatuar</strong>, adaptando a caneta elétrica de Thomas Edison.</p><p>A invenção mudou a velocidade e a precisão do ofício e abriu caminho para a tatuagem moderna. Ele trabalhava no Bowery, bairro que virou o centro da tatuagem americana.</p>",
+  "bioPending": false,
   "gallery": [],
   "articles": []
  },
@@ -1222,8 +1384,11 @@ export const ARTISTS = [
   "desc": "Mestre da Tatuagem",
   "imageUrl": "/fotos artistas/southland macdonald.jpg",
   "country": "",
+  "city": "",
+  "styles": "",
   "instagram": "",
   "bio": "<p>Sutherland Macdonald foi o tatuador mais famoso da Londres vitoriana, com estúdio na Jermyn Street. Em <strong>1894</strong> registrou na Inglaterra uma máquina elétrica de tatuar.</p><p>Tatuou aristocratas e membros da realeza europeia e ajudou a transformar a tatuagem em arte refinada no Reino Unido.</p>",
+  "bioPending": false,
   "gallery": [],
   "articles": []
  },
@@ -1235,8 +1400,11 @@ export const ARTISTS = [
   "desc": "Realismo contemporâneo.",
   "imageUrl": "/fotos artistas/Steve Butcher.jpg",
   "country": "Nova Zelândia",
+  "city": "",
+  "styles": "",
   "instagram": "@stevebutchertattoos",
   "bio": "<div class=\"article-intro\">\n                    <p>Na 13ª edição da Tattoo Week São Paulo — realizada de 14 a 16 de novembro de 2025 no Expo Center Norte — a arte na pele ganhou um tom ainda mais internacional e visceral graças à presença de <strong>Steve Butcher</strong> e <strong>Yomico Moreno</strong>, dois dos artistas mais reverenciados do tatuador contemporâneo.</p>\n                </div>\n                <div class=\"article-section\">\n                    <h2>🔥 Steve Butcher: Hiper-Realismo</h2>\n                    <p>Steve Butcher, vindo diretamente dos Estados Unidos, é conhecido mundialmente por seu trabalho em realismo 3D e retratos hiper-detalhados — peças que mais parecem esculturas vivas sobre a pele. Sua presença em São Paulo foi um dos momentos mais aguardados, atraindo fãs que queriam absorver conhecimento que atravessa fronteiras.</p>\n                </div>\n                <div class=\"article-section\">\n                    <h2>🖤 Yomico Moreno: Alma Latina</h2>\n                    <p>Do outro lado do espectro técnico, Yomico Moreno trouxe ao público de São Paulo seu talento fenomenal em realismo preto e cinza. Natural da Venezuela e radicado na Espanha, Yomico transborda emoção em cada detalhe, fazendo da tatuagem um registro de lembranças, intensidade e narrativa visual.</p>\n                </div>\n                <div class=\"article-section\">\n                    <h2>🌍 Troca Cultural</h2>\n                    <p>A presença de Steve Butcher e Yomico Moreno transformou a Tattoo Week 2025 num verdadeiro intercâmbio artístico: workshops, demonstrações e a convivência entre escolas distintas. Não foi apenas mais uma convenção: foi um ritual de convivência entre mestres da agulha.</p>\n                </div>\n                <div class=\"article-section\">\n                    <h2>✨ O Significado dos Gigantes</h2>\n                    <p>A participação de artistas desse calibre ecoou na cena brasileira como um convite para pensar a tatuagem como arte global, contínua e viva. Foi um momento em que a pele deixou de ser só superfície — e virou história, encontro e inspiração internacional.</p>\n                </div>",
+  "bioPending": false,
   "gallery": [
    "/assets/highlight-steve-yuri.jpg"
   ],
@@ -1252,21 +1420,27 @@ export const ARTISTS = [
   "desc": "Nome tradicional da tatuagem brasileira.",
   "imageUrl": "/fotos artistas/sylvio freitas.jpg",
   "country": "Brasil",
+  "city": "",
+  "styles": "",
   "instagram": "@sylviofreitas",
-  "bio": "",
+  "bio": "<p><strong>Sylvio Freitas</strong> está no <strong>Ranking 2025</strong> do Mestres da Tattoo, seleção dos artistas que mais se destacaram pela técnica, pela consistência e pela identidade do trabalho.</p><p>A biografia completa está em produção. Se este perfil é seu, use o botão \"É você? Atualize este perfil\" para enviar sua história, estúdio, prêmios e fotos.</p>",
+  "bioPending": true,
   "gallery": [],
   "articles": []
  },
  {
   "slug": "tampa",
-  "name": "Tampa",
+  "name": "Fernando Tampa",
   "category": "Ranking",
   "years": "Contemporâneo",
-  "desc": "Tatuador brasileiro underground.",
+  "desc": "Realismo colorido e retratos, de Porto Alegre.",
   "imageUrl": "/fotos artistas/Tampa.jpg",
   "country": "Brasil",
+  "city": "Porto Alegre",
+  "styles": "Realismo colorido, retratos",
   "instagram": "@tampatattoo",
-  "bio": "",
+  "bio": "<p>Fernando <strong>Tampa</strong> é tatuador de Porto Alegre especializado em <strong>realismo colorido</strong> e retratos.</p><p>Trabalha cores saturadas e transições suaves para reproduzir rostos e personagens com fidelidade fotográfica, e é muito bem avaliado pelos clientes nas plataformas do setor.</p>",
+  "bioPending": false,
   "gallery": [],
   "articles": []
  },
@@ -1278,8 +1452,11 @@ export const ARTISTS = [
   "desc": "Influência Direta.",
   "imageUrl": "/fotos artistas/tyes.jpg",
   "country": "Brasil",
+  "city": "",
+  "styles": "",
   "instagram": "",
-  "bio": "",
+  "bio": "<p><strong>Tyes</strong> faz parte da galeria de <strong>Lendas Brasileiras</strong> do Mestres da Tattoo, a velha guarda que tatuou quando a profissão ainda não tinha estúdio, material importado nem reconhecimento, e abriu o caminho para tudo o que veio depois.</p><p>A redação está levantando a trajetória completa, com datas, estúdios e depoimentos. Se você conhece a história, tem fotos ou é da família, use o botão \"É você? Atualize este perfil\" para nos ajudar a registrar essa memória.</p>",
+  "bioPending": true,
   "gallery": [],
   "articles": []
  },
@@ -1291,8 +1468,11 @@ export const ARTISTS = [
   "desc": "Black & Grey.",
   "imageUrl": "/fotos artistas/tyrone.jpg",
   "country": "Brasil",
+  "city": "",
+  "styles": "",
   "instagram": "",
-  "bio": "",
+  "bio": "<p><strong>Tyrone</strong> faz parte da galeria de <strong>Lendas Brasileiras</strong> do Mestres da Tattoo, a velha guarda que tatuou quando a profissão ainda não tinha estúdio, material importado nem reconhecimento, e abriu o caminho para tudo o que veio depois.</p><p>A redação está levantando a trajetória completa, com datas, estúdios e depoimentos. Se você conhece a história, tem fotos ou é da família, use o botão \"É você? Atualize este perfil\" para nos ajudar a registrar essa memória.</p>",
+  "bioPending": true,
   "gallery": [],
   "articles": []
  },
@@ -1304,21 +1484,27 @@ export const ARTISTS = [
   "desc": "Tatuador brasileiro ligado à tradição.",
   "imageUrl": "/fotos artistas/Ubiratam.jpg",
   "country": "Brasil",
+  "city": "",
+  "styles": "",
   "instagram": "@ubiratam",
-  "bio": "",
+  "bio": "<p><strong>Ubiratam</strong> está no <strong>Ranking 2025</strong> do Mestres da Tattoo, seleção dos artistas que mais se destacaram pela técnica, pela consistência e pela identidade do trabalho.</p><p>A biografia completa está em produção. Se este perfil é seu, use o botão \"É você? Atualize este perfil\" para enviar sua história, estúdio, prêmios e fotos.</p>",
+  "bioPending": true,
   "gallery": [],
   "articles": []
  },
  {
   "slug": "vitoria-lee",
-  "name": "Vitoria Lee",
+  "name": "Victoria Lee",
   "category": "Ranking",
   "years": "Contemporâneo",
   "desc": "Artista internacional, técnica refinada.",
   "imageUrl": "/fotos artistas/Vitoria Lee.jpg",
   "country": "China",
-  "instagram": "@vitorialee",
-  "bio": "",
+  "city": "Pequim",
+  "styles": "Hiper-realismo",
+  "instagram": "@victorialeetattoo",
+  "bio": "<p><strong>Victoria Lee</strong> é uma tatuadora de Pequim conhecida mundialmente pelo <strong>hiper-realismo</strong>. Desenha desde os quatro anos e tatua desde <strong>2014</strong>.</p><p>Entrou na tatuagem porque queria um retrato do avô e não encontrava nenhum artista que chegasse ao nível de realismo que ela imaginava. Começou no preto e branco e depois levou o mesmo rigor para a cor.</p><p>Cada peça pode levar dezenas de horas, às vezes mais de cem. Seu trabalho foi destaque em publicações como Bored Panda e aparece em rankings internacionais de realismo.</p>",
+  "bioPending": false,
   "gallery": [],
   "articles": []
  },
@@ -1330,8 +1516,11 @@ export const ARTISTS = [
   "desc": "Artista venezuelano global.",
   "imageUrl": "/fotos artistas/Yomico Moreno.jpg",
   "country": "Venezuela",
+  "city": "",
+  "styles": "",
   "instagram": "@yomicomoreno",
   "bio": "<div class=\"article-intro\">\n                    <p>Na 13ª edição da Tattoo Week São Paulo — realizada de 14 a 16 de novembro de 2025 no Expo Center Norte — a arte na pele ganhou um tom ainda mais internacional e visceral graças à presença de <strong>Steve Butcher</strong> e <strong>Yomico Moreno</strong>, dois dos artistas mais reverenciados do tatuador contemporâneo.</p>\n                </div>\n                <div class=\"article-section\">\n                    <h2>🔥 Steve Butcher: Hiper-Realismo</h2>\n                    <p>Steve Butcher, vindo diretamente dos Estados Unidos, é conhecido mundialmente por seu trabalho em realismo 3D e retratos hiper-detalhados — peças que mais parecem esculturas vivas sobre a pele. Sua presença em São Paulo foi um dos momentos mais aguardados, atraindo fãs que queriam absorver conhecimento que atravessa fronteiras.</p>\n                </div>\n                <div class=\"article-section\">\n                    <h2>🖤 Yomico Moreno: Alma Latina</h2>\n                    <p>Do outro lado do espectro técnico, Yomico Moreno trouxe ao público de São Paulo seu talento fenomenal em realismo preto e cinza. Natural da Venezuela e radicado na Espanha, Yomico transborda emoção em cada detalhe, fazendo da tatuagem um registro de lembranças, intensidade e narrativa visual.</p>\n                </div>\n                <div class=\"article-section\">\n                    <h2>🌍 Troca Cultural</h2>\n                    <p>A presença de Steve Butcher e Yomico Moreno transformou a Tattoo Week 2025 num verdadeiro intercâmbio artístico: workshops, demonstrações e a convivência entre escolas distintas. Não foi apenas mais uma convenção: foi um ritual de convivência entre mestres da agulha.</p>\n                </div>\n                <div class=\"article-section\">\n                    <h2>✨ O Significado dos Gigantes</h2>\n                    <p>A participação de artistas desse calibre ecoou na cena brasileira como um convite para pensar a tatuagem como arte global, contínua e viva. Foi um momento em que a pele deixou de ser só superfície — e virou história, encontro e inspiração internacional.</p>\n                </div>",
+  "bioPending": false,
   "gallery": [
    "/assets/highlight-steve-yuri.jpg"
   ],
@@ -1347,8 +1536,11 @@ export const ARTISTS = [
   "desc": "Artista internacional, estética intensa.",
   "imageUrl": "/fotos artistas/Zakarov.jpg",
   "country": "Rússia",
+  "city": "",
+  "styles": "",
   "instagram": "@zakarov_tattoo",
-  "bio": "",
+  "bio": "<p><strong>Zakarov</strong> está no <strong>Ranking 2025</strong> do Mestres da Tattoo, seleção dos artistas que mais se destacaram pela técnica, pela consistência e pela identidade do trabalho.</p><p>A biografia completa está em produção. Se este perfil é seu, use o botão \"É você? Atualize este perfil\" para enviar sua história, estúdio, prêmios e fotos.</p>",
+  "bioPending": true,
   "gallery": [],
   "articles": []
  },
@@ -1360,8 +1552,11 @@ export const ARTISTS = [
   "desc": "Tatuador brasileiro com atuação contínua.",
   "imageUrl": "/fotos artistas/Ítalo Santos.jpg",
   "country": "Brasil",
+  "city": "",
+  "styles": "",
   "instagram": "@italosantostattoo",
-  "bio": "",
+  "bio": "<p><strong>Ítalo Santos</strong> está no <strong>Ranking 2025</strong> do Mestres da Tattoo, seleção dos artistas que mais se destacaram pela técnica, pela consistência e pela identidade do trabalho.</p><p>A biografia completa está em produção. Se este perfil é seu, use o botão \"É você? Atualize este perfil\" para enviar sua história, estúdio, prêmios e fotos.</p>",
+  "bioPending": true,
   "gallery": [],
   "articles": []
  }

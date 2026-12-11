@@ -14,7 +14,7 @@ import GuestHub from './GuestHub';
 import ContactMediaKit from './ContactMediaKit';
 import SearchOverlay from './SearchOverlay';
 import MastersInkSelection from './MastersInkSelection';
-import { ArtistProfile, ArticlePage, useArtists, useArticles, ArtistCardLink, CATEGORY_LABEL } from './ProfilePages';
+import { ArtistProfile, ArticlePage, useArtists, useArticles, ArtistCardLink, CATEGORY_LABEL, MagazineDirectory, ArtistsDirectory } from './ProfilePages';
 import { ARTICLES } from './library';
 import { SiteTracker } from './analytics';
 
@@ -840,9 +840,9 @@ export default function App() {
         <Route path="/evento/:id" element={<EventDetails />} />
         <Route path="/auth" element={<AuthPage />} />
         <Route path="/admin" element={<AdminPanel />} />
-        <Route path="/magazine" element={<MagazineHub />} />
+        <Route path="/magazine" element={<MagazineDirectory Header={Header} />} />
         <Route path="/magazine/:slug" element={<ArticlePage Header={Header} />} />
-        <Route path="/artists" element={<ArtistsHub />} />
+        <Route path="/artists" element={<ArtistsDirectory Header={Header} />} />
         <Route path="/artists/:slug" element={<ArtistProfile Header={Header} />} />
         <Route path="/submit" element={<SubmitEventHub />} />
         <Route path="/contato" element={<ContactMediaKit />} />
