@@ -1,6 +1,6 @@
 import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate, useLocation, useParams } from 'react-router-dom';
 import { useState, useEffect, useRef } from 'react';
-import { 
+import { Flame, 
   CalendarDays, BookOpen, UserRound, Mail, Send, Search, Archive, Earth, ListFilter, 
   ChevronDown, RotateCcw, Sparkles, MapPin, Store, BadgeCheck, UserCircle, Globe, PlayCircle, Clock,
   Calendar, User, Star
@@ -14,6 +14,7 @@ import GuestHub from './GuestHub';
 import ContactMediaKit from './ContactMediaKit';
 import SearchOverlay from './SearchOverlay';
 import MastersInkSelection from './MastersInkSelection';
+import { ResistenciaHome, ResistenciaPainel, ResistenciaMember } from './Resistencia';
 import { ArtistProfile, ArticlePage, useArtists, useArticles, ArtistCardLink, CATEGORY_LABEL, MagazineDirectory, ArtistsDirectory } from './ProfilePages';
 import { ARTICLES } from './library';
 import { SiteTracker } from './analytics';
@@ -65,6 +66,7 @@ function Header() {
           <button className="wte-nav-btn" onClick={() => navigate('/artists')}><User size={14} /> Artistas</button>
           {SHOW_MASTERS_INK && <button className="wte-nav-btn" onClick={() => navigate('/selecaomastersink')} style={{ color: 'var(--wte-gold)' }}><Star size={14} /> Seleção Masters</button>}
           {SHOW_DESAFIO && <button className="wte-nav-btn" onClick={() => navigate('/tattooweek')} style={{ color: 'var(--wte-gold)' }}><Sparkles size={14} /> Desafio dos Mestres</button>}
+          <button className="wte-nav-btn" onClick={() => navigate('/resistencia')} style={{ color: '#ff4d4d' }}><Flame size={14} /> Resistência</button>
           <button className="wte-nav-btn" onClick={() => navigate('/hub')}><Store size={14} /> Guest Hub</button>
           <button className="wte-nav-btn" onClick={() => navigate('/contato')}><Star size={14} /> Mídia Kit</button>
           <SignedOut>
@@ -846,6 +848,9 @@ export default function App() {
         <Route path="/artists/:slug" element={<ArtistProfile Header={Header} />} />
         <Route path="/submit" element={<SubmitEventHub />} />
         <Route path="/contato" element={<ContactMediaKit />} />
+        <Route path="/resistencia" element={<ResistenciaHome Header={Header} />} />
+        <Route path="/resistencia/painel" element={<ResistenciaPainel Header={Header} />} />
+        <Route path="/resistencia/m/:ig" element={<ResistenciaMember Header={Header} />} />
         
         {/* Guest Hub */}
         <Route path="/hub" element={<GuestHub />} />

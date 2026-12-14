@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useUser, useClerk, RedirectToSignIn } from '@clerk/clerk-react';
-import { LayoutDashboard, Users, CalendarDays, BookOpen, Video, LogOut, Plus, Trash2, BarChart3, UserCircle, Trophy, Download, RefreshCw, Save, Upload, ExternalLink, Search } from 'lucide-react';
+import { LayoutDashboard, Users, CalendarDays, BookOpen, Video, LogOut, Plus, Trash2, BarChart3, UserCircle, Trophy, Download, RefreshCw, Flame, Save, Upload, ExternalLink, Search } from 'lucide-react';
 import { supabase } from './supabaseClient';
 import { registeredVideos } from './contentData';
 import { ARTISTS, ARTICLES } from './library';
 import { ArtistAdmin, slugify } from './ProfilePages';
+import { ResistenciaAdmin } from './Resistencia';
 
 const ADMIN_EMAILS = ['yurilojavirtual@gmail.com'];
 const GOLD = 'var(--wte-gold)';
@@ -35,7 +36,7 @@ const pageName = (p) => {
   if (p === '/') return 'Home (eventos)';
   const art = p.match(/^\/artists\/(.+)/); if (art) { const a = ARTISTS.find(x => x.slug === art[1]); return 'Artista · ' + (a ? a.name : art[1]); }
   const mag = p.match(/^\/magazine\/(.+)/); if (mag) { const a = ARTICLES.find(x => x.slug === mag[1]); return 'Matéria · ' + (a ? a.title : mag[1]); }
-  return { '/magazine': 'Magazine', '/artists': 'Artistas', '/hub': 'Guest Hub', '/contato': 'Mídia Kit', '/submit': 'Enviar evento', '/tattooweek': 'Desafio (Tattoo Week)' }[p] || p;
+  return { '/magazine': 'Magazine', '/artists': 'Artistas', '/hub': 'Guest Hub', '/contato': 'Mídia Kit', '/submit': 'Enviar evento', '/tattooweek': 'Desafio (Tattoo Week)', '/resistencia': 'Resistência', '/resistencia/painel': 'Resistência · painel' }[p] || p;
 };
 function downloadCsv(rows, name) {
   if (!rows.length) return;
@@ -439,6 +440,7 @@ export default function AdminPanel() {
     { id: 'overview', label: 'Visão geral', icon: LayoutDashboard },
     { id: 'traffic', label: 'Tráfego', icon: BarChart3 },
     { id: 'users', label: 'Usuários', icon: UserCircle },
+    { id: 'resistencia', label: 'Resistência', icon: Flame },
     { id: 'events', label: 'Eventos', icon: CalendarDays },
     { id: 'artists', label: 'Artistas', icon: Users },
     { id: 'articles', label: 'Matérias', icon: BookOpen },
@@ -463,6 +465,7 @@ export default function AdminPanel() {
         {tab === 'overview' && <Overview go={setTab} />}
         {tab === 'traffic' && <Traffic />}
         {tab === 'users' && <UsersTab />}
+        {tab === 'resistencia' && <ResistenciaAdmin />}
         {tab === 'events' && <EventsTab />}
         {tab === 'artists' && <ArtistAdmin />}
         {tab === 'articles' && <ArticlesTab />}
