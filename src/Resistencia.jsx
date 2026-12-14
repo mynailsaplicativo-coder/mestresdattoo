@@ -66,6 +66,7 @@ function useMember() {
 const CSS = `
 .rs{background:#050608;color:#fff;min-height:100vh}
 .rs-wrap{max-width:1180px;margin:0 auto;padding:0 1.4rem}
+.rs-herogrid{display:grid;grid-template-columns:1fr minmax(240px,330px);gap:2.5rem;align-items:center}.rs-video{display:flex;flex-direction:column;gap:.5rem;scroll-margin-top:7rem}.rs-video video{width:100%;aspect-ratio:9/16;border-radius:18px;background:#000;border:1px solid rgba(255,255,255,.1);box-shadow:0 20px 60px rgba(220,38,38,.25)}.rs-video small{font-size:.8rem;text-align:center}@media(max-width:820px){.rs-herogrid{grid-template-columns:1fr}.rs-video{max-width:340px;margin:0 auto;width:100%}}
 .rs-hero{padding:8.5rem 0 3rem;background:radial-gradient(ellipse at 15% 0%,rgba(220,38,38,.22),transparent 55%),radial-gradient(ellipse at 90% 10%,rgba(255,204,13,.12),transparent 50%),#050608;border-bottom:1px solid rgba(255,255,255,.06)}
 .rs-kick{color:#ff4d4d;font-weight:900;letter-spacing:.22em;font-size:.78rem;text-transform:uppercase;display:flex;gap:.5rem;align-items:center}
 .rs-h1{font-family:Cinzel,serif;font-size:clamp(2.8rem,7vw,5.2rem);line-height:.95;margin:.5rem 0 1rem;text-transform:uppercase}
@@ -161,13 +162,20 @@ export function ResistenciaHome({ Header }) {
   const cta = member?.status ? 'Abrir meu painel' : 'Entrar na Resistência';
   return (
     <Shell Header={Header}>
-      <section className="rs-hero"><div className="rs-wrap">
-        <span className="rs-kick"><Flame size={15} /> Mestres da Tattoo apresenta</span>
-        <h1 className="rs-h1">Resistência</h1>
-        <p className="rs-sub">A rede de tatuadores que resistem no Instagram. Um apoia o outro, todo post vira alcance e, toda semana, quem mais fortalece a rede ganha <b>collab com a página do Mestres</b> e destaque aqui no site.</p>
-        <div style={{ display: 'flex', gap: '.7rem', flexWrap: 'wrap', marginTop: '1.6rem' }}>
-          <button className="rs-btn red" onClick={() => { trackAction('resistencia_cta'); navigate('/resistencia/painel'); }}><Flame size={16} /> {cta}</button>
-          <a className="rs-btn ghost" href="#ranking"><Trophy size={16} /> Ranking da semana</a>
+      <section className="rs-hero"><div className="rs-wrap rs-herogrid">
+        <div>
+          <span className="rs-kick"><Flame size={15} /> Mestres da Tattoo apresenta</span>
+          <h1 className="rs-h1">Resistência</h1>
+          <p className="rs-sub">A rede de tatuadores que resistem no Instagram. Um apoia o outro, todo post vira alcance e, toda semana, quem mais fortalece a rede ganha <b>collab com a página do Mestres</b> e destaque aqui no site.</p>
+          <div style={{ display: 'flex', gap: '.7rem', flexWrap: 'wrap', marginTop: '1.6rem' }}>
+            <button className="rs-btn red" onClick={() => { trackAction('resistencia_cta'); navigate('/resistencia/painel'); }}><Flame size={16} /> {cta}</button>
+            <a className="rs-btn ghost" href="#tutorial" onClick={() => trackAction('resistencia_video')}>▶ Ver o tutorial</a>
+            <a className="rs-btn ghost" href="#ranking"><Trophy size={16} /> Ranking da semana</a>
+          </div>
+        </div>
+        <div id="tutorial" className="rs-video">
+          <video src="/resistencia/resistencia-tutorial.mp4" poster="/resistencia/resistencia-tutorial.jpg" controls playsInline preload="metadata" onPlay={() => trackAction('resistencia_video_play')} />
+          <small className="rs-muted">Tutorial em 1 minuto e meio: como entrar, cumprir a fila e subir no ranking.</small>
         </div>
       </div></section>
 
@@ -177,7 +185,7 @@ export function ResistenciaHome({ Header }) {
         <section className="rs-sec">
           <h2 className="rs-h2">Como funciona</h2>
           <div className="rs-steps" style={{ marginTop: '1.2rem' }}>
-            {[['1', 'Preencha sua ficha', 'Nome, Instagram, cidade, estilo e WhatsApp. A equipe aprova e seu perfil entra no site.'],
+            {[['1', 'Preencha sua ficha', 'Nome, Instagram, cidade, estilo e WhatsApp. Enviou, já entrou: seu perfil aparece no site na hora.'],
               ['2', 'Cumpra a fila do dia', 'Todo dia você recebe posts da rede para curtir, comentar, salvar e compartilhar. Cada ação vale pontos.'],
               ['3', 'Divulgue o seu post', 'Cumpriu a fila? Mande o link do seu post novo e a rede inteira vai até ele.'],
               ['4', 'Suba no ranking', 'Toda segunda o ranking zera. Os 3 primeiros da semana ganham collab com a página e destaque no site.']].map(([n, t, d]) => (
@@ -300,11 +308,12 @@ function MemberForm({ user, member, onSaved }) {
     if (!f.name.trim() || !ig) return setMsg('Preencha nome e Instagram.');
     if (!/^[a-z0-9._]{2,30}$/.test(ig)) return setMsg('Instagram inválido. Use só o @, sem espaços.');
     if (!agree) return setMsg('Aceite as regras para entrar.');
+    if (ig === PAGE_IG && user.primaryEmailAddress?.emailAddress !== 'yurilojavirtual@gmail.com') return setMsg('Esse é o perfil oficial da página. Use o seu próprio Instagram.');
     setBusy(true); setMsg('');
     const row = { name: f.name.trim(), instagram: ig, whatsapp: (f.whatsapp || '').trim(), show_whatsapp: !!f.show_whatsapp, city: f.city, state: f.state, studio: f.studio, styles: f.styles, bio: f.bio, photo_url: f.photo_url };
     const res = member
       ? await supabase.from('rs_members').update(row).eq('id', member.id).select().single()
-      : await supabase.from('rs_members').insert([{ ...row, clerk_id: user.id, email: user.primaryEmailAddress?.emailAddress || null }]).select().single();
+      : await supabase.from('rs_members').insert([{ ...row, clerk_id: user.id, email: user.primaryEmailAddress?.emailAddress || null, status: 'active', approved_at: new Date().toISOString() }]).select().single();
     setBusy(false);
     if (res.error) return setMsg(/duplicate|unique/i.test(res.error.message) ? 'Esse Instagram já está cadastrado na Resistência.' : res.error.message);
     if (!member) trackAction('resistencia_cadastro', ig);
@@ -353,7 +362,7 @@ export function ResistenciaPainel({ Header }) {
     </div>
   );
   else if (err) body = <div className="rs-note">{SQL_MSG}</div>;
-  else if (!member) body = <><h2 className="rs-h2">Sua ficha</h2><p className="rs-muted">Depois de enviar, a equipe aprova seu perfil e você entra na rede.</p><MemberForm user={user} member={null} onSaved={setMember} /></>;
+  else if (!member) body = <><h2 className="rs-h2">Sua ficha</h2><p className="rs-muted">Enviou, já entrou: seu perfil vai pro site e sua fila do dia libera na hora.</p><MemberForm user={user} member={null} onSaved={setMember} /></>;
   else if (member.status === 'blocked') body = <div className="rs-note">Seu perfil foi removido da Resistência por descumprir as regras. Fale com a equipe do Mestres da Tattoo se achar que foi um engano.</div>;
   else if (member.status === 'pending') body = <><div className="rs-note" style={{ marginBottom: '1.5rem' }}><b>Ficha recebida!</b> A equipe está analisando seu perfil. Assim que for aprovado, sua fila de missões aparece aqui.</div><MemberForm user={user} member={member} onSaved={setMember} /></>;
   else body = (
