@@ -18,7 +18,7 @@ const BOOSTS = [
   { n: 60, cost: 100, price: 'R$ 1,00', name: 'SUPER GOLPE', icon: '⚡' },
   { n: 150, cost: 200, price: 'R$ 2,00', name: 'GOLPE FINAL', icon: '💀' },
 ];
-const DEMO = { id: 'demo', theme: 'Modo treino', status: 'live', a_name: 'Lutador Vermelho', a_label: 'Realismo', a_photo: '/assets/artist-realism.png', b_name: 'Lutador Azul', b_label: 'Neo tradicional', b_photo: '/assets/highlight-flamingo-tattoo.jpg', duration_sec: 60 };
+const DEMO = { id: 'demo', theme: 'Modo treino', status: 'live', a_name: 'Lutador Laranja', a_label: 'Realismo', a_photo: '/assets/artist-realism.png', b_name: 'Lutador Roxo', b_label: 'Neo tradicional', b_photo: '/assets/highlight-neto-tattoo.jpg', duration_sec: 60 };
 const DEMO_NAMES = ['Ana', 'Léo', 'Carol', 'Mari', 'João', 'Duda', 'Gui', 'Paty', 'Rick', 'Bruna', 'Thiago', 'Lu'];
 const tierOf = (n) => BOOSTS.slice().reverse().find(x => n >= x.n) || BOOSTS[0];
 let boostPing = null;
@@ -47,7 +47,7 @@ function useTick(ms) { const [, set] = useState(0); useEffect(() => { const t = 
 
 // ============ ESTILO ============
 const CSS = `
-@import url('https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Oswald:wght@300;500;700&display=swap');
 .uft{background:#030305;color:#fff;min-height:100vh;overflow-x:hidden}
 .uft-wrap{max-width:1240px;margin:0 auto;padding:0 1.2rem}
 .uft-btn{display:inline-flex;align-items:center;gap:.5rem;background:#ffcc0d;color:#000;font-weight:900;font-size:.85rem;padding:.85rem 1.3rem;border-radius:10px;border:none;cursor:pointer;text-decoration:none;letter-spacing:.03em}
@@ -253,6 +253,129 @@ const CSS = `
 .bm-pack:hover{border-color:#ffcc0d;box-shadow:0 0 20px rgba(255,204,13,.25)}
 .bm-pack b{font-family:Anton,Impact,sans-serif;font-size:1.4rem;letter-spacing:.03em}
 .bm-pack em{display:block;font-style:normal;font-size:.68rem;font-weight:900;color:#000;background:#ffcc0d;border-radius:4px;padding:.05rem .35rem;margin-top:.15rem;width:max-content}
+/* ================= V3: ARENA / CARTAS / HERO ================= */
+.st{position:absolute;inset:0;overflow:hidden;background:#040305;isolation:isolate}
+.st-back{position:absolute;inset:0;background:radial-gradient(ellipse 70% 55% at 50% 18%,rgba(255,196,80,.13),transparent 70%),radial-gradient(ellipse 45% 60% at 8% 70%,rgba(255,110,20,.22),transparent 70%),radial-gradient(ellipse 45% 60% at 92% 70%,rgba(150,60,255,.25),transparent 70%),linear-gradient(180deg,#020203,#0a070c 50%,#040305)}
+.st-crowd{position:absolute;left:-2%;right:-2%;top:30%;height:30%;background:linear-gradient(180deg,transparent,rgba(0,0,0,.9) 70%);mask-image:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent)}
+.st-crowd i{position:absolute;inset:0;background-image:radial-gradient(circle,rgba(255,255,255,.85) 0 1px,transparent 1.6px),radial-gradient(circle,rgba(255,220,150,.7) 0 .8px,transparent 1.4px);background-size:53px 31px,37px 23px;background-position:0 0,19px 11px;animation:st-flash 2.3s steps(2) infinite;opacity:.35}
+.st-crowd i:last-child{background-size:41px 27px,61px 19px;background-position:7px 5px,30px 3px;animation-duration:1.7s;animation-delay:-.6s}
+@keyframes st-flash{50%{opacity:.08}}
+.st-spot{position:absolute;top:-8%;width:34%;height:125%;clip-path:polygon(46% 0,54% 0,100% 100%,0 100%);transform-origin:50% 0;mix-blend-mode:screen;filter:blur(6px);opacity:.75}
+.st-spot.s1{left:-6%;background:linear-gradient(180deg,rgba(255,150,60,.55),rgba(255,120,30,.08) 70%,transparent);animation:st-sway 9s ease-in-out infinite;--a:-22deg;--b:-4deg}
+.st-spot.s2{left:14%;background:linear-gradient(180deg,rgba(255,236,190,.4),transparent 75%);animation:st-sway 11s ease-in-out infinite;--a:-8deg;--b:10deg}
+.st-spot.s3{left:33%;background:linear-gradient(180deg,rgba(255,240,210,.5),transparent 80%);animation:st-sway 13s ease-in-out infinite;--a:-6deg;--b:6deg}
+.st-spot.s4{left:52%;background:linear-gradient(180deg,rgba(220,190,255,.4),transparent 75%);animation:st-sway 10s ease-in-out infinite;--a:8deg;--b:-10deg}
+.st-spot.s5{left:72%;background:linear-gradient(180deg,rgba(170,80,255,.6),rgba(140,60,255,.08) 70%,transparent);animation:st-sway 8s ease-in-out infinite;--a:22deg;--b:4deg}
+@keyframes st-sway{0%,100%{transform:rotate(var(--a))}50%{transform:rotate(var(--b))}}
+.st-smoke{position:absolute;border-radius:50%;filter:blur(40px);opacity:.5;mix-blend-mode:screen}
+.st-smoke.m1{width:60%;height:30%;left:-10%;bottom:12%;background:rgba(255,120,40,.25);animation:st-drift 16s ease-in-out infinite alternate}
+.st-smoke.m2{width:60%;height:30%;right:-10%;bottom:14%;background:rgba(160,80,255,.28);animation:st-drift 19s ease-in-out infinite alternate-reverse}
+.st-smoke.m3{width:80%;height:22%;left:10%;bottom:-4%;background:rgba(255,230,200,.12);animation:st-drift 23s ease-in-out infinite alternate}
+@keyframes st-drift{to{transform:translateX(12%) scale(1.15)}}
+.st-floor{position:absolute;left:50%;bottom:-62%;width:min(130vw,1500px);aspect-ratio:1;transform:translateX(-50%) perspective(900px) rotateX(72deg);pointer-events:none}
+.st-floor svg{width:100%;height:100%;overflow:visible}
+.st-floor .o1{fill:rgba(255,204,13,.03);stroke:#ffcc0d;stroke-width:.9;filter:drop-shadow(0 0 3px #ffcc0d);animation:st-glow 3s ease-in-out infinite}
+.st-floor .o2{fill:none;stroke:rgba(255,204,13,.35);stroke-width:.4;stroke-dasharray:3 2}
+.st-floor .o3{fill:none;stroke:rgba(255,204,13,.5);stroke-width:.5}
+.st-floor .o4{font-family:Anton,Impact,sans-serif;font-size:26px;fill:rgba(255,204,13,.22);letter-spacing:2px}
+@keyframes st-glow{50%{opacity:.55}}
+.st-cv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.st-grain{position:absolute;inset:-50%;opacity:.09;mix-blend-mode:overlay;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:st-grain .8s steps(4) infinite}
+@keyframes st-grain{25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-1%,3%)}}
+.st-vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,transparent 40%,rgba(0,0,0,.85) 100%);pointer-events:none}
+
+/* carta do lutador */
+.fc{position:relative;width:100%;aspect-ratio:3/4;perspective:900px;--rx:0deg;--ry:0deg;--mx:50%;--my:50%}
+.fc.a{--k:#ff7a1a;--k2:#ffb36b}.fc.b{--k:#b14bff;--k2:#d9a8ff}
+.fc-glow{position:absolute;inset:-12%;background:radial-gradient(closest-side,var(--k),transparent);opacity:.45;filter:blur(30px);animation:fc-pulse 3s ease-in-out infinite}
+@keyframes fc-pulse{50%{opacity:.25;transform:scale(.92)}}
+.fc-body{position:absolute;inset:0;border-radius:6px;transform:rotateX(var(--rx)) rotateY(var(--ry));transition:transform .25s ease-out;transform-style:preserve-3d;padding:7px;background:linear-gradient(145deg,#fff3c4,#c8961c 18%,#6b4a06 35%,#f5d36b 52%,#8a5d07 70%,#ffe9a3 85%,#a77a12);box-shadow:0 30px 60px rgba(0,0,0,.7),0 0 0 1px rgba(0,0,0,.8)}
+.fc-img{position:absolute;inset:7px;border-radius:3px;background:#0c0a0e center/cover;box-shadow:inset 0 0 0 2px #000,inset 0 0 0 4px var(--k),inset 0 -120px 80px -20px rgba(0,0,0,.95)}
+.fc-q{position:absolute;inset:0;display:grid;place-items:center;font-family:Anton,Impact,sans-serif;font-size:6rem;color:rgba(255,255,255,.12)}
+.fc-holo{position:absolute;inset:7px;border-radius:3px;pointer-events:none;mix-blend-mode:color-dodge;opacity:.35;background:radial-gradient(circle at var(--mx) var(--my),rgba(255,255,255,.55),transparent 40%),linear-gradient(115deg,transparent 20%,rgba(255,0,180,.25) 35%,rgba(0,255,230,.25) 45%,rgba(255,230,0,.25) 55%,transparent 70%);background-size:100% 100%,250% 250%;animation:fc-holo 6s linear infinite}
+@keyframes fc-holo{to{background-position:0 0,-250% 0}}
+.fc-corner{position:absolute;top:16px;left:50%;transform:translateX(-50%);white-space:nowrap;font-family:Oswald,Anton,sans-serif;font-weight:700;font-size:.62rem;letter-spacing:.28em;padding:.25rem .7rem;background:var(--k);color:#000;clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 50%,calc(100% - 8px) 100%,8px 100%,0 50%)}
+.fc.b .fc-corner{color:#fff}
+.fc-plate{position:absolute;left:7px;right:7px;bottom:7px;padding:.7rem .7rem .8rem;text-align:center}
+.fc-plate small{display:block;font-family:Oswald,sans-serif;font-weight:500;font-size:.68rem;letter-spacing:.25em;text-transform:uppercase;color:var(--k2)}
+.fc-plate b{display:block;font-family:Anton,Impact,sans-serif;font-size:clamp(1rem,2vw,1.6rem);letter-spacing:.04em;text-transform:uppercase;line-height:1.05;text-shadow:0 2px 10px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fc-c{position:absolute;width:22px;height:22px;border:2px solid #fff3c4;filter:drop-shadow(0 0 4px #ffcc0d)}
+.fc-c.tl{top:3px;left:3px;border-right:0;border-bottom:0}.fc-c.tr{top:3px;right:3px;border-left:0;border-bottom:0}
+.fc-c.bl{bottom:3px;left:3px;border-right:0;border-top:0}.fc-c.br{bottom:3px;right:3px;border-left:0;border-top:0}
+.fc.sm .fc-corner{font-size:.5rem;top:10px;letter-spacing:.2em}.fc.sm .fc-plate b{font-size:.95rem}.fc.sm .fc-plate small{font-size:.55rem}
+
+/* hero v3 */
+.h3{position:relative;min-height:100vh;padding:8.5rem 1.2rem 5rem;display:flex;align-items:center;overflow:hidden}
+@media(max-width:900px){.h3{padding-top:11rem}}
+.h3-grid{position:relative;z-index:2;width:100%;max-width:1320px;margin:0 auto;display:grid;grid-template-columns:minmax(180px,300px) 1fr minmax(180px,300px);gap:clamp(1rem,3vw,3rem);align-items:center}
+.h3-side{animation:h3-in 1s cubic-bezier(.2,1,.3,1) both}
+.h3-side.a{animation-name:h3-inA}.h3-side.b{animation-name:h3-inB}
+@keyframes h3-inA{from{opacity:0;transform:translateX(-80px) rotate(-6deg)}}
+@keyframes h3-inB{from{opacity:0;transform:translateX(80px) rotate(6deg)}}
+.h3-side .fc{animation:h3-float 4s ease-in-out infinite}.h3-side.b .fc{animation-delay:-2s}
+@keyframes h3-float{50%{transform:translateY(-12px)}}
+.h3-c{text-align:center}
+.h3-k{font-family:Oswald,sans-serif;font-weight:500;letter-spacing:.42em;font-size:.72rem;color:rgba(255,255,255,.75);text-transform:uppercase}
+.h3-k b{color:#ffcc0d;font-weight:700}
+.h3-logo{position:relative;font-family:Anton,Impact,sans-serif;font-size:clamp(6.5rem,17vw,15rem);line-height:.82;margin:.8rem 0 .3rem;letter-spacing:.02em;background:linear-gradient(180deg,#fffbe8 0%,#ffe08a 22%,#c8901a 46%,#5c3d04 50%,#e9b43a 56%,#fff0b8 78%,#b07a12 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #3a2602) drop-shadow(0 10px 25px rgba(0,0,0,.8)) drop-shadow(0 0 40px rgba(255,190,40,.35))}
+.h3-logo::after{content:'UFT';position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.9) 50%,transparent 60%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:h3-shine 4.5s ease-in-out infinite}
+@keyframes h3-shine{0%,30%{background-position:150% 0}70%,100%{background-position:-60% 0}}
+.h3-sub{font-family:Oswald,sans-serif;font-weight:300;font-size:clamp(.95rem,2.2vw,1.55rem);letter-spacing:.55em;margin-right:-.55em;text-transform:uppercase;color:#fff}
+.h3-line{display:flex;align-items:center;gap:1rem;justify-content:center;margin:1.4rem auto 1.6rem;max-width:560px}
+.h3-line::before,.h3-line::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,#ffcc0d)}.h3-line::after{background:linear-gradient(270deg,transparent,#ffcc0d)}
+.h3-line span{font-family:Oswald,sans-serif;font-weight:500;font-size:clamp(.8rem,1.6vw,1rem);letter-spacing:.2em;text-transform:uppercase;white-space:nowrap;color:rgba(255,255,255,.85)}
+.h3-line b{color:#ffcc0d}
+.h3-vs{display:none}
+.h3-cta{display:flex;gap:.8rem;justify-content:center;flex-wrap:wrap}
+.btn3{position:relative;display:inline-flex;align-items:center;gap:.6rem;font-family:Oswald,sans-serif;font-weight:700;font-size:.95rem;letter-spacing:.2em;text-transform:uppercase;padding:1.05rem 1.9rem;border:none;cursor:pointer;text-decoration:none;color:#000;background:linear-gradient(180deg,#ffe58a,#ffcc0d 45%,#c99700);clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%);transition:filter .2s,transform .2s}
+.btn3:hover{filter:brightness(1.15);transform:translateY(-2px)}
+.btn3.ghost{color:#fff;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35);backdrop-filter:blur(6px)}
+.h3-live{display:inline-flex;align-items:center;gap:.55rem;font-family:Oswald,sans-serif;font-weight:700;font-size:.72rem;letter-spacing:.3em;text-transform:uppercase;padding:.45rem .9rem .45rem .7rem;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.5);backdrop-filter:blur(8px);margin-bottom:1rem}
+.h3-live i{width:9px;height:9px;border-radius:50%;background:#ff3b30;box-shadow:0 0 0 0 rgba(255,59,48,.7);animation:h3-ping 1.4s infinite}
+@keyframes h3-ping{70%{box-shadow:0 0 0 10px rgba(255,59,48,0)}100%{box-shadow:0 0 0 0 rgba(255,59,48,0)}}
+.h3-clash{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px;border-radius:50%;background:radial-gradient(#fff,#ffcc0d 40%,transparent 70%);opacity:0;z-index:1;animation:h3-clash 3.2s ease-out infinite;pointer-events:none}
+@keyframes h3-clash{0%,46%{opacity:0;transform:scale(.2)}50%{opacity:1;transform:scale(14)}62%{opacity:0;transform:scale(22)}100%{opacity:0}}
+@media(max-width:900px){
+  .h3-grid{grid-template-columns:1fr 1fr;gap:1rem .9rem}
+  .h3-c{grid-column:1/-1;order:-1}
+  .h3-side{max-width:230px;justify-self:center;width:100%}
+  .h3-sub{letter-spacing:.35em;margin-right:-.35em}
+}
+.h3-ticker{position:absolute;left:0;right:0;bottom:0;z-index:3;overflow:hidden;white-space:nowrap;background:linear-gradient(90deg,#c99700,#ffcc0d,#c99700);color:#000;border-top:1px solid #fff3c4}
+.h3-ticker div{display:inline-block;padding:.6rem 0;animation:ux-mq 45s linear infinite}
+.h3-ticker span{font-family:Oswald,sans-serif;font-weight:700;font-size:.85rem;letter-spacing:.22em;text-transform:uppercase;margin:0 1.6rem}
+
+/* títulos de seção estilo transmissão */
+.sx{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;margin-bottom:1.4rem;border-bottom:1px solid rgba(255,204,13,.25);padding-bottom:.8rem}
+.sx small{display:block;font-family:Oswald,sans-serif;font-weight:500;letter-spacing:.38em;font-size:.7rem;color:#ffcc0d;text-transform:uppercase;margin-bottom:.35rem}
+.sx h2{margin:0;font-family:Anton,Impact,sans-serif;font-size:clamp(2rem,4.4vw,3.4rem);letter-spacing:.03em;text-transform:uppercase;line-height:.95}
+.rounds{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid rgba(255,204,13,.2)}
+@media(max-width:900px){.rounds{grid-template-columns:1fr 1fr}}
+.rounds>div{position:relative;padding:1.6rem 1.3rem 1.4rem;border-right:1px solid rgba(255,204,13,.14);background:linear-gradient(180deg,rgba(255,204,13,.05),transparent 60%);overflow:hidden}
+.rounds>div:last-child{border-right:0}
+.rounds small{font-family:Oswald,sans-serif;font-weight:700;letter-spacing:.35em;font-size:.68rem;color:#ffcc0d}
+.rounds h3{font-family:Anton,Impact,sans-serif;font-size:1.7rem;letter-spacing:.03em;text-transform:uppercase;margin:.45rem 0 .45rem}
+.rounds p{margin:0;color:rgba(255,255,255,.65);font-size:.92rem;line-height:1.55}
+.rounds b.n{position:absolute;right:-.3rem;top:-1.2rem;font-family:Anton,Impact,sans-serif;font-size:7rem;line-height:1;color:transparent;-webkit-text-stroke:1px rgba(255,204,13,.18)}
+/* pôster do ringue vazio */
+.poster{position:relative;min-height:520px;overflow:hidden;border:1px solid rgba(255,204,13,.3);display:grid;place-items:center;padding:2.5rem 1rem}
+.poster-in{position:relative;z-index:2;display:grid;grid-template-columns:minmax(120px,220px) auto minmax(120px,220px);gap:clamp(1rem,4vw,3rem);align-items:center;text-align:center}
+.poster-vs{font-family:Anton,Impact,sans-serif;font-size:clamp(3rem,8vw,6rem);line-height:1;background:linear-gradient(180deg,#fff7d6,#ffcc0d 50%,#8a6100);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 20px rgba(0,0,0,.8))}
+.poster-txt{position:relative;z-index:2;text-align:center;margin-top:1.6rem}
+.poster-txt h3{font-family:Anton,Impact,sans-serif;font-size:clamp(1.6rem,3.5vw,2.6rem);letter-spacing:.03em;text-transform:uppercase;margin:0 0 .4rem}
+.poster-txt p{color:rgba(255,255,255,.7);max-width:520px;margin:0 auto 1.3rem}
+@media(max-width:640px){.poster-in{grid-template-columns:1fr auto 1fr;gap:.6rem}}
+/* arena v3: cartas dentro do campo */
+.bf .bf-f .fc{position:absolute;inset:0;width:100%}
+.bf-f.atk .fc-body{transform:translateX(var(--lx)) scale(1.06);transition:transform .08s}
+.bf-f.hurt .fc-body{animation:bf-hurt .3s}
+.bf-f.ko .fc-body{animation:bf-ko .52s}
+.bf-f.rage .fc-glow{opacity:1;inset:-30%;animation-duration:.5s}
+.bf-f.rage .fc-body{transform:scale(1.1);box-shadow:0 0 60px var(--k),0 0 20px #fff}
+.bf-f.won .fc-body{transform:scale(1.12);box-shadow:0 0 0 2px #fff3c4,0 0 90px #ffcc0d}
+.bf-f .fc{animation:bf-idle 2.6s ease-in-out infinite}.bf-slot.b .bf-f .fc{animation-delay:-1.3s}
+.bf-slot.a .bf-f .fc-body{--ry:12deg}.bf-slot.b .bf-f .fc-body{--ry:-12deg}
+
 /* ---------- SEÇÕES ---------- */
 .ux-how{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1rem}
 .ux-how div{position:relative;background:linear-gradient(160deg,#121218,#07070a);border:1px solid rgba(255,255,255,.08);padding:1.4rem 1.2rem 1.2rem;clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,0 100%);overflow:hidden}
@@ -389,9 +512,75 @@ function sfxBoom(tier = 1) {
 const fmtLeft = (s) => { s = Math.max(0, s); if (s >= 3600) return `${Math.floor(s / 3600)}h${String(Math.floor(s % 3600 / 60)).padStart(2, '0')}`; if (s >= 60) return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; return String(s); };
 const first = (s) => (s || '').trim().split(/\s+/)[0] || '';
 
+// ============ CENÁRIO: arena de luta (holofotes, fumaça, octógono, plateia) ============
+function Stage({ embers = true }) {
+  const cv = useRef(null);
+  useEffect(() => {
+    if (!embers) return;
+    const c = cv.current, ctx = c.getContext('2d'); let raf, P = [];
+    const fit = () => { c.width = c.offsetWidth; c.height = c.offsetHeight; };
+    fit(); window.addEventListener('resize', fit);
+    const loop = () => {
+      ctx.clearRect(0, 0, c.width, c.height);
+      if (P.length < 60) P.push({ x: Math.random() * c.width, y: c.height + 5, vy: -(.3 + Math.random() * 1.2), vx: (Math.random() - .5) * .4, r: Math.random() * 1.8 + .3, l: 1, c: Math.random() < .45 ? '255,140,40' : Math.random() < .5 ? '190,110,255' : '255,214,90' });
+      ctx.globalCompositeOperation = 'lighter';
+      for (const p of P) { p.x += p.vx + Math.sin(p.y / 35) * .25; p.y += p.vy; p.l -= .004; ctx.fillStyle = `rgba(${p.c},${Math.max(0, p.l) * .9})`; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.28); ctx.fill(); }
+      P = P.filter(p => p.l > 0 && p.y > -5); raf = requestAnimationFrame(loop);
+    };
+    loop();
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', fit); };
+  }, [embers]);
+  return (
+    <div className="st" aria-hidden="true">
+      <div className="st-back" />
+      <div className="st-crowd"><i /><i /></div>
+      <div className="st-spot s1" /><div className="st-spot s2" /><div className="st-spot s3" /><div className="st-spot s4" /><div className="st-spot s5" />
+      <div className="st-smoke m1" /><div className="st-smoke m2" /><div className="st-smoke m3" />
+      <div className="st-floor">
+        <svg viewBox="-110 -110 220 220">
+          <polygon points="-41,-100 41,-100 100,-41 100,41 41,100 -41,100 -100,41 -100,-41" className="o1" />
+          <polygon points="-33,-80 33,-80 80,-33 80,33 33,80 -33,80 -80,33 -80,-33" className="o2" />
+          <circle r="26" className="o3" />
+          <text y="9" textAnchor="middle" className="o4">UFT</text>
+        </svg>
+      </div>
+      {embers && <canvas ref={cv} className="st-cv" />}
+      <div className="st-grain" />
+      <div className="st-vig" />
+    </div>
+  );
+}
+
+// ============ CARTA DO LUTADOR ============
+function FighterCard({ side, img, name, label, tilt, small }) {
+  const ref = useRef(null);
+  const move = (e) => {
+    if (!tilt || !ref.current) return;
+    const r = ref.current.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    ref.current.style.setProperty('--rx', `${(.5 - y) * 16}deg`); ref.current.style.setProperty('--ry', `${(x - .5) * 18}deg`);
+    ref.current.style.setProperty('--mx', `${x * 100}%`); ref.current.style.setProperty('--my', `${y * 100}%`);
+  };
+  const leave = () => { if (!ref.current) return; ['--rx', '--ry'].forEach(v => ref.current.style.setProperty(v, '0deg')); };
+  return (
+    <div ref={ref} className={`fc ${side} ${small ? 'sm' : ''}`} onPointerMove={move} onPointerLeave={leave}>
+      <div className="fc-glow" />
+      <div className="fc-body">
+        <div className="fc-img" style={{ backgroundImage: img ? `url("${img}")` : 'none' }}>{!img && <span className="fc-q">?</span>}</div>
+        <i className="fc-holo" />
+        <span className="fc-corner">{side === 'a' ? 'CANTO LARANJA' : 'CANTO ROXO'}</span>
+        <div className="fc-plate">
+          {label && <small>{label}</small>}
+          <b>{name || 'Desafiante'}</b>
+        </div>
+        <i className="fc-c tl" /><i className="fc-c tr" /><i className="fc-c bl" /><i className="fc-c br" />
+      </div>
+    </div>
+  );
+}
+
 // ============ CAMPO DE BATALHA (as tattoos ganham vida e brigam) ============
 const COL = { a: ['#ff7a1a', '#ffc08a', '#ffcc0d'], b: ['#b14bff', '#dcb3ff', '#7df9ff'] };
-function Battlefield({ ref, a, b, auto, winner, onTapSide, lead }) {
+function Battlefield({ ref, a, b, an, bn, al, bl, auto, winner, onTapSide, lead }) {
   const box = useRef(null), cv = useRef(null), fa = useRef(null), fb = useRef(null);
   const st = useRef({ P: [], S: [], E: [] });
   const anim = (el, cls, ms) => { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); clearTimeout(el['_' + cls]); el['_' + cls] = setTimeout(() => el.classList.remove(cls), ms); };
@@ -463,17 +652,14 @@ function Battlefield({ ref, a, b, auto, winner, onTapSide, lead }) {
   const F = (s, img, r) => (
     <div className={`bf-slot ${s}`} onPointerDown={onTapSide ? (e) => onTapSide(s, e) : undefined}>
       <div ref={r} className={`bf-f ${s} ${winner === s ? 'won' : ''} ${winner && winner !== s ? 'lost' : ''} ${lead === s ? 'lead' : ''}`}>
-        <div className="aura" />
-        <div className="card" style={{ backgroundImage: img ? `url("${img}")` : 'none' }}><i className="shine" /></div>
+        <FighterCard side={s} img={img} name={s === 'a' ? an : bn} label={s === 'a' ? al : bl} small />
         <div className="shadow" />
       </div>
     </div>
   );
   return (
     <div className="bf" ref={box}>
-      <div className="bf-sky" />
-      <div className="bf-floor"><div className="grid" /></div>
-      <div className="bf-fog" />
+      <Stage embers={false} />
       {F('a', a, fa)}
       {F('b', b, fb)}
       <canvas ref={cv} className="bf-cv" />
@@ -609,14 +795,7 @@ export function Arena({ id, compact }) {
         <span><Users size={12} style={{ verticalAlign: -2 }} /> {score.voters} na luta</span>
       </div>
       <div className="ar-stage" ref={stageRef}>
-        <Battlefield ref={bf} a={b.a_photo} b={b.b_photo} winner={winner} lead={ph === 'fight' ? (pa > 50 ? 'a' : pa < 50 ? 'b' : null) : null} onTapSide={tap} />
-        {['a', 'b'].map(s => (
-          <div key={s} className={`ar-lab ${s}`}>
-            {b[s + '_label'] && <small>{b[s + '_label']}</small>}
-            <b>{nm(s)}</b>
-            {b[s + '_ig'] && <a href={`https://instagram.com/${b[s + '_ig']}`} target="_blank" rel="noreferrer">@{b[s + '_ig']}</a>}
-          </div>
-        ))}
+        <Battlefield ref={bf} a={b.a_photo} b={b.b_photo} an={nm('a')} bn={nm('b')} al={b.a_label} bl={b.b_label} winner={winner} lead={ph === 'fight' ? (pa > 50 ? 'a' : pa < 50 ? 'b' : null) : null} onTapSide={tap} />
         {comboShow && <div key={combo.k} className={`ar-combo ${combo.side} bump`}><b>{combo.n}x</b><span>{combo.n >= 30 ? 'INSANO' : combo.n >= 20 ? 'BRUTAL' : combo.n >= 10 ? 'COMBO!' : 'HITS'}</span></div>}
         {superHit && (
           <div key={superHit.k} className={`ar-super ${superHit.side} l${superHit.lvl}`}>
@@ -863,70 +1042,85 @@ export function UFTHome({ Header }) {
   ];
   return (
     <Shell Header={Header}>
-      <section className="ux-hero">
-        <div className="ux-bg"><Battlefield a={heroB?.a_photo || DEMO.a_photo} b={heroB?.b_photo || DEMO.b_photo} auto /></div>
-        <div className="ux-vign" /><div className="ux-scan" />
-        <div className="ux-center">
-          <span className="ux-pill"><i /> {isLive ? 'Luta ao vivo agora' : 'Ringue aberto 24 horas'}</span>
-          <h1 className="ux-title"><span className="t1">Ultimate</span><span className="t2">FIGHT</span><span className="t3">TATTOO</span></h1>
-          <p className="ux-tag">2 tattoos · 1 tema · <b>60 segundos</b> · teu dedo decide</p>
-          <div className="ux-cta">
-            <a className="uft-btn mega red" href="#ringue" onClick={() => ac()}>👊 {isLive ? 'Entrar na luta' : 'Ver o ringue'}</a>
-            <button className="uft-btn mega blue" onClick={() => { trackAction('uft_desafio_cta'); navigate('/uft/desafio'); }}><Swords size={18} /> Desafiar</button>
+      <section className="h3">
+        <Stage />
+        <div className="h3-clash" />
+        <div className="h3-grid">
+          <div className="h3-side a"><FighterCard side="a" img={heroB?.a_photo || DEMO.a_photo} name={heroB?.a_name || 'Canto laranja'} label={heroB?.a_label || heroB?.theme} tilt /></div>
+          <div className="h3-c">
+            <span className="h3-live"><i /> {isLive ? 'Luta ao vivo agora' : 'Ringue aberto 24 horas'}</span>
+            <div className="h3-k">Mestres da Tattoo apresenta · <b>Temporada 01</b></div>
+            <h1 className="h3-logo">UFT</h1>
+            <div className="h3-sub">Ultimate Fight Tattoo</div>
+            <div className="h3-line"><span>2 tattoos · 1 tema · <b>60 segundos</b></span></div>
+            <div className="h3-cta">
+              <a className="btn3" href="#ringue" onClick={() => ac()}>{isLive ? 'Entrar na luta' : 'Ver o ringue'}</a>
+              <button className="btn3 ghost" onClick={() => { trackAction('uft_desafio_cta'); navigate('/uft/desafio'); }}><Swords size={16} /> Desafiar</button>
+            </div>
           </div>
+          <div className="h3-side b"><FighterCard side="b" img={heroB?.b_photo || DEMO.b_photo} name={heroB?.b_name || 'Canto roxo'} label={heroB?.b_label || heroB?.theme} tilt /></div>
         </div>
-        <div className="ux-ticker"><div>{[...ticker, ...ticker].map((t, i) => <span key={i}>{t} ✦</span>)}</div></div>
+        <div className="h3-ticker"><div>{[...ticker, ...ticker].map((t, i) => <span key={i}>{t} &nbsp;✦</span>)}</div></div>
       </section>
 
       <div className="uft-wrap" style={{ paddingBottom: '5rem' }}>
         {off && <div className="uft-note" style={{ marginTop: '2rem' }}>O UFT abre em breve. Fica de olho no @mestresdatattoo.</div>}
 
         <section className="uft-sec" id="ringue" style={{ scrollMarginTop: '7rem' }}>
-          <h2 className="uft-h2">{current ? (phaseOf(current) === 'over' ? <>Acabou de <span className="y">acontecer</span></> : <>No ringue <span className="y">agora</span></>) : <>O <span className="y">ringue</span></>}</h2>
+          <div className="sx"><div><small>{current && phaseOf(current) !== 'over' ? 'Transmissão ao vivo' : 'Main event'}</small><h2>{current ? (phaseOf(current) === 'over' ? 'Acabou de acontecer' : 'No ringue agora') : 'O ringue'}</h2></div></div>
           {current ? <Arena id={current.id} />
             : list && (
-              <div className="ar" style={{ padding: '3rem 1.2rem', textAlign: 'center' }}>
-                <Swords size={46} color="#ffcc0d" />
-                <h3 className="uft-h2" style={{ marginTop: '.8rem', fontSize: '2rem' }}>{queue.length ? 'A próxima luta já vai entrar' : 'Ringue esperando lutadores'}</h3>
-                <p className="uft-muted" style={{ maxWidth: 520, margin: '0 auto 1.2rem' }}>{queue.length ? 'O ringue roda sozinho, 24 horas. Fica nessa tela que a luta aparece aqui, sem recarregar.' : 'Nenhuma luta na fila agora. Manda um desafio e coloca teu trampo no ringue.'}</p>
-                <button className="uft-btn red" onClick={() => navigate('/uft/desafio')}><Swords size={15} /> Desafiar um tatuador</button>
+              <div className="poster">
+                <Stage />
+                <div style={{ position: 'relative', zIndex: 2 }}>
+                  <div className="poster-in">
+                    <FighterCard side="a" img={queue[0]?.a_photo} name={queue[0]?.a_name || 'Teu nome aqui'} label={queue[0]?.theme} tilt small />
+                    <span className="poster-vs">VS</span>
+                    <FighterCard side="b" img={queue[0]?.b_photo} name={queue[0]?.b_name || 'Teu rival'} label={queue[0]?.theme} tilt small />
+                  </div>
+                  <div className="poster-txt">
+                    <h3>{queue.length ? 'Próxima luta já vai entrar' : 'O ringue espera o primeiro desafio'}</h3>
+                    <p>{queue.length ? 'O ringue roda sozinho, 24 horas. Fica nessa tela que a luta começa aqui, sem recarregar.' : 'Sobe a foto da tua tattoo, chama outro tatuador e coloca teu trampo na frente de todo mundo.'}</p>
+                    <button className="btn3" onClick={() => navigate('/uft/desafio')}><Swords size={16} /> Lançar desafio</button>
+                  </div>
+                </div>
               </div>
             )}
         </section>
 
         {(queue.length > 0 || scheduled.length > 0) && (
           <section className="uft-sec">
-            <h2 className="uft-h2">Na <span className="y">fila</span> do ringue</h2>
+            <div className="sx"><div><small>Fight card</small><h2>Na fila do ringue</h2></div></div>
             <div className="uft-list">{[...scheduled, ...queue].slice(0, 9).map(b => <MiniBattle key={b.id} b={b} />)}</div>
           </section>
         )}
 
         <section className="uft-sec">
-          <h2 className="uft-h2">Como <span className="y">funciona</span></h2>
-          <div className="ux-how">
-            <div><h3>O tema</h3><p>Duas tattoos do mesmo tema no ringue: Marvel, anime, old school, caveira...</p><b>1</b></div>
-            <div><h3>60 segundos</h3><p>Cronômetro na tela de todo mundo. O placar vira ao vivo, golpe a golpe.</p><b>2</b></div>
-            <div><h3>Tap tap</h3><p>Cada toque é um golpe. Soca o dedo no teu favorito e faz combo.</p><b>3</b></div>
-            <div><h3>24 horas</h3><p>Acabou uma, entra a próxima. O ringue não fecha.</p><b>4</b></div>
+          <div className="sx"><div><small>Regras da casa</small><h2>Como funciona</h2></div></div>
+          <div className="rounds">
+            <div><b className="n">1</b><small>ROUND 1</small><h3>O tema</h3><p>Duas tattoos do mesmo tema sobem no ringue: Marvel, anime, old school, caveira.</p></div>
+            <div><b className="n">2</b><small>ROUND 2</small><h3>60 segundos</h3><p>Cronômetro na tela de todo mundo. O placar vira ao vivo, golpe a golpe.</p></div>
+            <div><b className="n">3</b><small>ROUND 3</small><h3>Tap tap</h3><p>Cada toque é um golpe. Soca o dedo no teu favorito e faz combo.</p></div>
+            <div><b className="n">4</b><small>ROUND 4</small><h3>24 horas</h3><p>Acabou uma, entra a próxima. O ringue não fecha.</p></div>
           </div>
         </section>
 
         {results.length > 0 && (
           <section className="uft-sec">
-            <h2 className="uft-h2">Últimos <span className="y">resultados</span></h2>
+            <div className="sx"><div><small>Resultados oficiais</small><h2>Últimas lutas</h2></div></div>
             <div className="uft-list">{results.map(b => <MiniBattle key={b.id} b={b} score={scores[b.id]} />)}</div>
           </section>
         )}
 
         {open.length > 0 && (
           <section className="uft-sec">
-            <h2 className="uft-h2">Desafios <span className="y">na mesa</span></h2>
+            <div className="sx"><div><small>Esperando resposta</small><h2>Desafios na mesa</h2></div></div>
             <div className="uft-list">{open.map(b => <MiniBattle key={b.id} b={b} />)}</div>
           </section>
         )}
 
         <section className="uft-sec" id="ranking">
-          <h2 className="uft-h2"><Crown size={30} style={{ verticalAlign: -4, color: '#ffcc0d' }} /> Cinturão <span className="y">UFT</span></h2>
+          <div className="sx"><div><small>Ranking oficial</small><h2><Crown size={34} style={{ verticalAlign: -4, color: '#ffcc0d' }} /> Cinturão UFT</h2></div></div>
           {fighters.length === 0 ? <p className="uft-muted">O ranking aparece depois da primeira luta.</p> : (
             <div className="ux-champs">
               {fighters.map((f, i) => (
@@ -944,7 +1138,7 @@ export function UFTHome({ Header }) {
         <section className="uft-sec" style={{ textAlign: 'center' }}>
           <h2 className="uft-h2" style={{ fontSize: 'clamp(2.4rem,6vw,4.5rem)' }}>Teu trampo <span className="y">aguenta</span>?</h2>
           <p className="uft-muted" style={{ maxWidth: 520, margin: '0 auto 1.4rem' }}>Sobe a foto da tua tattoo, escolhe o tema e chama outro tatuador pro ringue.</p>
-          <button className="uft-btn mega red" onClick={() => navigate('/uft/desafio')}><Swords size={18} /> Lançar desafio</button>
+          <button className="btn3" onClick={() => navigate('/uft/desafio')}><Swords size={16} /> Lançar desafio</button>
         </section>
       </div>
     </Shell>
