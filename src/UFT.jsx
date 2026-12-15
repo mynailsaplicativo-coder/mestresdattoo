@@ -1,8 +1,8 @@
 // UFT · ULTIMATE FIGHT TATTOO — batalhas de 1 minuto, votação tap-tap ao vivo
-import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { Link, useParams, useNavigate } from 'react-router-dom';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { Link, useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useUser, SignInButton } from '@clerk/clerk-react';
-import { Swords, Trophy, Zap, Share2, Upload, Clock, Play, Trash2, X, Users, Crown } from 'lucide-react';
+import { Swords, Share2, Upload, Clock, Play, Trash2, X, Users, Crown } from 'lucide-react';
 import { supabase } from './supabaseClient';
 import { uploadMedia } from './tattooweek/twData';
 import { trackAction } from './analytics';
@@ -13,8 +13,16 @@ const FLUSH_MS = 600;              // envia os taps em lotes
 const MAX_TAPS_PER_SEC = 14;       // limite humano de taps por segundo
 const SQL_MSG = 'O UFT ainda não foi ativado no banco. Rode o arquivo uft.sql no Supabase.';
 // Upgrades pagos: estrutura pronta, liga quando o meio de pagamento estiver configurado
-const BOOSTS_ON = false;
-const BOOSTS = [{ n: 25, price: 'R$ 0,50' }, { n: 60, price: 'R$ 1,00' }, { n: 150, price: 'R$ 2,00' }];
+const BOOSTS = [
+  { n: 25, price: 'R$ 0,50', name: 'SOCO TURBO', icon: '🔥' },
+  { n: 60, price: 'R$ 1,00', name: 'SUPER GOLPE', icon: '⚡' },
+  { n: 150, price: 'R$ 2,00', name: 'GOLPE FINAL', icon: '💀' },
+];
+const DEMO = { id: 'demo', theme: 'Modo treino', status: 'live', a_name: 'Lutador Vermelho', a_label: 'Realismo', a_photo: '/assets/artist-realism.png', b_name: 'Lutador Azul', b_label: 'Neo tradicional', b_photo: '/assets/highlight-flamingo-tattoo.jpg', duration_sec: 60 };
+const DEMO_NAMES = ['Ana', 'Léo', 'Carol', 'Mari', 'João', 'Duda', 'Gui', 'Paty', 'Rick', 'Bruna', 'Thiago', 'Lu'];
+const tierOf = (n) => BOOSTS.slice().reverse().find(x => n >= x.n) || BOOSTS[0];
+let boostPing = null;
+const boostsOn = () => (boostPing ||= fetch('/api/uft-pix?ping=1').then(r => r.ok ? r.json() : { on: false }).then(j => !!j.on).catch(() => false));
 
 const normIg = (v) => (v || '').trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?#].*$/, '').replace(/^@/, '').toLowerCase();
 const now = () => Date.now();
@@ -29,81 +37,242 @@ function useTick(ms) { const [, set] = useState(0); useEffect(() => { const t = 
 
 // ============ ESTILO ============
 const CSS = `
-@import url('https://fonts.googleapis.com/css2?family=Anton&display=swap');
-.uft{background:#040406;color:#fff;min-height:100vh}
-.uft-wrap{max-width:1180px;margin:0 auto;padding:0 1.2rem}
-.uft-hero{padding:8.5rem 0 2rem;text-align:center;background:radial-gradient(ellipse at 25% 0%,rgba(220,38,38,.35),transparent 55%),radial-gradient(ellipse at 75% 0%,rgba(37,99,235,.3),transparent 55%)}
-@media(max-width:900px){.uft-hero{padding-top:11rem}}
-.uft-kick{font-weight:900;letter-spacing:.3em;font-size:.75rem;color:#ffcc0d;text-transform:uppercase}
-.uft-logo{font-family:Anton,Impact,sans-serif;font-size:clamp(3rem,10vw,7.5rem);line-height:.88;margin:.4rem 0 .4rem;letter-spacing:.02em}
-.uft-logo .r{color:#ef4444;text-shadow:0 0 35px rgba(239,68,68,.7)}.uft-logo .b{color:#3b82f6;text-shadow:0 0 35px rgba(59,130,246,.7)}
-.uft-sub{color:rgba(255,255,255,.7);max-width:640px;margin:0 auto;font-size:1.05rem;line-height:1.5}
+@import url('https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&display=swap');
+.uft{background:#030305;color:#fff;min-height:100vh;overflow-x:hidden}
+.uft-wrap{max-width:1240px;margin:0 auto;padding:0 1.2rem}
 .uft-btn{display:inline-flex;align-items:center;gap:.5rem;background:#ffcc0d;color:#000;font-weight:900;font-size:.85rem;padding:.85rem 1.3rem;border-radius:10px;border:none;cursor:pointer;text-decoration:none;letter-spacing:.03em}
-.uft-btn.red{background:#dc2626;color:#fff}.uft-btn.blue{background:#2563eb;color:#fff}.uft-btn.ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.25)}
+.uft-btn.red{background:#ff6a00;color:#fff}.uft-btn.blue{background:#9333ea;color:#fff}.uft-btn.ghost{background:rgba(0,0,0,.35);color:#fff;border:1px solid rgba(255,255,255,.3);backdrop-filter:blur(6px)}
 .uft-btn.sm{padding:.5rem .8rem;font-size:.76rem}.uft-btn:disabled{opacity:.45;cursor:not-allowed}
-.uft-sec{margin:3rem 0}
-.uft-h2{font-family:Anton,Impact,sans-serif;font-size:2rem;letter-spacing:.03em;text-transform:uppercase;margin:0 0 .6rem}
+.uft-btn.mega{font-family:Anton,Impact,sans-serif;font-size:1.25rem;letter-spacing:.08em;padding:1.05rem 2rem;border-radius:4px;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%)}
+.uft-btn.mega.red{background:linear-gradient(180deg,#ff9a3c,#c24d00);box-shadow:0 0 40px rgba(255,122,26,.6)}
+.uft-btn.mega.blue{background:linear-gradient(180deg,#b14bff,#7e22ce);box-shadow:0 0 40px rgba(177,75,255,.6)}
+.uft-sec{margin:4rem 0}
+.uft-h2{font-family:Anton,Impact,sans-serif;font-size:clamp(2rem,4vw,3rem);letter-spacing:.04em;text-transform:uppercase;margin:0 0 1rem;line-height:1}
+.uft-h2 .y{color:#ffcc0d}
 .uft-muted{color:rgba(255,255,255,.6)}
 .uft-card{background:#0b0b0f;border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:1.2rem}
-.uft-note{background:rgba(220,38,38,.08);border:1px solid rgba(220,38,38,.35);border-radius:12px;padding:1rem 1.2rem}
-/* arena */
-.uft-arena{position:relative;border-radius:22px;overflow:hidden;border:1px solid rgba(255,255,255,.1);background:#08080b;box-shadow:0 30px 80px rgba(0,0,0,.6)}
-.uft-top{display:flex;justify-content:space-between;align-items:center;padding:.8rem 1rem;background:rgba(0,0,0,.6);gap:.8rem;flex-wrap:wrap}
-.uft-theme{font-family:Anton,Impact,sans-serif;font-size:1.3rem;letter-spacing:.05em;text-transform:uppercase}
-.uft-live{display:inline-flex;gap:.4rem;align-items:center;font-weight:900;font-size:.72rem;letter-spacing:.15em;background:#dc2626;padding:.3rem .6rem;border-radius:6px}
-.uft-live i{width:8px;height:8px;border-radius:50%;background:#fff;animation:uft-bl 1s infinite}@keyframes uft-bl{50%{opacity:.2}}
-.uft-timer{font-family:Anton,Impact,sans-serif;font-size:2.2rem;line-height:1;color:#ffcc0d;min-width:90px;text-align:center}
-.uft-timer.hot{color:#ef4444;animation:uft-shake .4s infinite}@keyframes uft-shake{25%{transform:translateX(-2px)}75%{transform:translateX(2px)}}
-.uft-tug{height:22px;display:flex;background:#111}
-.uft-tug .a{background:linear-gradient(90deg,#7f1d1d,#ef4444);transition:width .25s}.uft-tug .b{background:linear-gradient(90deg,#3b82f6,#1e3a8a);transition:width .25s;flex:1}
-.uft-fight{display:grid;grid-template-columns:1fr 1fr;position:relative}
-.uft-side{position:relative;aspect-ratio:4/5;background:#111 center/cover no-repeat;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;overflow:hidden}
-.uft-side::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,rgba(0,0,0,.9))}
-.uft-side.a{box-shadow:inset 0 0 0 4px rgba(239,68,68,.0)}.uft-side.a.lead{box-shadow:inset 0 0 0 4px #ef4444}.uft-side.b.lead{box-shadow:inset 0 0 0 4px #3b82f6}
-.uft-side.win::before{content:'VENCEU';position:absolute;z-index:3;top:1rem;left:50%;transform:translateX(-50%) rotate(-6deg);font-family:Anton,Impact,sans-serif;font-size:2.4rem;color:#ffcc0d;border:4px solid #ffcc0d;padding:.1rem .8rem;border-radius:10px;background:rgba(0,0,0,.6)}
-.uft-side.lose{filter:grayscale(.85) brightness(.6)}
-.uft-info{position:absolute;z-index:2;left:0;right:0;bottom:0;padding:1rem;display:flex;flex-direction:column;gap:.2rem}
-.uft-info .lb{font-size:.72rem;font-weight:900;letter-spacing:.15em;text-transform:uppercase;opacity:.85}
-.uft-info .nm{font-family:Anton,Impact,sans-serif;font-size:clamp(1.2rem,3vw,1.9rem);line-height:1}
-.uft-info .ig{font-size:.8rem;font-weight:800;color:#ffcc0d}
-.uft-score{font-family:Anton,Impact,sans-serif;font-size:clamp(2.2rem,6vw,3.6rem);line-height:1;text-shadow:0 4px 20px rgba(0,0,0,.8)}
-.uft-side.a .uft-score{color:#fecaca}.uft-side.b .uft-score{color:#bfdbfe}
-.uft-vs{position:absolute;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%);width:78px;height:78px;border-radius:50%;background:#000;border:3px solid #ffcc0d;display:grid;place-items:center;font-family:Anton,Impact,sans-serif;font-size:1.9rem;color:#ffcc0d;box-shadow:0 0 40px rgba(255,204,13,.5)}
-.uft-pop{position:absolute;z-index:5;font-family:Anton,Impact,sans-serif;font-size:1.8rem;pointer-events:none;animation:uft-pop .8s ease-out forwards;text-shadow:0 2px 10px #000}
-@keyframes uft-pop{to{transform:translateY(-90px) scale(1.4);opacity:0}}
-.uft-taps{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;padding:.8rem}
-.uft-tap{font-family:Anton,Impact,sans-serif;font-size:clamp(1.3rem,4vw,2rem);letter-spacing:.04em;padding:1.1rem .5rem;border-radius:14px;border:none;color:#fff;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent;transition:transform .05s}
-.uft-tap:active{transform:scale(.95)}.uft-tap.a{background:linear-gradient(180deg,#ef4444,#991b1b);box-shadow:0 8px 0 #450a0a}.uft-tap.b{background:linear-gradient(180deg,#3b82f6,#1e3a8a);box-shadow:0 8px 0 #172554}
-.uft-tap:disabled{opacity:.35;cursor:not-allowed;box-shadow:none}
-.uft-over{position:absolute;inset:0;z-index:6;display:grid;place-items:center;background:rgba(0,0,0,.72);text-align:center;padding:1rem}
-.uft-big{font-family:Anton,Impact,sans-serif;font-size:clamp(4rem,16vw,9rem);line-height:1;color:#ffcc0d;text-shadow:0 0 40px rgba(255,204,13,.7);animation:uft-zoom 1s ease-in-out infinite}
-@keyframes uft-zoom{50%{transform:scale(1.08)}}
-.uft-bottom{display:grid;grid-template-columns:1fr 300px;gap:0;border-top:1px solid rgba(255,255,255,.08)}
-@media(max-width:800px){.uft-bottom{grid-template-columns:1fr}}
-.uft-me{padding:.8rem 1rem;display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;font-size:.85rem}
-.uft-me input{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);color:#fff;border-radius:8px;padding:.45rem .6rem;width:150px}
-.uft-feed{border-left:1px solid rgba(255,255,255,.08);padding:.6rem .8rem;max-height:170px;overflow:hidden;display:flex;flex-direction:column;gap:.25rem;font-size:.8rem}
-.uft-feed div{animation:uft-in .3s both;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@keyframes uft-in{from{opacity:0;transform:translateX(-10px)}}
-.uft-feed .ta{color:#fca5a5}.uft-feed .tb{color:#93c5fd}
-.uft-boosts{display:flex;gap:.5rem;flex-wrap:wrap;padding:0 1rem .9rem}
+.uft-note{background:rgba(255,106,0,.08);border:1px solid rgba(255,106,0,.35);border-radius:12px;padding:1rem 1.2rem}
+.uft-kick{font-weight:900;letter-spacing:.3em;font-size:.75rem;color:#ffcc0d;text-transform:uppercase}
+.uft-logo{font-family:Anton,Impact,sans-serif;font-size:clamp(2.4rem,7vw,4.5rem);line-height:.9;margin:.4rem 0}
+.uft-logo .r{color:#ff7a1a}.uft-logo .b{color:#b14bff}
+.uft-hero{padding:8.5rem 0 2rem;background:radial-gradient(ellipse at 25% 0%,rgba(255,106,0,.35),transparent 55%),radial-gradient(ellipse at 75% 0%,rgba(147,51,234,.3),transparent 55%)}
+@media(max-width:900px){.uft-hero{padding-top:11rem}}
+/* ---------- HERO CINEMATOGRÁFICO ---------- */
+.ux-hero{position:relative;min-height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden;isolation:isolate;padding:9rem 1rem 6rem}
+.ux-half{position:absolute;inset:0;z-index:-3;background-size:cover;background-position:center}
+.ux-half.a{clip-path:polygon(0 0,62% 0,38% 100%,0 100%);background-color:#2a1000;background-image:linear-gradient(120deg,rgba(255,106,0,.92),rgba(60,20,0,.75)),var(--img)}
+.ux-half.b{clip-path:polygon(62% 0,100% 0,100% 100%,38% 100%);background-color:#1a0a2e;background-image:linear-gradient(300deg,rgba(147,51,234,.92),rgba(30,5,60,.75)),var(--img)}
+.ux-half.a{animation:ux-breathA 6s ease-in-out infinite}.ux-half.b{animation:ux-breathB 6s ease-in-out infinite}
+@keyframes ux-breathA{50%{filter:brightness(1.2) saturate(1.2)}}@keyframes ux-breathB{0%,100%{filter:brightness(1.15)}50%{filter:brightness(.9)}}
+.ux-vign{position:absolute;inset:0;z-index:-2;background:radial-gradient(ellipse at center,transparent 30%,rgba(0,0,0,.85) 100%),linear-gradient(180deg,rgba(0,0,0,.5),transparent 30%,transparent 70%,#030305)}
+.ux-scan{position:absolute;inset:0;z-index:-1;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px);mix-blend-mode:overlay}
+.ux-bolt{position:absolute;z-index:-1;inset:0;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 0 14px #fff) drop-shadow(0 0 40px #ffcc0d);animation:ux-flick 3.2s infinite}
+@keyframes ux-flick{0%,100%{opacity:.95}4%{opacity:.2}6%{opacity:1}8%{opacity:.4}10%{opacity:1}60%{opacity:.85}62%{opacity:.3}63%{opacity:1}}
+.ux-spark{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.ux-center{text-align:center;position:relative;z-index:2;max-width:1000px}
+.ux-pill{display:inline-flex;gap:.55rem;align-items:center;font-weight:900;font-size:.78rem;letter-spacing:.2em;text-transform:uppercase;padding:.5rem .9rem;border-radius:999px;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(8px)}
+.ux-pill i{width:10px;height:10px;border-radius:50%;background:#ff7a1a;box-shadow:0 0 12px #ff7a1a;animation:uft-bl 1s infinite}
+@keyframes uft-bl{50%{opacity:.2}}
+.ux-title{margin:1.2rem 0 .4rem;line-height:.8;font-family:Anton,Impact,sans-serif;text-transform:uppercase}
+.ux-title .t1{display:block;font-size:clamp(2rem,6vw,4.6rem);letter-spacing:.35em;color:transparent;-webkit-text-stroke:2px rgba(255,255,255,.9);margin-right:-.35em}
+.ux-title .t2{display:block;font-size:clamp(6rem,22vw,17rem);letter-spacing:.02em;background:linear-gradient(180deg,#fff 0%,#fff 45%,#9ca3af 52%,#fff 60%,#d1d5db 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 0 #000) drop-shadow(0 0 30px rgba(255,255,255,.35));position:relative;animation:ux-glitch 5s infinite}
+@keyframes ux-glitch{0%,92%,100%{transform:none}93%{transform:translate(-6px,2px) skewX(-8deg)}94%{transform:translate(5px,-2px) skewX(6deg)}95%{transform:none}}
+.ux-title .t3{display:block;font-size:clamp(2.6rem,9vw,7rem);letter-spacing:.12em;color:#ffcc0d;text-shadow:0 0 30px rgba(255,204,13,.6),0 5px 0 #7c2d12;margin-top:.15em}
+.ux-tag{font-family:'Bebas Neue',Anton,sans-serif;font-size:clamp(1.3rem,3vw,2rem);letter-spacing:.12em;margin:1.2rem 0 1.8rem;color:#fff;text-shadow:0 2px 10px #000}
+.ux-tag b{color:#ffcc0d}
+.ux-cta{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap}
+.ux-ticker{position:absolute;left:0;right:0;bottom:0;z-index:3;background:#ffcc0d;color:#000;overflow:hidden;white-space:nowrap;border-top:3px solid #000}
+.ux-ticker div{display:inline-block;padding:.55rem 0;animation:ux-mq 40s linear infinite}
+.ux-ticker span{font-family:Anton,Impact,sans-serif;font-size:1.05rem;letter-spacing:.08em;margin:0 1.5rem}
+@keyframes ux-mq{to{transform:translateX(-50%)}}
+/* ---------- ARENA ESTILO JOGO DE LUTA ---------- */
+.ar{position:relative;border-radius:18px;overflow:hidden;background:#050507;border:2px solid rgba(255,204,13,.35);box-shadow:0 0 0 6px rgba(0,0,0,.6),0 40px 100px rgba(0,0,0,.7),0 0 80px rgba(255,204,13,.12)}
+.ar.shake{animation:ar-shake .12s}
+@keyframes ar-shake{25%{transform:translate(-4px,2px)}50%{transform:translate(3px,-3px)}75%{transform:translate(-2px,-1px)}}
+.ar-hud{display:grid;grid-template-columns:64px 1fr 96px 1fr 64px;align-items:center;gap:.6rem;padding:.8rem .9rem;background:linear-gradient(180deg,#0d0d12,#050507);position:relative;z-index:4}
+@media(max-width:640px){.ar-hud{grid-template-columns:42px 1fr 70px 1fr 42px;gap:.35rem;padding:.6rem}}
+.ar-por{width:100%;aspect-ratio:1/1;border-radius:8px;background:#222 center/cover;border:2px solid var(--c);box-shadow:0 0 18px var(--c)}
+.ar-side{display:flex;flex-direction:column;gap:.3rem;min-width:0}
+.ar-side.b{align-items:flex-end}
+.ar-nm{font-family:Anton,Impact,sans-serif;font-size:clamp(.85rem,2vw,1.25rem);letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.ar-hp{position:relative;width:100%;height:clamp(14px,2.4vw,22px);background:#1a0c00;border:2px solid #000;outline:1px solid rgba(255,255,255,.25);transform:skewX(-18deg);overflow:hidden}
+.ar-side.b .ar-hp{transform:skewX(18deg)}
+.ar-hp .gh{position:absolute;top:0;bottom:0;background:#fff;transition:width 1.2s ease .35s}
+.ar-hp .fl{position:absolute;top:0;bottom:0;transition:width .18s}
+.ar-side.a .ar-hp .gh,.ar-side.a .ar-hp .fl{right:0}.ar-side.b .ar-hp .gh,.ar-side.b .ar-hp .fl{left:0}
+.ar-side.a .fl{background:linear-gradient(180deg,#ffc08a,#ff7a1a 40%,#a33d00)}.ar-side.b .fl{background:linear-gradient(180deg,#ecd6ff,#b14bff 40%,#4c1d95)}
+.ar-pts{font-family:Anton,Impact,sans-serif;font-size:clamp(1rem,2.6vw,1.6rem);line-height:1}
+.ar-side.a .ar-pts{color:#ffc08a}.ar-side.b .ar-pts{color:#dcb3ff}
+.ar-timer{justify-self:center;width:100%;aspect-ratio:1/1;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#1f1f27,#000);border:3px solid #ffcc0d;font-family:Anton,Impact,sans-serif;font-size:clamp(1.6rem,4vw,2.6rem);color:#ffcc0d;box-shadow:0 0 25px rgba(255,204,13,.35)}
+.ar-timer.hot{color:#fff;background:radial-gradient(circle,#ff7a1a,#7a2e00);border-color:#fff;animation:ar-pulse .5s infinite}
+@keyframes ar-pulse{50%{transform:scale(1.08)}}
+.ar-meta{display:flex;justify-content:space-between;align-items:center;padding:.35rem .9rem;background:#000;font-size:.72rem;font-weight:900;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.7);position:relative;z-index:4}
+.ar-meta .lv{color:#ff7a1a;display:flex;gap:.4rem;align-items:center}.ar-meta .lv i{width:8px;height:8px;border-radius:50%;background:#ff7a1a;animation:uft-bl 1s infinite}
+.ar-stage{position:relative;aspect-ratio:16/9;background:#000;cursor:crosshair;user-select:none;-webkit-user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;overflow:hidden}
+@media(max-width:700px){.ar-stage{aspect-ratio:4/5}}
+.ar-ph{position:absolute;inset:0;background-size:cover;background-position:center;transition:filter .4s,transform .4s}
+.ar-ph.a{clip-path:polygon(0 0,58% 0,42% 100%,0 100%)}.ar-ph.b{clip-path:polygon(58% 0,100% 0,100% 100%,42% 100%)}
+.ar-ph.a::after,.ar-ph.b::after{content:'';position:absolute;inset:0}
+.ar-ph.a::after{background:linear-gradient(90deg,rgba(255,106,0,.35),transparent 60%),linear-gradient(0deg,rgba(0,0,0,.75),transparent 40%)}
+.ar-ph.b::after{background:linear-gradient(270deg,rgba(147,51,234,.35),transparent 60%),linear-gradient(0deg,rgba(0,0,0,.75),transparent 40%)}
+.ar-ph.lead{filter:brightness(1.15) saturate(1.25)}.ar-ph.lose{filter:grayscale(1) brightness(.35)}
+.ar-ph.win{animation:ar-zoom 4s ease-out forwards}@keyframes ar-zoom{to{transform:scale(1.08)}}
+.ar-split{position:absolute;inset:0;pointer-events:none;z-index:2}
+.ar-lab{position:absolute;bottom:1rem;z-index:3;max-width:40%;pointer-events:none}
+.ar-lab.a{left:1rem}.ar-lab.b{right:1rem;text-align:right}
+.ar-lab small{display:block;font-size:.7rem;font-weight:900;letter-spacing:.2em;text-transform:uppercase;opacity:.85}
+.ar-lab b{display:block;font-family:Anton,Impact,sans-serif;font-size:clamp(1.1rem,3vw,2.2rem);line-height:1;text-shadow:0 3px 12px #000}
+.ar-lab a{color:#ffcc0d;font-weight:800;font-size:.8rem;pointer-events:auto}
+.ar-combo{position:absolute;top:12%;z-index:5;font-family:Anton,Impact,sans-serif;pointer-events:none;line-height:.85;text-shadow:0 4px 0 #000,0 0 20px currentColor}
+.ar-combo.a{left:6%;color:#ffc08a;transform:rotate(-8deg)}.ar-combo.b{right:6%;color:#dcb3ff;text-align:right;transform:rotate(8deg)}
+.ar-combo b{display:block;font-size:clamp(2.6rem,8vw,5.5rem)}.ar-combo span{font-size:clamp(1rem,2.5vw,1.6rem);letter-spacing:.15em;color:#ffcc0d}
+.ar-combo.bump b{animation:ar-bump .15s}@keyframes ar-bump{50%{transform:scale(1.25)}}
+.ar-cv{position:absolute;inset:0;z-index:4;pointer-events:none}
+.ar-ann{position:absolute;inset:0;z-index:7;display:grid;place-items:center;pointer-events:none;text-align:center}
+.ar-ann .big{font-family:Anton,Impact,sans-serif;font-size:clamp(4rem,16vw,11rem);line-height:.9;color:#ffcc0d;-webkit-text-stroke:3px #000;text-shadow:0 8px 0 #7c2d12,0 0 60px rgba(255,204,13,.8);animation:ar-slam .45s cubic-bezier(.2,1.6,.4,1) both}
+.ar-ann .big.red{color:#ff7a1a;text-shadow:0 8px 0 #3d1500,0 0 60px rgba(255,122,26,.9)}
+.ar-ann .sub{font-family:'Bebas Neue',Anton,sans-serif;font-size:clamp(1.2rem,3vw,2rem);letter-spacing:.2em;margin-top:.4rem;text-shadow:0 2px 10px #000}
+@keyframes ar-slam{from{transform:scale(3) rotate(-6deg);opacity:0}to{transform:none;opacity:1}}
+.ar-dim{position:absolute;inset:0;z-index:6;background:rgba(0,0,0,.55)}
+.ar-win{position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:.6rem;background:radial-gradient(circle,rgba(0,0,0,.35),rgba(0,0,0,.85));padding:1rem}
+.ar-win .pic{width:clamp(110px,22vw,190px);aspect-ratio:1/1;border-radius:50%;background:#222 center/cover;border:5px solid #ffcc0d;box-shadow:0 0 60px rgba(255,204,13,.7);animation:ar-slam .6s both}
+.ar-win h3{font-family:Anton,Impact,sans-serif;font-size:clamp(2rem,6vw,4rem);margin:0;line-height:1;color:#ffcc0d;text-shadow:0 5px 0 #7c2d12}
+.ar-win p{margin:0;font-weight:800}
+.ar-belt{font-size:2.2rem;animation:ar-bob 1.6s ease-in-out infinite}@keyframes ar-bob{50%{transform:translateY(-6px)}}
+.ar-taps{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;padding:.8rem;background:#050507}
+.ar-tap{font-family:Anton,Impact,sans-serif;font-size:clamp(1.3rem,4vw,2.1rem);letter-spacing:.06em;padding:1.1rem .5rem;border:none;color:#fff;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent;transition:transform .05s;clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%)}
+.ar-tap:active{transform:scale(.95) translateY(3px)}
+.ar-tap.a{background:linear-gradient(180deg,#ff9a3c,#a33d00)}.ar-tap.b{background:linear-gradient(180deg,#c77dff,#4c1d95)}
+.ar-tap:disabled{opacity:.3;cursor:not-allowed}
+.ar-foot{display:grid;grid-template-columns:1fr 320px;border-top:1px solid rgba(255,255,255,.08);background:#08080b}
+@media(max-width:800px){.ar-foot{grid-template-columns:1fr}}
+.ar-me{padding:.8rem 1rem;display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;font-size:.85rem}
+.ar-me input{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);color:#fff;border-radius:8px;padding:.45rem .6rem;width:150px}
+.ar-feed{border-left:1px solid rgba(255,255,255,.08);padding:.6rem .8rem;height:150px;overflow:hidden;display:flex;flex-direction:column;gap:.25rem;font-size:.8rem;mask-image:linear-gradient(180deg,#000 60%,transparent)}
+.ar-feed div{animation:uft-in .3s both;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@keyframes uft-in{from{opacity:0;transform:translateX(-10px)}}
+.ar-feed .ta{color:#ffc08a}.ar-feed .tb{color:#dcb3ff}
+.uft-boosts{display:flex;gap:.5rem;flex-wrap:wrap;padding:0 1rem .9rem;background:#050507}
+/* ---------- CAMPO DE BATALHA ---------- */
+.bf{position:absolute;inset:0;overflow:hidden;perspective:900px;background:#05030a}
+.bf-sky{position:absolute;inset:-20%;background:radial-gradient(ellipse at 25% 35%,rgba(255,106,0,.38),transparent 45%),radial-gradient(ellipse at 75% 35%,rgba(147,51,234,.42),transparent 45%),radial-gradient(ellipse at 50% 110%,rgba(255,204,13,.18),transparent 50%),conic-gradient(from 0deg at 50% 40%,#0b0614,#160a05,#0b0614,#12061f,#0b0614);animation:bf-sky 18s linear infinite;filter:blur(10px)}
+@keyframes bf-sky{50%{transform:scale(1.12) rotate(3deg)}}
+.bf-floor{position:absolute;left:-50%;right:-50%;bottom:-8%;height:58%;transform:rotateX(68deg);transform-origin:50% 100%}
+.bf-floor .grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,204,13,.5) 2px,transparent 2px),linear-gradient(90deg,rgba(255,204,13,.35) 2px,transparent 2px);background-size:70px 70px;animation:bf-grid 1.6s linear infinite;mask-image:linear-gradient(0deg,#000 10%,transparent 85%);-webkit-mask-image:linear-gradient(0deg,#000 10%,transparent 85%)}
+@keyframes bf-grid{to{background-position:0 70px}}
+.bf-fog{position:absolute;left:-10%;right:-10%;bottom:0;height:45%;background:radial-gradient(ellipse at 30% 100%,rgba(255,122,26,.25),transparent 60%),radial-gradient(ellipse at 70% 100%,rgba(177,75,255,.28),transparent 60%);filter:blur(20px);animation:bf-fog 7s ease-in-out infinite alternate}
+@keyframes bf-fog{to{transform:translateX(4%) scaleY(1.15)}}
+.bf-cv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.bf-slot{position:absolute;top:0;bottom:0;width:50%;z-index:2;cursor:crosshair;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.bf-slot.a{left:0}.bf-slot.b{right:0}
+.bf-f{position:absolute;top:12%;height:66%;aspect-ratio:3/4;transition:filter .5s,transform .5s}
+.bf-slot.a .bf-f{left:50%;transform:translateX(-58%)}.bf-slot.b .bf-f{right:50%;transform:translateX(58%)}
+.bf-f .card{position:absolute;inset:0;border-radius:14px;background:#111 center/cover;border:3px solid var(--fc);box-shadow:0 0 0 2px #000,0 0 40px var(--fc),inset 0 0 40px rgba(0,0,0,.6);animation:bf-idle 2.6s ease-in-out infinite;overflow:hidden}
+.bf-f.a{--fc:#ff7a1a}.bf-f.b{--fc:#b14bff}
+.bf-slot.a .card{transform:rotateY(14deg)}.bf-slot.b .card{transform:rotateY(-14deg);animation-delay:-1.3s}
+@keyframes bf-idle{50%{translate:0 -10px}}
+.bf-f .shine{position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.35) 50%,transparent 65%);background-size:250% 100%;animation:bf-shine 3.5s infinite}
+@keyframes bf-shine{0%{background-position:150% 0}60%,100%{background-position:-60% 0}}
+.bf-f .aura{position:absolute;inset:-18%;border-radius:50%;background:conic-gradient(from 0deg,transparent,var(--fc),transparent 30%,var(--fc),transparent 60%,var(--fc),transparent);filter:blur(22px);opacity:.55;animation:bf-spin 4s linear infinite}
+@keyframes bf-spin{to{transform:rotate(360deg)}}
+.bf-f .shadow{position:absolute;left:5%;right:5%;bottom:-16%;height:12%;border-radius:50%;background:radial-gradient(rgba(0,0,0,.85),transparent 70%);animation:bf-sh 2.6s ease-in-out infinite}
+@keyframes bf-sh{50%{transform:scale(.85);opacity:.7}}
+.bf-f.lead .aura{opacity:.95;filter:blur(16px)}
+.bf-f.atk .card{animation:none;translate:var(--lx) -6px;scale:1.06;transition:translate .1s,scale .1s}
+.bf-f.a{--lx:28%}.bf-f.b{--lx:-28%}
+.bf-f.hurt .card{animation:bf-hurt .3s}
+@keyframes bf-hurt{0%{filter:brightness(3) saturate(0)}30%{translate:calc(var(--lx) * -.35) 0;rotate:-4deg}100%{filter:none}}
+.bf-f.ko .card{animation:bf-ko .52s}
+@keyframes bf-ko{0%{filter:brightness(4) saturate(0)}25%{translate:calc(var(--lx) * -.8) 8px;rotate:-10deg;scale:.92}60%{translate:calc(var(--lx) * -.3) 0;rotate:4deg}100%{filter:none}}
+.bf-f.rage .aura{opacity:1;filter:blur(10px);animation-duration:.6s;inset:-30%}
+.bf-f.rage .card{scale:1.12;box-shadow:0 0 0 2px #000,0 0 90px var(--fc),0 0 30px #fff}
+.bf-f.won{z-index:3}.bf-f.won .card{scale:1.15;box-shadow:0 0 0 3px #ffcc0d,0 0 100px #ffcc0d}.bf-f.won .aura{--fc:#ffcc0d;opacity:1}
+.bf-f.lost{filter:grayscale(1) brightness(.35);transform:translateY(14%) rotate(8deg) !important}
+.bf-slot.b .bf-f.lost{transform:translateY(14%) rotate(-8deg) !important}
+.ux-bg{position:absolute;inset:0;z-index:-3}
+.ux-bg .bf-slot{pointer-events:none}
+.ux-bg .bf-f{top:18%;height:58%}
+@media(max-width:700px){.bf-f{height:38%;top:24%}.ux-bg .bf-f{height:40%;top:auto;bottom:14%}}
+/* ---------- GOLPES ESPECIAIS ---------- */
+.ar.mega{animation:ar-mega .7s}
+@keyframes ar-mega{10%{transform:translate(-10px,6px) rotate(-.6deg)}25%{transform:translate(9px,-7px) rotate(.5deg)}40%{transform:translate(-7px,-4px)}55%{transform:translate(6px,5px)}70%{transform:translate(-3px,2px)}}
+.ar-super{position:absolute;inset:0;z-index:9;pointer-events:none;display:grid;place-items:center;overflow:hidden}
+.ar-super .fx{position:absolute;inset:0;animation:sp-flash 3.2s ease-out forwards}
+.ar-super.a .fx{background:radial-gradient(circle at 30% 50%,rgba(255,255,255,.95),rgba(255,122,26,.75) 30%,rgba(0,0,0,.75) 75%)}
+.ar-super.b .fx{background:radial-gradient(circle at 70% 50%,rgba(255,255,255,.95),rgba(177,75,255,.75) 30%,rgba(0,0,0,.75) 75%)}
+.ar-super.l3 .fx{background:radial-gradient(circle at 50% 50%,#fff,#ffcc0d 25%,rgba(124,45,18,.85) 60%,rgba(0,0,0,.9))}
+@keyframes sp-flash{0%{opacity:0}4%{opacity:1}10%{opacity:.4}14%{opacity:1}75%{opacity:.85}100%{opacity:0}}
+.ar-super::before{content:'';position:absolute;left:50%;top:50%;width:260%;aspect-ratio:1;transform:translate(-50%,-50%);background:repeating-conic-gradient(rgba(255,255,255,.22) 0 4deg,transparent 4deg 14deg);animation:sp-rays 3.2s linear forwards;z-index:1}
+@keyframes sp-rays{0%{opacity:0;transform:translate(-50%,-50%) rotate(0)}10%{opacity:1}80%{opacity:.8}100%{opacity:0;transform:translate(-50%,-50%) rotate(40deg)}}
+.ar-super .tx{position:relative;z-index:2;text-align:center;animation:sp-out 3.2s forwards}
+@keyframes sp-out{85%{opacity:1;transform:none}100%{opacity:0;transform:scale(1.4)}}
+.ar-super .ic{font-size:clamp(3rem,10vw,6rem);animation:ar-slam .5s cubic-bezier(.2,1.6,.4,1) both;filter:drop-shadow(0 0 25px #fff)}
+.ar-super .nm{font-family:Anton,Impact,sans-serif;font-size:clamp(3rem,12vw,8rem);line-height:.9;color:#fff;-webkit-text-stroke:3px #000;text-shadow:0 8px 0 #000,0 0 50px #ffcc0d;animation:ar-slam .55s .1s cubic-bezier(.2,1.6,.4,1) both;letter-spacing:.02em}
+.ar-super.l3 .nm{color:#ffcc0d;animation:ar-slam .55s .1s cubic-bezier(.2,1.6,.4,1) both,sp-glitch .18s .7s 6}
+@keyframes sp-glitch{50%{transform:translate(4px,-3px) skewX(-10deg);text-shadow:-6px 0 #ff7a1a,6px 0 #b14bff}}
+.ar-super .pl{font-family:'Bebas Neue',Anton,sans-serif;font-size:clamp(1.6rem,4vw,2.6rem);letter-spacing:.1em;color:#ffcc0d;text-shadow:0 3px 0 #000;animation:ar-slam .5s .3s both}
+.ar-super .by{font-weight:800;font-size:clamp(.95rem,2vw,1.2rem);margin-top:.3rem;text-shadow:0 2px 6px #000;animation:ar-slam .5s .45s both}
+.ar-bbar{display:grid;grid-template-columns:auto repeat(3,1fr);gap:.5rem;padding:0 .8rem .8rem;background:#050507;align-items:stretch}
+@media(max-width:640px){.ar-bbar{grid-template-columns:repeat(3,1fr)}.ar-bbar .lb{display:none}}
+.ar-bbar .lb{font-family:Anton,Impact,sans-serif;font-size:.85rem;letter-spacing:.1em;color:#ffcc0d;align-self:center;line-height:1.05}
+.ar-bb{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:.1rem;padding:.6rem .4rem;border-radius:10px;cursor:pointer;color:#fff;border:1px solid rgba(255,204,13,.45);background:linear-gradient(180deg,#1c1607,#0b0903)}
+.ar-bb::after{content:'';position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.25),transparent);transform:skewX(-20deg);animation:bb-shine 2.6s infinite}
+@keyframes bb-shine{60%,100%{left:130%}}
+.ar-bb:hover{transform:translateY(-2px);box-shadow:0 0 25px rgba(255,204,13,.4)}
+.ar-bb .i{font-size:1.4rem}.ar-bb b{font-family:Anton,Impact,sans-serif;font-size:.95rem;letter-spacing:.05em}.ar-bb small{font-size:.68rem;font-weight:800;color:#ffcc0d}
+.ar-bb.l3{border-color:#ffcc0d;background:linear-gradient(180deg,#3d2a05,#120c02);box-shadow:0 0 18px rgba(255,204,13,.3)}
+.ar-feed .bst{color:#ffcc0d;font-weight:800}
+.bm-bg{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.8);backdrop-filter:blur(6px);display:grid;place-items:center;padding:1rem}
+.bm{position:relative;width:min(440px,100%);max-height:92vh;overflow:auto;background:linear-gradient(180deg,#14141a,#08080b);border:2px solid #ffcc0d;border-radius:18px;padding:1.4rem;text-align:center;box-shadow:0 0 70px rgba(255,204,13,.25);animation:ar-slam .35s both}
+.bm h3{font-family:Anton,Impact,sans-serif;font-size:2.2rem;margin:.2rem 0;letter-spacing:.03em;color:#ffcc0d}
+.bm-ic{font-size:3rem}.bm-x{position:absolute;top:.7rem;right:.7rem;background:none;border:none;color:#fff;cursor:pointer}
+.bm-sides{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.bm-side{aspect-ratio:1;border-radius:12px;background:#222 center/cover;border:3px solid transparent;position:relative;cursor:pointer;overflow:hidden;opacity:.6}
+.bm-side span{position:absolute;left:0;right:0;bottom:0;padding:.4rem;background:linear-gradient(0deg,#000,transparent);font-family:Anton,Impact,sans-serif;color:#fff;font-size:1rem}
+.bm-side.on{opacity:1}.bm-side.a.on{border-color:#ff7a1a;box-shadow:0 0 25px #ff7a1a}.bm-side.b.on{border-color:#b14bff;box-shadow:0 0 25px #b14bff}
+.bm-ok{font-family:Anton,Impact,sans-serif;font-size:1.6rem;color:#ffcc0d;padding:1rem 0}
+/* ---------- SEÇÕES ---------- */
+.ux-how{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1rem}
+.ux-how div{position:relative;background:linear-gradient(160deg,#121218,#07070a);border:1px solid rgba(255,255,255,.08);padding:1.4rem 1.2rem 1.2rem;clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,0 100%);overflow:hidden}
+.ux-how b{font-family:Anton,Impact,sans-serif;font-size:4.5rem;line-height:.8;position:absolute;right:.6rem;bottom:.3rem;color:transparent;-webkit-text-stroke:1.5px rgba(255,204,13,.5)}
+.ux-how h3{font-family:Anton,Impact,sans-serif;font-size:1.6rem;letter-spacing:.04em;text-transform:uppercase;margin:0 0 .4rem;color:#ffcc0d}
+.ux-how p{margin:0;color:rgba(255,255,255,.7);font-size:.92rem;line-height:1.5;max-width:85%}
 .uft-in{width:100%;padding:.75rem .85rem;border-radius:9px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.04);color:#fff;font-size:.95rem;box-sizing:border-box}
 .uft-lab{display:flex;flex-direction:column;gap:.35rem;font-size:.76rem;font-weight:800;color:rgba(255,255,255,.7);letter-spacing:.04em}
 .uft-form{display:grid;grid-template-columns:1fr 1fr;gap:1rem}@media(max-width:700px){.uft-form{grid-template-columns:1fr}}
 .uft-photo{aspect-ratio:4/5;border-radius:12px;background:#111 center/cover;border:1px dashed rgba(255,255,255,.25);display:grid;place-items:center;color:rgba(255,255,255,.5);font-size:.85rem;cursor:pointer;position:relative;overflow:hidden}
 .uft-photo input{position:absolute;inset:0;opacity:0;cursor:pointer}
-.uft-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem}
-.uft-mini{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:.5rem;background:#0b0b0f;border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:.8rem;color:#fff;text-decoration:none}
-.uft-mini:hover{border-color:#ffcc0d}
-.uft-mini .p{aspect-ratio:1/1;border-radius:10px;background:#111 center/cover;position:relative}
-.uft-mini .p span{position:absolute;bottom:.3rem;left:.3rem;right:.3rem;font-size:.7rem;font-weight:900;background:rgba(0,0,0,.7);border-radius:5px;padding:.15rem .3rem;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.uft-mini .p.w{box-shadow:0 0 0 3px #ffcc0d}
-.uft-mini .v{font-family:Anton,Impact,sans-serif;text-align:center;font-size:.9rem;color:#ffcc0d}
-.uft-mini .v b{display:block;font-size:1.2rem;color:#fff}
-.uft-rank{width:100%;border-collapse:collapse}.uft-rank td{padding:.6rem .5rem;border-bottom:1px solid rgba(255,255,255,.06);font-size:.9rem}
-.uft-av{width:38px;height:38px;border-radius:50%;background:#222 center/cover;display:inline-block;vertical-align:middle;margin-right:.6rem}
-.uft-how{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem}
-.uft-how div{background:#0b0b0f;border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:1.1rem}.uft-how b{font-family:Anton,Impact,sans-serif;font-size:1.4rem;color:#ffcc0d;display:block;margin-bottom:.3rem}
+.uft-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.uft-mini{position:relative;display:block;aspect-ratio:16/9;border-radius:14px;overflow:hidden;color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.1);background:#000;transition:transform .25s,border-color .25s}
+.uft-mini:hover{transform:translateY(-4px);border-color:#ffcc0d}
+.uft-mini .p{position:absolute;inset:0;background-size:cover;background-position:center}
+.uft-mini .p.a{clip-path:polygon(0 0,56% 0,44% 100%,0 100%)}.uft-mini .p.b{clip-path:polygon(56% 0,100% 0,100% 100%,44% 100%)}
+.uft-mini .p.l{filter:grayscale(1) brightness(.4)}
+.uft-mini .sh{position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.9),transparent 55%)}
+.uft-mini .v{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-family:Anton,Impact,sans-serif;font-size:1.4rem;background:#000;border:2px solid #ffcc0d;color:#ffcc0d;border-radius:50%;width:54px;height:54px;display:grid;place-items:center}
+.uft-mini .nm{position:absolute;bottom:.6rem;font-family:Anton,Impact,sans-serif;font-size:1.05rem;max-width:45%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.uft-mini .nm.a{left:.7rem}.uft-mini .nm.b{right:.7rem;text-align:right}
+.uft-mini .tg{position:absolute;top:.6rem;left:.6rem;font-weight:900;font-size:.68rem;letter-spacing:.15em;text-transform:uppercase;background:rgba(0,0,0,.75);padding:.25rem .5rem;border-radius:4px}
+.uft-mini .sc{position:absolute;top:.6rem;right:.6rem;font-family:Anton,Impact,sans-serif;font-size:1rem;background:#ffcc0d;color:#000;padding:.15rem .5rem;border-radius:4px}
+.ux-champs{display:grid;gap:.6rem}
+.ux-ch{display:grid;grid-template-columns:56px 56px 1fr auto;gap:1rem;align-items:center;background:linear-gradient(90deg,#121218,#07070a);border:1px solid rgba(255,255,255,.07);padding:.7rem 1rem;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%)}
+.ux-ch.top{border-color:rgba(255,204,13,.5);background:linear-gradient(90deg,rgba(255,204,13,.16),#07070a)}
+.ux-ch .n{font-family:Anton,Impact,sans-serif;font-size:2rem;color:rgba(255,255,255,.4)}.ux-ch.top .n{color:#ffcc0d}
+.ux-ch .av{width:56px;height:56px;border-radius:50%;background:#222 center/cover;border:2px solid rgba(255,255,255,.2)}
+.ux-ch .rec{font-family:Anton,Impact,sans-serif;font-size:1.3rem;text-align:right}.ux-ch .rec small{display:block;font-family:inherit;font-size:.75rem;color:rgba(255,255,255,.55)}
 .uft-adm table{width:100%;border-collapse:collapse;font-size:.85rem}.uft-adm td{padding:.55rem .4rem;border-bottom:1px solid rgba(255,255,255,.07);vertical-align:middle}
+`;
+const BADGE_CSS = `@keyframes uft-bl{50%{opacity:.2}}
+/* ---------- SELO AO VIVO (site inteiro) ---------- */
+.ux-float{position:fixed;right:1rem;bottom:1rem;z-index:9999;display:flex;align-items:center;gap:.7rem;background:#0a0a0d;border:2px solid #ff7a1a;border-radius:14px;padding:.6rem .8rem .6rem .6rem;color:#fff;text-decoration:none;box-shadow:0 10px 40px rgba(255,122,26,.45);animation:ux-in .5s cubic-bezier(.2,1.4,.4,1) both;max-width:calc(100vw - 2rem)}
+@keyframes ux-in{from{transform:translateY(120%)}}
+.ux-float .ph{display:flex;width:70px;height:44px;border-radius:8px;overflow:hidden;flex-shrink:0}
+.ux-float .ph span{flex:1;background:#222 center/cover}
+.ux-float .tx{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+.ux-float .tx small{font-weight:900;font-size:.65rem;letter-spacing:.18em;color:#ff7a1a;display:flex;gap:.35rem;align-items:center}
+.ux-float .tx small i{width:7px;height:7px;border-radius:50%;background:#ff7a1a;animation:uft-bl 1s infinite}
+.ux-float .tx b{font-family:Anton,Impact,sans-serif;font-size:1rem;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ux-float .tm{font-family:Anton,Impact,sans-serif;font-size:1.5rem;color:#ffcc0d;min-width:48px;text-align:center}
+.ux-float .x{background:none;border:none;color:rgba(255,255,255,.5);cursor:pointer;padding:0 .2rem;font-size:1rem}
 `;
 const Shell = ({ Header, children }) => <div className="uft"><style>{CSS}</style>{Header && <Header />}{children}</div>;
 
@@ -120,20 +289,37 @@ function useBattle(id) {
   const mine = useRef({ a: 0, b: 0 }); // taps meus ainda não confirmados pelo servidor
   const load = useCallback(async () => {
     if (!id) return;
+    if (id === 'demo') { const st = Date.now() + 6000; setB({ ...DEMO, starts_at: new Date(st).toISOString(), ends_at: new Date(st + 60000).toISOString() }); return; }
     const { data, error } = await supabase.from('uft_battles').select('*').eq('id', id).maybeSingle();
     if (error) { setB(null); return; }
     setB(data || null);
     if (data) setScore(await fetchScore(id));
   }, [id]);
   useEffect(() => { load(); }, [load]);
+  // modo treino: bots batendo pra você sentir a luta (não grava nada)
   useEffect(() => {
-    if (!id) return;
+    if (id !== 'demo' || !b) return;
+    let k = 0; const fired = new Set();
+    const t = setInterval(() => {
+      const ph = phaseOf(b); if (ph !== 'fight') return;
+      const left = (new Date(b.ends_at) - Date.now()) / 1000;
+      const side = Math.random() < .5 ? 'a' : 'b', n = 1 + Math.floor(Math.random() * 6);
+      const push = (side, n, voter, boost) => { setScore(s => ({ ...s, [side]: s[side] + n, voters: Math.min(48, s.voters + (Math.random() < .3 ? 1 : 0)) })); setFeed(f => [{ k: 'd' + (++k), voter, side, n, boost }, ...f].slice(0, 12)); };
+      push(side, n, DEMO_NAMES[Math.floor(Math.random() * DEMO_NAMES.length)], false);
+      if (left < 42 && !fired.has(1)) { fired.add(1); push('b', 25, 'Bia', true); }
+      if (left < 28 && !fired.has(2)) { fired.add(2); push('a', 60, 'Rafa', true); }
+      if (left < 12 && !fired.has(3)) { fired.add(3); push('b', 150, 'Dudu', true); }
+    }, 650);
+    return () => clearInterval(t);
+  }, [id, b]);
+  useEffect(() => {
+    if (!id || id === 'demo') return;
     const ch = supabase.channel('uft-' + id)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'uft_taps', filter: `battle_id=eq.${id}` }, (p) => {
         const r = p.new;
-        if (r.sid === sid) { mine.current[r.side] = Math.max(0, mine.current[r.side] - r.n); }
+        if (r.sid === sid && !r.boost) { mine.current[r.side] = Math.max(0, mine.current[r.side] - r.n); }
         else setScore(s => ({ ...s, [r.side]: s[r.side] + r.n }));
-        setFeed(f => [{ k: r.id, voter: r.voter || 'Anônimo', side: r.side, n: r.n }, ...f].slice(0, 12));
+        setFeed(f => [{ k: r.id, voter: r.voter || 'Anônimo', side: r.side, n: r.n, boost: !!r.boost }, ...f].slice(0, 12));
       })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'uft_battles', filter: `id=eq.${id}` }, (p) => setB(p.new))
       .subscribe();
@@ -147,37 +333,195 @@ function useBattle(id) {
   return { b, setB, score, setScore, feed, setFeed, mine, reload: load };
 }
 
+// ============ SOM (sintetizado, sem arquivo) ============
+let AC = null;
+const soundOn = () => { try { return localStorage.getItem('uft_mute') !== '1'; } catch { return true; } };
+function ac() { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); return AC; } catch { return null; } }
+function sfxPunch(side, power = 1) {
+  if (!soundOn()) return; const c = ac(); if (!c) return; const t = c.currentTime;
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime((side === 'a' ? 190 : 160) * (1 + Math.random() * .15), t); o.frequency.exponentialRampToValueAtTime(42, t + .13);
+  g.gain.setValueAtTime(.45 * power, t); g.gain.exponentialRampToValueAtTime(.001, t + .16);
+  o.connect(g).connect(c.destination); o.start(t); o.stop(t + .17);
+  const len = Math.floor(c.sampleRate * .06), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
+  const n = c.createBufferSource(), ng = c.createGain(); n.buffer = buf; ng.gain.value = .22 * power; n.connect(ng).connect(c.destination); n.start(t);
+}
+function sfxBell() {
+  if (!soundOn() || !AC) return; const c = AC, t = c.currentTime;
+  [523, 1046, 1568, 2093].forEach((f, i) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f; g.gain.setValueAtTime(.18 / (i + 1), t); g.gain.exponentialRampToValueAtTime(.001, t + 1.8); o.connect(g).connect(c.destination); o.start(t); o.stop(t + 1.9); });
+}
+
+function sfxBoom(tier = 1) {
+  if (!soundOn()) return; const c = ac(); if (!c) return; const t = c.currentTime;
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(30, t + .9);
+  g.gain.setValueAtTime(.35, t); g.gain.exponentialRampToValueAtTime(.001, t + 1);
+  o.connect(g).connect(c.destination); o.start(t); o.stop(t + 1.05);
+  const len = Math.floor(c.sampleRate * (.4 + tier * .3)), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.5);
+  const n = c.createBufferSource(), ng = c.createGain(), f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900;
+  n.buffer = buf; ng.gain.value = .5; n.connect(f).connect(ng).connect(c.destination); n.start(t);
+}
+const fmtLeft = (s) => { s = Math.max(0, s); if (s >= 3600) return `${Math.floor(s / 3600)}h${String(Math.floor(s % 3600 / 60)).padStart(2, '0')}`; if (s >= 60) return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; return String(s); };
+const first = (s) => (s || '').trim().split(/\s+/)[0] || '';
+
+// ============ CAMPO DE BATALHA (as tattoos ganham vida e brigam) ============
+const COL = { a: ['#ff7a1a', '#ffc08a', '#ffcc0d'], b: ['#b14bff', '#dcb3ff', '#7df9ff'] };
+function Battlefield({ ref, a, b, auto, winner, onTapSide, lead }) {
+  const box = useRef(null), cv = useRef(null), fa = useRef(null), fb = useRef(null);
+  const st = useRef({ P: [], S: [], E: [] });
+  const anim = (el, cls, ms) => { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); clearTimeout(el['_' + cls]); el['_' + cls] = setTimeout(() => el.classList.remove(cls), ms); };
+  const center = (el) => { const r = el.getBoundingClientRect(), c = box.current.getBoundingClientRect(); return { x: r.left - c.left + r.width / 2, y: r.top - c.top + r.height * .45 }; };
+  const hit = useCallback((side, big = false, x0, y0) => {
+    const at = side === 'a' ? fa.current : fb.current, df = side === 'a' ? fb.current : fa.current;
+    if (!at || !df || !box.current) return;
+    anim(at, 'atk', 260);
+    const s = center(at), t = center(df);
+    st.current.S.push({ x: x0 ?? s.x, y: y0 ?? s.y, sx: x0 ?? s.x, sy: y0 ?? s.y, tx: t.x + (Math.random() - .5) * 60, ty: t.y + (Math.random() - .5) * 80, p: 0, sp: big ? .045 : .07 + Math.random() * .03, side, big, arc: (Math.random() - .5) * 140, df });
+  }, []);
+  const rage = useCallback((side) => { const el = side === 'a' ? fa.current : fb.current; anim(el, 'rage', 3000); }, []);
+  useEffect(() => { if (ref) ref.current = { hit, rage }; }, [ref, hit, rage]);
+  useEffect(() => {
+    const c = cv.current, ctx = c.getContext('2d'); let raf;
+    const fit = () => { const r = c.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1); c.width = r.width * d; c.height = r.height * d; ctx.setTransform(d, 0, 0, d, 0, 0); };
+    fit(); window.addEventListener('resize', fit);
+    const loop = () => {
+      const W = c.width / Math.min(2, window.devicePixelRatio || 1), H = c.height / Math.min(2, window.devicePixelRatio || 1), S = st.current;
+      ctx.clearRect(0, 0, W, H);
+      // brasas subindo
+      if (S.E.length < 70) S.E.push({ x: Math.random() * W, y: H + 5, vy: -(.4 + Math.random() * 1.6), vx: (Math.random() - .5) * .5, r: Math.random() * 2 + .4, l: 1, c: Math.random() < .5 ? COL.a[0] : Math.random() < .6 ? COL.b[0] : '#ffcc0d' });
+      ctx.globalCompositeOperation = 'lighter';
+      for (const e of S.E) { e.x += e.vx + Math.sin(e.y / 30) * .25; e.y += e.vy; e.l -= .005; ctx.globalAlpha = Math.max(0, e.l) * .8; ctx.fillStyle = e.c; ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, 6.28); ctx.fill(); }
+      S.E = S.E.filter(e => e.l > 0 && e.y > -10);
+      // golpes voando (cometa de tinta com rastro)
+      for (const s of S.S) {
+        s.p = Math.min(1, s.p + s.sp);
+        const q = s.p, mx = (s.sx + s.tx) / 2, my = Math.min(s.sy, s.ty) - 40 + s.arc * .3;
+        const x = (1 - q) * (1 - q) * s.sx + 2 * (1 - q) * q * mx + q * q * s.tx, y = (1 - q) * (1 - q) * s.sy + 2 * (1 - q) * q * my + q * q * s.ty;
+        for (let i = 0; i < (s.big ? 5 : 2); i++) S.P.push({ x, y, vx: (Math.random() - .5) * 1.5, vy: (Math.random() - .5) * 1.5, g: 0, r: (s.big ? 7 : 4) * Math.random() + 2, c: COL[s.side][i % 2], l: .9, d: .05 });
+        const g = ctx.createRadialGradient(x, y, 0, x, y, s.big ? 34 : 18); g.addColorStop(0, '#fff'); g.addColorStop(.35, COL[s.side][0]); g.addColorStop(1, 'transparent');
+        ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, s.big ? 34 : 18, 0, 6.28); ctx.fill();
+        if (q >= 1) {
+          s.done = true; anim(s.df, s.big ? 'ko' : 'hurt', s.big ? 520 : 300);
+          const n = s.big ? 40 : 16;
+          for (let i = 0; i < n; i++) { const an = Math.random() * 6.28, sp = 2 + Math.random() * (s.big ? 10 : 6); S.P.push({ x: s.tx, y: s.ty, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp - 1.5, g: .22, r: 1.5 + Math.random() * (s.big ? 6 : 4), c: COL[s.side][i % 3], l: 1, d: .018 + Math.random() * .02 }); }
+          S.P.push({ x: s.tx, y: s.ty, ring: 1, r: 6, c: '#fff', l: 1, d: s.big ? .03 : .06, big: s.big });
+        }
+      }
+      S.S = S.S.filter(s => !s.done);
+      for (const p of S.P) {
+        p.l -= p.d; ctx.globalAlpha = Math.max(0, p.l);
+        if (p.ring) { ctx.strokeStyle = p.c; ctx.lineWidth = 4 * p.l; ctx.beginPath(); ctx.arc(p.x, p.y, p.r + (1 - p.l) * (p.big ? 160 : 70), 0, 6.28); ctx.stroke(); continue; }
+        p.x += p.vx; p.y += p.vy; p.vy += p.g; p.vx *= .97;
+        ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (.3 + p.l * .7), 0, 6.28); ctx.fill();
+      }
+      S.P = S.P.filter(p => p.l > 0); if (S.P.length > 900) S.P.splice(0, S.P.length - 900);
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', fit); };
+  }, []);
+  // modo "vídeo": as duas tattoos trocam golpes sozinhas
+  useEffect(() => {
+    if (!auto) return;
+    let alive = true, combo = 0, side = 'a';
+    const go = () => {
+      if (!alive) return;
+      if (combo <= 0) { side = Math.random() < .5 ? 'a' : 'b'; combo = 2 + Math.floor(Math.random() * 5); }
+      combo--; const big = combo === 0 && Math.random() < .45;
+      hit(side, big); if (big && Math.random() < .5) rage(side);
+      setTimeout(go, combo === 0 ? 900 + Math.random() * 700 : 170 + Math.random() * 160);
+    };
+    const t = setTimeout(go, 600);
+    return () => { alive = false; clearTimeout(t); };
+  }, [auto, hit, rage]);
+  const F = (s, img, r) => (
+    <div className={`bf-slot ${s}`} onPointerDown={onTapSide ? (e) => onTapSide(s, e) : undefined}>
+      <div ref={r} className={`bf-f ${s} ${winner === s ? 'won' : ''} ${winner && winner !== s ? 'lost' : ''} ${lead === s ? 'lead' : ''}`}>
+        <div className="aura" />
+        <div className="card" style={{ backgroundImage: img ? `url("${img}")` : 'none' }}><i className="shine" /></div>
+        <div className="shadow" />
+      </div>
+    </div>
+  );
+  return (
+    <div className="bf" ref={box}>
+      <div className="bf-sky" />
+      <div className="bf-floor"><div className="grid" /></div>
+      <div className="bf-fog" />
+      {F('a', a, fa)}
+      {F('b', b, fb)}
+      <canvas ref={cv} className="bf-cv" />
+    </div>
+  );
+}
+
 // ============ ARENA ============
 export function Arena({ id, compact }) {
   const { user } = useUser();
   const { b, score, setScore, feed, setFeed, mine } = useBattle(id);
-  useTick(250);
+  useTick(200);
   const [nick, setNick] = useState(() => { try { return localStorage.getItem('uft_nick') || ''; } catch { return ''; } });
-  const [pops, setPops] = useState([]);
+  const [mute, setMute] = useState(() => !soundOn());
+  const [combo, setCombo] = useState({ side: null, n: 0, k: 0 });
   const pend = useRef({ a: 0, b: 0 });
   const rate = useRef([]);
+  const lastTap = useRef(0);
+  const arenaRef = useRef(null);
+  const stageRef = useRef(null);
+  const tracked = useRef(false);
+  const lastPh = useRef(null);
+  const ghost = useRef({ a: 50, b: 50 });
   const [err, setErr] = useState('');
+  const bf = useRef(null);
+  const [bOn, setBOn] = useState(false);
+  const [buy, setBuy] = useState(null);
+  const [superHit, setSuperHit] = useState(null);
+  const seenBoost = useRef(new Set());
+  useEffect(() => { if (id === 'demo') setBOn(true); else boostsOn().then(setBOn); }, [id]);
+  // golpe especial chegou (de qualquer pessoa): animação pra todo mundo
+  useEffect(() => {
+    const f = feed[0];
+    if (!f || !f.boost || seenBoost.current.has(f.k)) return;
+    seenBoost.current.add(f.k);
+    const tier = tierOf(f.n), lvl = BOOSTS.indexOf(tier) + 1;
+    setSuperHit({ ...f, tier, lvl, k: f.k });
+    sfxBoom(lvl);
+    bf.current?.rage(f.side);
+    for (let i = 0; i < 3 + lvl * 3; i++) setTimeout(() => bf.current?.hit(f.side, true), i * 140);
+    const el = arenaRef.current; if (el) { el.classList.remove('mega'); void el.offsetWidth; el.classList.add('mega'); }
+    if (navigator.vibrate) navigator.vibrate([60, 40, 120]);
+    const t = setTimeout(() => setSuperHit(h => (h && h.k === f.k ? null : h)), 3200);
+    return () => clearTimeout(t);
+  }, [feed]);
   const myNick = (nick || user?.firstName || 'Anônimo').slice(0, 24);
   useEffect(() => { try { if (nick) localStorage.setItem('uft_nick', nick); } catch { /* sem storage */ } }, [nick]);
-  // envia os taps acumulados em lote
   useEffect(() => {
     const t = setInterval(async () => {
       for (const side of ['a', 'b']) {
         let n = pend.current[side]; if (!n) continue;
         n = Math.min(40, n); pend.current[side] -= n;
+        if (id === 'demo') { mine.current[side] = 0; continue; }
         const { error } = await supabase.from('uft_taps').insert([{ battle_id: id, side, n, voter: myNick, sid }]);
-        if (error) { mine.current[side] = Math.max(0, mine.current[side] - n); setScore(s => ({ ...s, [side]: Math.max(0, s[side] - n) })); if (!/row-level|policy/i.test(error.message)) setErr('Conexão instável, alguns taps não entraram.'); }
+        if (error) { mine.current[side] = Math.max(0, mine.current[side] - n); setScore(s => ({ ...s, [side]: Math.max(0, s[side] - n) })); if (!/row-level|policy/i.test(error.message)) setErr('Conexão instável, alguns golpes não entraram.'); }
       }
     }, FLUSH_MS);
     return () => clearInterval(t);
   }, [id, myNick, mine, setScore]);
+  const ph = b ? phaseOf(b) : null;
+  // gongo no começo e no fim
+  useEffect(() => { if (lastPh.current && lastPh.current !== ph && (ph === 'fight' || ph === 'over')) sfxBell(); lastPh.current = ph; }, [ph]);
   if (b === undefined) return <div className="uft-card">Carregando batalha...</div>;
   if (b === null) return <div className="uft-note">{SQL_MSG}</div>;
-  const ph = phaseOf(b);
   const total = score.a + score.b;
   const pa = total ? Math.round(score.a / total * 100) : 50;
+  setTimeout(() => { ghost.current = { a: pa, b: 100 - pa }; }, 0);
   const left = ph === 'countdown' ? Math.ceil((new Date(b.starts_at) - now()) / 1000) : ph === 'fight' ? Math.ceil((new Date(b.ends_at) - now()) / 1000) : 0;
+  const sinceStart = ph === 'fight' ? (now() - new Date(b.starts_at)) / 1000 : 99;
   const winner = ph === 'over' ? (score.a === score.b ? null : score.a > score.b ? 'a' : 'b') : null;
+  const nm = (s) => b[s + '_name'] || (s === 'b' ? 'Aguardando' : '?');
   const tap = (side, e) => {
     if (ph !== 'fight') return;
     const t = now(); rate.current = rate.current.filter(x => t - x < 1000);
@@ -185,80 +529,172 @@ export function Arena({ id, compact }) {
     rate.current.push(t);
     pend.current[side]++; mine.current[side]++;
     setScore(s => ({ ...s, [side]: s[side] + 1 }));
-    const r = e?.currentTarget?.getBoundingClientRect?.();
-    const x = r ? (e.clientX || r.left + r.width / 2) - r.left : 100, y = r ? (e.clientY || r.top + r.height / 2) - r.top : 100;
-    const k = t + Math.random();
-    setPops(p => [...p.slice(-14), { k, side, x, y }]);
-    setTimeout(() => setPops(p => p.filter(q => q.k !== k)), 800);
-    if (rate.current.length === 1 && !pend.started) { pend.started = true; trackAction('uft_tap', b.theme); }
+    const nextN = combo.side === side && t - lastTap.current < 700 ? combo.n + 1 : 1;
+    lastTap.current = t;
+    setCombo({ side, n: nextN, k: t });
+    const big = nextN % 10 === 0;
+    bf.current?.hit(side, big);
+    sfxPunch(side, big ? 1.6 : 1);
+    const el = arenaRef.current; if (el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+    if (navigator.vibrate && big) navigator.vibrate(30);
+    if (!tracked.current) { tracked.current = true; trackAction('uft_tap', b.theme); }
   };
   const share = async () => {
     const url = `${window.location.origin}/uft/b/${b.id}`;
-    const text = `UFT ao vivo: ${b.a_label || b.a_name} x ${b.b_label || b.b_name} (${b.theme}). Entra e vota no tap!`;
+    const text = `UFT ao vivo: ${b.a_label || b.a_name} x ${b.b_label || b.b_name} (${b.theme}). Entra e soca o dedo no teu favorito!`;
     try { if (navigator.share) await navigator.share({ title: 'UFT · Ultimate Fight Tattoo', text, url }); else { await navigator.clipboard.writeText(`${text} ${url}`); alert('Link copiado!'); } } catch { /* cancelado */ }
   };
-  const Side = ({ s }) => {
-    const lead = ph === 'fight' && (s === 'a' ? score.a > score.b : score.b > score.a);
-    return (
-      <div className={`uft-side ${s} ${lead ? 'lead' : ''} ${winner === s ? 'win' : ''} ${winner && winner !== s ? 'lose' : ''}`} style={{ backgroundImage: `url("${b[s + '_photo'] || ''}")` }} onPointerDown={(e) => tap(s, e)}>
-        {pops.filter(p => p.side === s).map(p => <span key={p.k} className="uft-pop" style={{ left: p.x - 14, top: p.y - 20, color: s === 'a' ? '#fca5a5' : '#93c5fd' }}>+1</span>)}
-        <div className="uft-info">
-          <span className="uft-score">{score[s]}</span>
-          {b[s + '_label'] && <span className="lb">{b[s + '_label']}</span>}
-          <span className="nm">{b[s + '_name'] || 'Aguardando desafiante'}</span>
-          {b[s + '_ig'] && <a className="ig" href={`https://instagram.com/${b[s + '_ig']}`} target="_blank" rel="noreferrer" onPointerDown={e => e.stopPropagation()}>@{b[s + '_ig']}</a>}
-        </div>
+  const toggleMute = () => { const m = !mute; setMute(m); try { localStorage.setItem('uft_mute', m ? '1' : '0'); } catch { /* */ } if (!m) ac(); };
+  const comboShow = combo.n >= 3 && now() - combo.k < 900;
+  const HudSide = ({ s }) => (
+    <div className={`ar-side ${s}`}>
+      <span className="ar-nm">{nm(s)}</span>
+      <div className="ar-hp">
+        <div className="gh" style={{ width: `${ghost.current[s]}%` }} />
+        <div className="fl" style={{ width: `${s === 'a' ? pa : 100 - pa}%` }} />
       </div>
-    );
-  };
+      <span className="ar-pts">{score[s].toLocaleString('pt-BR')}</span>
+    </div>
+  );
   return (
-    <div className="uft-arena">
-      <div className="uft-top">
-        <span style={{ display: 'flex', gap: '.7rem', alignItems: 'center', flexWrap: 'wrap' }}>
-          {ph === 'fight' && <span className="uft-live"><i /> AO VIVO</span>}
-          {ph === 'countdown' && <span className="uft-live" style={{ background: '#ca8a04' }}><i /> VAI COMEÇAR</span>}
-          {ph === 'over' && <span className="uft-live" style={{ background: '#374151' }}>ENCERRADA</span>}
-          <span className="uft-theme">{b.theme}</span>
-        </span>
-        <span className={`uft-timer ${ph === 'fight' && left <= 10 ? 'hot' : ''}`}>{ph === 'fight' ? `0:${String(Math.max(0, left)).padStart(2, '0')}` : ph === 'countdown' ? `${left}s` : ph === 'over' ? 'FIM' : '--'}</span>
-        <span className="uft-muted" style={{ fontSize: '.8rem' }}><Users size={13} style={{ verticalAlign: -2 }} /> {score.voters} votando</span>
+    <div className="ar" ref={arenaRef}>
+      <div className="ar-hud">
+        <div className="ar-por" style={{ '--c': '#ff7a1a', backgroundImage: `url("${b.a_photo || ''}")` }} />
+        {HudSide({ s: 'a' })}
+        <div className={`ar-timer ${ph === 'fight' && left <= 10 ? 'hot' : ''}`}>{ph === 'fight' ? left : ph === 'countdown' ? <span style={{ fontSize: '.5em' }}>{fmtLeft(left)}</span> : ph === 'over' ? 'KO' : '∞'}</div>
+        {HudSide({ s: 'b' })}
+        <div className="ar-por" style={{ '--c': '#b14bff', backgroundImage: `url("${b.b_photo || ''}")` }} />
       </div>
-      <div className="uft-tug"><div className="a" style={{ width: `${pa}%` }} /><div className="b" /></div>
-      <div className="uft-fight">
-        {Side({ s: 'a' })}
-        {Side({ s: 'b' })}
-        <div className="uft-vs">VS</div>
-        {ph === 'countdown' && <div className="uft-over"><div><div className="uft-big">{left}</div><p style={{ fontWeight: 900 }}>Prepara o dedo. Quando zerar, toca sem parar no teu favorito!</p></div></div>}
-        {ph === 'over' && (
-          <div className="uft-over" style={{ background: 'rgba(0,0,0,.55)', pointerEvents: 'none' }}>
-            <div>
-              <div className="uft-big" style={{ fontSize: 'clamp(2.4rem,8vw,4.5rem)', animation: 'none' }}>{winner ? `${(b[winner + '_name'] || '').split(' ')[0]} VENCEU` : 'EMPATE'}</div>
-              <p style={{ fontWeight: 900, fontSize: '1.1rem' }}>{score.a} x {score.b} taps · {score.voters} pessoas votaram</p>
+      <div className="ar-meta">
+        <span className="lv">{ph === 'fight' ? <><i /> AO VIVO</> : ph === 'countdown' ? <span style={{ color: '#ffcc0d' }}>VAI COMEÇAR</span> : ph === 'over' ? <span style={{ color: '#9ca3af' }}>ENCERRADA</span> : <span style={{ color: '#9ca3af' }}>AGUARDANDO</span>}</span>
+        <span style={{ color: '#ffcc0d' }}>{b.theme}</span>
+        <span><Users size={12} style={{ verticalAlign: -2 }} /> {score.voters} na luta</span>
+      </div>
+      <div className="ar-stage" ref={stageRef}>
+        <Battlefield ref={bf} a={b.a_photo} b={b.b_photo} winner={winner} lead={ph === 'fight' ? (pa > 50 ? 'a' : pa < 50 ? 'b' : null) : null} onTapSide={tap} />
+        {['a', 'b'].map(s => (
+          <div key={s} className={`ar-lab ${s}`}>
+            {b[s + '_label'] && <small>{b[s + '_label']}</small>}
+            <b>{nm(s)}</b>
+            {b[s + '_ig'] && <a href={`https://instagram.com/${b[s + '_ig']}`} target="_blank" rel="noreferrer">@{b[s + '_ig']}</a>}
+          </div>
+        ))}
+        {comboShow && <div key={combo.k} className={`ar-combo ${combo.side} bump`}><b>{combo.n}x</b><span>{combo.n >= 30 ? 'INSANO' : combo.n >= 20 ? 'BRUTAL' : combo.n >= 10 ? 'COMBO!' : 'HITS'}</span></div>}
+        {superHit && (
+          <div key={superHit.k} className={`ar-super ${superHit.side} l${superHit.lvl}`}>
+            <div className="fx" />
+            <div className="tx">
+              <div className="ic">{superHit.tier.icon}</div>
+              <div className="nm">{superHit.tier.name}</div>
+              <div className="pl">+{superHit.n} golpes pro {first(nm(superHit.side))}</div>
+              <div className="by">mandado por <b>{superHit.voter}</b></div>
             </div>
           </div>
         )}
-        {(ph === 'draft' || ph === 'open' || ph === 'ready') && <div className="uft-over"><div><Swords size={44} color="#ffcc0d" /><p style={{ fontWeight: 900, fontSize: '1.1rem' }}>{ph === 'open' ? 'Esperando o desafiante aceitar.' : 'Batalha ainda não começou.'}</p></div></div>}
-      </div>
-      <div className="uft-taps">
-        <button className="uft-tap a" disabled={ph !== 'fight'} onPointerDown={(e) => tap('a', e)}>TAP {(b.a_name || 'A').split(' ')[0].toUpperCase()}</button>
-        <button className="uft-tap b" disabled={ph !== 'fight'} onPointerDown={(e) => tap('b', e)}>TAP {(b.b_name || 'B').split(' ')[0].toUpperCase()}</button>
-      </div>
-      {BOOSTS_ON && ph === 'fight' && (
-        <div className="uft-boosts">{BOOSTS.map(x => <button key={x.n} className="uft-btn sm"><Zap size={13} /> +{x.n} taps · {x.price}</button>)}</div>
-      )}
-      {!compact && (
-        <div className="uft-bottom">
-          <div className="uft-me">
-            <span>Teu apelido:</span><input value={nick} maxLength={24} placeholder={user?.firstName || 'Anônimo'} onChange={e => setNick(e.target.value)} />
-            <button className="uft-btn ghost sm" onClick={share}><Share2 size={13} /> Chamar a galera</button>
-            {err && <span style={{ color: '#fca5a5' }}>{err}</span>}
+        {ph === 'countdown' && <><div className="ar-dim" /><div className="ar-ann"><div><div className="big" key={left}>{left <= 3 ? (left || 'FIGHT') : fmtLeft(left)}</div><div className="sub">{left > 60 ? 'Próxima luta. Volta aqui na hora!' : 'Prepara o dedo. Escolhe teu lado.'}</div></div></div></>}
+        {ph === 'fight' && sinceStart < 1.3 && <div className="ar-ann"><div className="big red">FIGHT!</div></div>}
+        {ph === 'fight' && left <= 10 && left > 0 && <div className="ar-ann" style={{ alignItems: 'start', paddingTop: '6%' }}><div className="sub" style={{ color: '#ff7a1a', fontWeight: 900 }}>ÚLTIMOS {left} SEGUNDOS</div></div>}
+        {ph === 'over' && (
+          <div className="ar-win">
+            {winner ? <>
+              <div className="ar-belt">🏆</div>
+              <div className="pic" style={{ backgroundImage: `url("${b[winner + '_photo'] || ''}")` }} />
+              <h3>{nm(winner).toUpperCase()} VENCEU</h3>
+            </> : <h3>EMPATE TÉCNICO</h3>}
+            <p>{score.a.toLocaleString('pt-BR')} x {score.b.toLocaleString('pt-BR')} golpes · {score.voters} pessoas na luta</p>
+            <button className="uft-btn ghost sm" onClick={share} style={{ pointerEvents: 'auto' }}><Share2 size={13} /> Compartilhar resultado</button>
           </div>
-          <div className="uft-feed">
-            {feed.length === 0 && <span className="uft-muted">Quem votar aparece aqui ao vivo.</span>}
-            {feed.map(f => <div key={f.k} className={f.side === 'a' ? 'ta' : 'tb'}><b>{f.voter}</b> mandou +{f.n} pra {(b[f.side + '_name'] || '').split(' ')[0]}</div>)}
+        )}
+        {(ph === 'draft' || ph === 'open' || ph === 'ready') && <><div className="ar-dim" /><div className="ar-ann"><div><Swords size={48} color="#ffcc0d" /><div className="sub">{ph === 'open' ? 'Esperando o desafiante aceitar' : 'Na fila do ringue'}</div></div></div></>}
+      </div>
+      <div className="ar-taps">
+        <button className="ar-tap a" disabled={ph !== 'fight'} onPointerDown={(e) => tap('a', e)}>👊 {first(nm('a')).toUpperCase()}</button>
+        <button className="ar-tap b" disabled={ph !== 'fight'} onPointerDown={(e) => tap('b', e)}>{first(nm('b')).toUpperCase()} 👊</button>
+      </div>
+      {bOn && ph === 'fight' && left > 15 && (
+        <div className="ar-bbar">
+          <span className="lb">GOLPES<br />ESPECIAIS</span>
+          {BOOSTS.map(x => <button key={x.n} className={`ar-bb l${BOOSTS.indexOf(x) + 1}`} onClick={() => { if (id !== 'demo') return setBuy(x); const sd = pa <= 50 ? 'a' : 'b'; setScore(sc => ({ ...sc, [sd]: sc[sd] + x.n })); setFeed(f => [{ k: 'me' + now(), voter: myNick, side: sd, n: x.n, boost: true }, ...f].slice(0, 12)); }}><span className="i">{x.icon}</span><b>{x.name}</b><small>+{x.n} golpes · {x.price}</small></button>)}
+        </div>
+      )}
+      {buy && <BoostModal b={b} tier={buy} voter={myNick} onClose={() => setBuy(null)} />}
+      {!compact && (
+        <div className="ar-foot">
+          <div className="ar-me">
+            <span>Teu nome na luta:</span><input value={nick} maxLength={24} placeholder={user?.firstName || 'Anônimo'} onChange={e => setNick(e.target.value)} />
+            <button className="uft-btn ghost sm" onClick={share}><Share2 size={13} /> Chamar a galera</button>
+            <button className="uft-btn ghost sm" onClick={toggleMute}>{mute ? '🔇 Som off' : '🔊 Som on'}</button>
+            {err && <span style={{ color: '#ffc08a' }}>{err}</span>}
+          </div>
+          <div className="ar-feed">
+            {feed.length === 0 && <span className="uft-muted">Quem bater aparece aqui ao vivo.</span>}
+                {feed.map(f => <div key={f.k} className={`${f.side === 'a' ? 'ta' : 'tb'} ${f.boost ? 'bst' : ''}`}>{f.boost && `${tierOf(f.n).icon} `}<b>{f.voter}</b> {f.boost ? `soltou ${tierOf(f.n).name} (+${f.n})` : `mandou ${f.n} golpes`} pro {first(b[f.side + '_name'])}</div>)}
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+// ============ COMPRA DO GOLPE ESPECIAL (PIX) ============
+function BoostModal({ b, tier, voter, onClose }) {
+  const { user } = useUser();
+  const [side, setSide] = useState(null);
+  const [email, setEmail] = useState(() => user?.primaryEmailAddress?.emailAddress || (() => { try { return localStorage.getItem('uft_email') || ''; } catch { return ''; } })());
+  const [pix, setPix] = useState(null);
+  const [st, setSt] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  useEffect(() => {
+    if (!pix?.id || st === 'credited' || st === 'late') return;
+    const t = setInterval(async () => {
+      try { const j = await (await fetch(`/api/uft-pix?id=${pix.id}`)).json(); if (j.status === 'credited' || j.status === 'late') setSt(j.status); } catch { /* tenta de novo */ }
+    }, 3000);
+    return () => clearInterval(t);
+  }, [pix, st]);
+  const closeRef = useRef(onClose); closeRef.current = onClose;
+  useEffect(() => { if (st === 'credited') { const t = setTimeout(() => closeRef.current(), 1800); return () => clearTimeout(t); } }, [st]);
+  const gen = async () => {
+    if (!side) return setErr('Escolhe pra quem vai o golpe.');
+    setBusy(true); setErr('');
+    try { localStorage.setItem('uft_email', email); } catch { /* */ }
+    try {
+      const r = await fetch('/api/uft-pix', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ battle_id: b.id, side, n: tier.n, voter, sid, email }) });
+      const j = await r.json();
+      if (!r.ok) setErr(j.error || 'Não deu certo.'); else { setPix(j); trackAction('uft_boost_pix', `${tier.n}`); }
+    } catch { setErr('Sem conexão. Tenta de novo.'); }
+    setBusy(false);
+  };
+  return (
+    <div className="bm-bg" onClick={onClose}>
+      <div className="bm" onClick={e => e.stopPropagation()}>
+        <button className="bm-x" onClick={onClose}><X size={18} /></button>
+        <div className="bm-ic">{tier.icon}</div>
+        <h3>{tier.name}</h3>
+        <p className="uft-muted" style={{ margin: '0 0 1rem' }}>+{tier.n} golpes de uma vez, com animação na tela de todo mundo e teu nome no telão. <b style={{ color: '#ffcc0d' }}>{tier.price}</b> no PIX.</p>
+        {st === 'credited' ? <div className="bm-ok">💥 GOLPE SOLTO! Olha o ringue.</div>
+          : st === 'late' ? <div className="uft-note">O PIX caiu depois do fim da luta, então o golpe não entrou. Chama a gente no Instagram @mestresdatattoo que a gente resolve.</div>
+          : pix ? (
+            <div style={{ display: 'grid', gap: '.7rem', justifyItems: 'center' }}>
+              {pix.qr64 && <img src={`data:image/png;base64,${pix.qr64}`} alt="QR Code PIX" style={{ width: 210, height: 210, background: '#fff', borderRadius: 10, padding: 6 }} />}
+              <input className="uft-in" readOnly value={pix.qr || ''} onFocus={e => e.target.select()} />
+              <button className="uft-btn" onClick={() => navigator.clipboard?.writeText(pix.qr || '')}>Copiar PIX copia e cola</button>
+              <span className="uft-muted" style={{ fontSize: '.82rem' }}>Esperando o pagamento... o golpe sai sozinho assim que o PIX cair.</span>
+            </div>
+          ) : (
+            <div style={{ display: 'grid', gap: '.8rem' }}>
+              <div className="bm-sides">
+                {['a', 'b'].map(s => (
+                  <button key={s} className={`bm-side ${s} ${side === s ? 'on' : ''}`} onClick={() => setSide(s)} style={{ backgroundImage: `url("${b[s + '_photo'] || ''}")` }}><span>{b[s + '_name']}</span></button>
+                ))}
+              </div>
+              <label className="uft-lab">TEU E-MAIL (o Mercado Pago pede pro PIX)<input className="uft-in" type="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
+              <button className="uft-btn red" disabled={busy} onClick={gen}>{busy ? 'Gerando PIX...' : `Gerar PIX de ${tier.price}`}</button>
+              {err && <span style={{ color: '#ffc08a' }}>{err}</span>}
+              <span className="uft-muted" style={{ fontSize: '.75rem' }}>Golpe especial é apoio ao lutador, não é aposta: não tem prêmio em dinheiro. Se o PIX cair depois do fim da luta, o golpe não entra.</span>
+            </div>
+          )}
+      </div>
     </div>
   );
 }
@@ -267,11 +703,17 @@ export function Arena({ id, compact }) {
 function MiniBattle({ b, score }) {
   const ph = phaseOf(b);
   const w = ph === 'over' && score ? (score.a === score.b ? null : score.a > score.b ? 'a' : 'b') : null;
+  const tag = ph === 'fight' ? '🔴 Ao vivo' : ph === 'countdown' ? `Em ${fmtLeft(Math.ceil((new Date(b.starts_at) - now()) / 1000))}` : ph === 'over' ? b.theme : ph === 'open' ? 'Esperando aceite' : 'Na fila';
   return (
     <Link className="uft-mini" to={`/uft/b/${b.id}`}>
-      <div className={`p ${w === 'a' ? 'w' : ''}`} style={{ backgroundImage: `url("${b.a_photo || ''}")` }}><span>{b.a_name || '?'}</span></div>
-      <div className="v">{b.theme}<b>{ph === 'over' && score ? `${score.a}x${score.b}` : ph === 'fight' ? 'AO VIVO' : ph === 'countdown' ? 'JÁ JÁ' : b.starts_at && ph !== 'over' ? new Date(b.starts_at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'VS'}</b></div>
-      <div className={`p ${w === 'b' ? 'w' : ''}`} style={{ backgroundImage: `url("${b.b_photo || ''}")` }}><span>{b.b_name || 'aguardando'}</span></div>
+      <div className={`p a ${w === 'b' ? 'l' : ''}`} style={{ backgroundImage: `url("${b.a_photo || ''}")`, backgroundColor: '#2a1000' }} />
+      <div className={`p b ${w === 'a' ? 'l' : ''}`} style={{ backgroundImage: `url("${b.b_photo || ''}")`, backgroundColor: '#1a0a2e' }} />
+      <div className="sh" />
+      <span className="tg">{tag}</span>
+      {ph === 'over' && score && <span className="sc">{score.a} x {score.b}</span>}
+      <span className="v">VS</span>
+      <span className="nm a">{w === 'a' && '🏆 '}{b.a_name || '?'}</span>
+      <span className="nm b">{b.b_name || 'aguardando'}{w === 'b' && ' 🏆'}</span>
     </Link>
   );
 }
@@ -281,7 +723,7 @@ function useBattles() {
   const [scores, setScores] = useState({});
   const [off, setOff] = useState(false);
   const load = useCallback(async () => {
-    const { data, error } = await supabase.from('uft_battles').select('*').in('status', ['live', 'ready', 'open']).order('starts_at', { ascending: false, nullsFirst: false }).limit(60);
+    const { data, error } = await supabase.from('uft_battles').select('*').in('status', ['live', 'ready', 'open']).order('created_at', { ascending: false }).limit(80);
     if (error) { setOff(true); setList([]); return; }
     setList(data || []);
     const ids = (data || []).map(x => x.id);
@@ -289,11 +731,71 @@ function useBattles() {
   }, []);
   useEffect(() => {
     load();
-    const ch = supabase.channel('uft-battles').on('postgres_changes', { event: '*', schema: 'public', table: 'uft_battles' }, () => load()).subscribe();
-    const t = setInterval(load, 20000);
+    const ch = supabase.channel('uft-battles-' + Math.random().toString(36).slice(2, 7)).on('postgres_changes', { event: '*', schema: 'public', table: 'uft_battles' }, () => load()).subscribe();
+    const t = setInterval(load, 15000);
     return () => { supabase.removeChannel(ch); clearInterval(t); };
   }, [load]);
   return { list, scores, off, reload: load };
+}
+
+// Escolhe o que mostrar no ringue: luta rolando > contagem > resultado recente
+function pickCurrent(list) {
+  const live = (list || []).filter(b => b.status === 'live');
+  return live.filter(b => phaseOf(b) === 'fight')[0]
+    || live.filter(b => phaseOf(b) === 'countdown').sort((x, y) => new Date(x.starts_at) - new Date(y.starts_at))[0]
+    || live.filter(b => phaseOf(b) === 'over' && now() - new Date(b.ends_at) < 10 * 60000).sort((x, y) => new Date(y.ends_at) - new Date(x.ends_at))[0];
+}
+
+// ============ PILOTO AUTOMÁTICO 24H ============
+// Sem luta rolando, o próximo da fila entra sozinho. Quem estiver no site (em qualquer página) puxa a fila.
+const GAP_SEC = 25;
+let autoBusy = false;
+async function autopilot() {
+  if (autoBusy) return; autoBusy = true;
+  try {
+    const t = now();
+    const { data: live } = await supabase.from('uft_battles').select('id,starts_at,ends_at').eq('status', 'live').gte('ends_at', new Date(t - GAP_SEC * 1000).toISOString());
+    // luta rolando, contagem perto ou intervalo depois de uma luta: espera
+    if ((live || []).some(x => new Date(x.starts_at) - t < 3 * 60000)) return;
+    const { data: q } = await supabase.from('uft_battles').select('id,duration_sec').eq('status', 'ready').not('a_photo', 'is', null).not('b_photo', 'is', null).order('created_at', { ascending: true }).limit(1);
+    const nx = q?.[0]; if (!nx) return;
+    const st = new Date(t + COUNTDOWN_SEC * 1000);
+    await supabase.from('uft_battles').update({ status: 'live', starts_at: st.toISOString(), ends_at: new Date(st.getTime() + (nx.duration_sec || 60) * 1000).toISOString() }).eq('id', nx.id).eq('status', 'ready');
+  } catch { /* tenta de novo no próximo ciclo */ } finally { autoBusy = false; }
+}
+
+// Selo flutuante "AO VIVO" em todas as páginas do site
+export function UFTLiveBadge() {
+  const { pathname } = useLocation();
+  const [b, setB] = useState(null);
+  const [hide, setHide] = useState(null);
+  useTick(1000);
+  useEffect(() => {
+    let alive = true;
+    const load = async () => {
+      autopilot();
+      const { data } = await supabase.from('uft_battles').select('id,theme,a_name,b_name,a_photo,b_photo,status,starts_at,ends_at').eq('status', 'live').gte('ends_at', new Date().toISOString()).order('starts_at', { ascending: true }).limit(3);
+      if (alive) setB((data || []).find(x => new Date(x.starts_at) - now() < 5 * 60000) || null);
+    };
+    load();
+    const ch = supabase.channel('uft-badge').on('postgres_changes', { event: '*', schema: 'public', table: 'uft_battles' }, load).subscribe();
+    const t = setInterval(load, 12000);
+    return () => { alive = false; supabase.removeChannel(ch); clearInterval(t); };
+  }, []);
+  if (!b || hide === b.id || pathname.startsWith('/uft') || pathname.startsWith('/admin')) return null;
+  const ph = phaseOf(b); if (ph !== 'fight' && ph !== 'countdown') return null;
+  const left = Math.ceil((new Date(ph === 'fight' ? b.ends_at : b.starts_at) - now()) / 1000);
+  return (
+    <>
+      <style>{BADGE_CSS}</style>
+      <Link className="ux-float" to={`/uft/b/${b.id}`} onClick={() => trackAction('uft_badge', b.theme)}>
+        <span className="ph"><span style={{ backgroundImage: `url("${b.a_photo}")` }} /><span style={{ backgroundImage: `url("${b.b_photo}")` }} /></span>
+        <span className="tx"><small><i /> {ph === 'fight' ? 'UFT AO VIVO' : 'UFT VAI COMEÇAR'}</small><b>{first(b.a_name)} x {first(b.b_name)}</b><span style={{ fontSize: '.72rem', opacity: .7 }}>Toca pra entrar na luta</span></span>
+        <span className="tm">{ph === 'fight' ? left : `${fmtLeft(left)}`}</span>
+        <button className="x" aria-label="Fechar" onClick={(e) => { e.preventDefault(); e.stopPropagation(); setHide(b.id); }}>✕</button>
+      </Link>
+    </>
+  );
 }
 
 // ============ PÁGINA PRINCIPAL ============
@@ -302,79 +804,106 @@ export function UFTHome({ Header }) {
   const { list, scores, off } = useBattles();
   const [fighters, setFighters] = useState([]);
   useTick(1000);
-  useEffect(() => { supabase.from('uft_fighters').select('*').order('wins', { ascending: false }).order('taps', { ascending: false }).limit(15).then(({ data }) => setFighters(data || [])); }, []);
+  useEffect(() => { autopilot(); const t = setInterval(autopilot, 8000); return () => clearInterval(t); }, []);
+  useEffect(() => { supabase.from('uft_fighters').select('*').order('wins', { ascending: false }).order('taps', { ascending: false }).limit(10).then(({ data }) => setFighters(data || [])); }, []);
   const live = (list || []).filter(b => b.status === 'live');
-  const current = live.filter(b => ['fight', 'countdown'].includes(phaseOf(b))).sort((x, y) => new Date(x.starts_at) - new Date(y.starts_at))[0]
-    || live.filter(b => phaseOf(b) === 'over' && now() - new Date(b.ends_at) < 5 * 60000).sort((x, y) => new Date(y.ends_at) - new Date(x.ends_at))[0];
-  const results = live.filter(b => phaseOf(b) === 'over' && b.id !== current?.id).sort((x, y) => new Date(y.ends_at) - new Date(x.ends_at)).slice(0, 12);
-  const waiting = (list || []).filter(b => b.status === 'ready' || b.status === 'open');
+  const current = pickCurrent(list);
+  const results = live.filter(b => phaseOf(b) === 'over' && b.id !== current?.id).sort((x, y) => new Date(y.ends_at) - new Date(x.ends_at)).slice(0, 9);
+  const queue = (list || []).filter(b => b.status === 'ready' && b.b_photo).sort((x, y) => new Date(x.created_at) - new Date(y.created_at));
+  const scheduled = live.filter(b => phaseOf(b) === 'countdown' && b.id !== current?.id);
+  const open = (list || []).filter(b => b.status === 'open');
+  const heroB = current || results[0] || queue[0];
+  const isLive = current && ['fight', 'countdown'].includes(phaseOf(current));
+  const ticker = [
+    isLive ? `🔴 AO VIVO AGORA: ${current.a_name} x ${current.b_name}` : 'RINGUE ABERTO 24 HORAS',
+    ...results.slice(0, 5).map(b => { const s = scores[b.id] || { a: 0, b: 0 }; return `${b.theme.toUpperCase()}: ${first(b.a_name)} ${s.a} x ${s.b} ${first(b.b_name)}`; }),
+    queue[0] ? `PRÓXIMA: ${first(queue[0].a_name)} x ${first(queue[0].b_name)}` : 'DESAFIE UM TATUADOR',
+    'CADA TOQUE É UM GOLPE', 'MESTRES DA TATTOO',
+  ];
   return (
     <Shell Header={Header}>
-      <section className="uft-hero"><div className="uft-wrap">
-        <span className="uft-kick">Mestres da Tattoo apresenta</span>
-        <h1 className="uft-logo"><span className="r">ULTIMATE</span> FIGHT <span className="b">TATTOO</span></h1>
-        <p className="uft-sub">Duas tattoos, um tema, <b>1 minuto</b>. Quem estiver assistindo decide no dedo: toca sem parar no teu favorito e vê o placar virar ao vivo.</p>
-        <div style={{ display: 'flex', gap: '.7rem', justifyContent: 'center', flexWrap: 'wrap', marginTop: '1.4rem' }}>
-          <button className="uft-btn red" onClick={() => { trackAction('uft_desafio_cta'); navigate('/uft/desafio'); }}><Swords size={16} /> Desafiar um tatuador</button>
-          <a className="uft-btn ghost" href="#ranking"><Trophy size={16} /> Ranking dos lutadores</a>
+      <section className="ux-hero">
+        <div className="ux-bg"><Battlefield a={heroB?.a_photo || DEMO.a_photo} b={heroB?.b_photo || DEMO.b_photo} auto /></div>
+        <div className="ux-vign" /><div className="ux-scan" />
+        <div className="ux-center">
+          <span className="ux-pill"><i /> {isLive ? 'Luta ao vivo agora' : 'Ringue aberto 24 horas'}</span>
+          <h1 className="ux-title"><span className="t1">Ultimate</span><span className="t2">FIGHT</span><span className="t3">TATTOO</span></h1>
+          <p className="ux-tag">2 tattoos · 1 tema · <b>60 segundos</b> · teu dedo decide</p>
+          <div className="ux-cta">
+            <a className="uft-btn mega red" href="#ringue" onClick={() => ac()}>👊 {isLive ? 'Entrar na luta' : 'Ver o ringue'}</a>
+            <button className="uft-btn mega blue" onClick={() => { trackAction('uft_desafio_cta'); navigate('/uft/desafio'); }}><Swords size={18} /> Desafiar</button>
+          </div>
         </div>
-      </div></section>
+        <div className="ux-ticker"><div>{[...ticker, ...ticker].map((t, i) => <span key={i}>{t} ✦</span>)}</div></div>
+      </section>
 
       <div className="uft-wrap" style={{ paddingBottom: '5rem' }}>
-        {off && <div className="uft-note" style={{ marginTop: '1rem' }}>O UFT abre em breve. Fica de olho no @mestresdatattoo.</div>}
+        {off && <div className="uft-note" style={{ marginTop: '2rem' }}>O UFT abre em breve. Fica de olho no @mestresdatattoo.</div>}
 
-        <section className="uft-sec">
-          {current ? <><h2 className="uft-h2">{phaseOf(current) === 'over' ? 'Acabou de acontecer' : 'No ringue agora'}</h2><Arena id={current.id} /></>
-            : list && <div className="uft-card" style={{ textAlign: 'center', padding: '2.5rem 1rem' }}>
-              <Swords size={42} color="#ffcc0d" />
-              <h2 className="uft-h2" style={{ marginTop: '.6rem' }}>Nenhuma luta rolando agora</h2>
-              <p className="uft-muted">As batalhas são anunciadas nos stories do @mestresdatattoo. Quando começar, ela aparece aqui sozinha, sem precisar recarregar.</p>
-            </div>}
+        <section className="uft-sec" id="ringue" style={{ scrollMarginTop: '7rem' }}>
+          <h2 className="uft-h2">{current ? (phaseOf(current) === 'over' ? <>Acabou de <span className="y">acontecer</span></> : <>No ringue <span className="y">agora</span></>) : <>O <span className="y">ringue</span></>}</h2>
+          {current ? <Arena id={current.id} />
+            : list && (
+              <div className="ar" style={{ padding: '3rem 1.2rem', textAlign: 'center' }}>
+                <Swords size={46} color="#ffcc0d" />
+                <h3 className="uft-h2" style={{ marginTop: '.8rem', fontSize: '2rem' }}>{queue.length ? 'A próxima luta já vai entrar' : 'Ringue esperando lutadores'}</h3>
+                <p className="uft-muted" style={{ maxWidth: 520, margin: '0 auto 1.2rem' }}>{queue.length ? 'O ringue roda sozinho, 24 horas. Fica nessa tela que a luta aparece aqui, sem recarregar.' : 'Nenhuma luta na fila agora. Manda um desafio e coloca teu trampo no ringue.'}</p>
+                <button className="uft-btn red" onClick={() => navigate('/uft/desafio')}><Swords size={15} /> Desafiar um tatuador</button>
+              </div>
+            )}
         </section>
 
-        {live.filter(b => phaseOf(b) === 'countdown' && b.id !== current?.id).length > 0 && (
+        {(queue.length > 0 || scheduled.length > 0) && (
           <section className="uft-sec">
-            <h2 className="uft-h2">Próximas lutas</h2>
-            <div className="uft-list">{live.filter(b => phaseOf(b) === 'countdown' && b.id !== current?.id).map(b => <MiniBattle key={b.id} b={b} />)}</div>
+            <h2 className="uft-h2">Na <span className="y">fila</span> do ringue</h2>
+            <div className="uft-list">{[...scheduled, ...queue].slice(0, 9).map(b => <MiniBattle key={b.id} b={b} />)}</div>
           </section>
         )}
 
         <section className="uft-sec">
-          <h2 className="uft-h2">Como funciona</h2>
-          <div className="uft-how">
-            <div><b>1 · O tema</b>Toda semana sai um tema: Marvel, anime, old school, animais... Duas tattoos do mesmo tema se enfrentam.</div>
-            <div><b>2 · 1 minuto</b>A luta começa ao vivo aqui no site. Cronômetro rodando, placar subindo na tela de todo mundo.</div>
-            <div><b>3 · Tap tap</b>Toca quantas vezes quiser na tattoo que você quer ver vencer. Cada toque é um voto.</div>
-            <div><b>4 · Desafie</b>Tatuador pode desafiar outro com a foto da própria tattoo. Aceitou, é luta.</div>
+          <h2 className="uft-h2">Como <span className="y">funciona</span></h2>
+          <div className="ux-how">
+            <div><h3>O tema</h3><p>Duas tattoos do mesmo tema no ringue: Marvel, anime, old school, caveira...</p><b>1</b></div>
+            <div><h3>60 segundos</h3><p>Cronômetro na tela de todo mundo. O placar vira ao vivo, golpe a golpe.</p><b>2</b></div>
+            <div><h3>Tap tap</h3><p>Cada toque é um golpe. Soca o dedo no teu favorito e faz combo.</p><b>3</b></div>
+            <div><h3>24 horas</h3><p>Acabou uma, entra a próxima. O ringue não fecha.</p><b>4</b></div>
           </div>
         </section>
 
-        {waiting.length > 0 && (
-          <section className="uft-sec">
-            <h2 className="uft-h2">Desafios na mesa</h2>
-            <div className="uft-list">{waiting.map(b => <MiniBattle key={b.id} b={b} />)}</div>
-          </section>
-        )}
-
         {results.length > 0 && (
           <section className="uft-sec">
-            <h2 className="uft-h2">Resultados</h2>
+            <h2 className="uft-h2">Últimos <span className="y">resultados</span></h2>
             <div className="uft-list">{results.map(b => <MiniBattle key={b.id} b={b} score={scores[b.id]} />)}</div>
           </section>
         )}
 
+        {open.length > 0 && (
+          <section className="uft-sec">
+            <h2 className="uft-h2">Desafios <span className="y">na mesa</span></h2>
+            <div className="uft-list">{open.map(b => <MiniBattle key={b.id} b={b} />)}</div>
+          </section>
+        )}
+
         <section className="uft-sec" id="ranking">
-          <h2 className="uft-h2"><Crown size={24} style={{ verticalAlign: -3, color: '#ffcc0d' }} /> Ranking dos lutadores</h2>
+          <h2 className="uft-h2"><Crown size={30} style={{ verticalAlign: -4, color: '#ffcc0d' }} /> Cinturão <span className="y">UFT</span></h2>
           {fighters.length === 0 ? <p className="uft-muted">O ranking aparece depois da primeira luta.</p> : (
-            <table className="uft-rank"><tbody>
+            <div className="ux-champs">
               {fighters.map((f, i) => (
-                <tr key={f.ig}><td style={{ width: 40, fontFamily: 'Anton,Impact', color: i < 3 ? '#ffcc0d' : '#888' }}>{i + 1}º</td>
-                  <td><span className="uft-av" style={{ backgroundImage: `url("${f.photo || ''}")` }} /><b>{f.name}</b> <a href={`https://instagram.com/${f.ig}`} target="_blank" rel="noreferrer" style={{ color: '#ffcc0d', fontSize: '.8rem' }}>@{f.ig}</a></td>
-                  <td style={{ textAlign: 'right', fontWeight: 900 }}>{f.wins}V · {f.losses}D</td>
-                  <td style={{ textAlign: 'right' }} className="uft-muted">{f.taps} taps</td></tr>
+                <div key={f.ig} className={`ux-ch ${i === 0 ? 'top' : ''}`}>
+                  <span className="n">{i === 0 ? '👑' : `${i + 1}º`}</span>
+                  <span className="av" style={{ backgroundImage: `url("${f.photo || ''}")` }} />
+                  <span><b style={{ fontFamily: 'Anton,Impact', fontSize: '1.2rem', letterSpacing: '.03em' }}>{f.name}</b><br /><a href={`https://instagram.com/${f.ig}`} target="_blank" rel="noreferrer" style={{ color: '#ffcc0d', fontSize: '.82rem' }}>@{f.ig}</a></span>
+                  <span className="rec">{f.wins}V · {f.losses}D<small>{(f.taps || 0).toLocaleString('pt-BR')} golpes</small></span>
+                </div>
               ))}
-            </tbody></table>
+            </div>
           )}
+        </section>
+
+        <section className="uft-sec" style={{ textAlign: 'center' }}>
+          <h2 className="uft-h2" style={{ fontSize: 'clamp(2.4rem,6vw,4.5rem)' }}>Teu trampo <span className="y">aguenta</span>?</h2>
+          <p className="uft-muted" style={{ maxWidth: 520, margin: '0 auto 1.4rem' }}>Sobe a foto da tua tattoo, escolhe o tema e chama outro tatuador pro ringue.</p>
+          <button className="uft-btn mega red" onClick={() => navigate('/uft/desafio')}><Swords size={18} /> Lançar desafio</button>
         </section>
       </div>
     </Shell>
@@ -488,7 +1017,7 @@ export function UFTDesafio({ Header }) {
           <p className="uft-muted" style={{ fontSize: '.88rem', lineHeight: 1.5 }}>Use só foto de trabalho teu. Sem montagem, sem trampo dos outros.</p>
         </div>
       </div>
-      <div style={{ display: 'flex', gap: '.8rem', alignItems: 'center', flexWrap: 'wrap' }}><button className="uft-btn red" onClick={send}><Swords size={15} /> Lançar desafio</button>{msg && <span style={{ color: '#fca5a5' }}>{msg}</span>}</div>
+      <div style={{ display: 'flex', gap: '.8rem', alignItems: 'center', flexWrap: 'wrap' }}><button className="uft-btn red" onClick={send}><Swords size={15} /> Lançar desafio</button>{msg && <span style={{ color: '#ffc08a' }}>{msg}</span>}</div>
     </div>
   );
   return (
@@ -530,7 +1059,7 @@ export function UFTAceitar({ Header }) {
         <div><b style={{ fontFamily: 'Anton,Impact', fontSize: '1.2rem' }}>A tattoo dele</b><div className="uft-photo" style={{ backgroundImage: `url("${b.a_photo}")`, marginTop: '.8rem' }} /></div>
         <SideForm v={v} set={setV} title="Tua tattoo" />
       </div>
-      <div style={{ display: 'flex', gap: '.8rem', alignItems: 'center', flexWrap: 'wrap' }}><button className="uft-btn red" onClick={accept}><Swords size={15} /> Aceitar a luta</button>{msg && <span style={{ color: '#fca5a5' }}>{msg}</span>}</div>
+      <div style={{ display: 'flex', gap: '.8rem', alignItems: 'center', flexWrap: 'wrap' }}><button className="uft-btn red" onClick={accept}><Swords size={15} /> Aceitar a luta</button>{msg && <span style={{ color: '#ffc08a' }}>{msg}</span>}</div>
     </div>
   );
   return (

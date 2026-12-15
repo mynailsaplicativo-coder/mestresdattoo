@@ -15,7 +15,7 @@ import ContactMediaKit from './ContactMediaKit';
 import SearchOverlay from './SearchOverlay';
 import MastersInkSelection from './MastersInkSelection';
 import { ResistenciaHome, ResistenciaPainel, ResistenciaMember } from './Resistencia';
-import { UFTHome, UFTBattlePage, UFTDesafio, UFTAceitar } from './UFT';
+import { UFTHome, UFTBattlePage, UFTDesafio, UFTAceitar, UFTLiveBadge } from './UFT';
 import { ArtistProfile, ArticlePage, useArtists, useArticles, ArtistCardLink, CATEGORY_LABEL, MagazineDirectory, ArtistsDirectory } from './ProfilePages';
 import { ARTICLES } from './library';
 import { SiteTracker } from './analytics';
@@ -839,6 +839,7 @@ export default function App() {
   return (
     <Router>
       <SiteTracker />
+      <UFTLiveBadge />
       <Routes>
         <Route path="/" element={<EventsHub />} />
         <Route path="/evento/:id" element={<EventDetails />} />
