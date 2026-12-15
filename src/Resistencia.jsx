@@ -75,6 +75,7 @@ const CSS = `
 .rs-btn.ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.25)}
 .rs-btn.red{background:#dc2626;color:#fff}
 .rs-btn.sm{padding:.5rem .8rem;font-size:.76rem}
+.rs-btn:disabled{opacity:.45;cursor:not-allowed}.rs-task>.rs-btn,.rs-task>.rs-done{flex-shrink:0}.rs-btn.ghost.sm{min-width:64px;justify-content:center}
 .rs-btn:disabled{opacity:.45;cursor:not-allowed}
 .rs-sec{margin:3.2rem 0}
 .rs-h2{font-family:Cinzel,serif;font-size:1.8rem;text-transform:uppercase;margin:0 0 .4rem}
@@ -434,12 +435,24 @@ function Queue({ member, goPost }) {
   const [proofFor, setProofFor] = useState(null);
   const [proof, setProof] = useState('');
   const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(null);
+  const [errs, setErrs] = useState({});
   const reload = useCallback(async () => setQ(await loadQueue(member)), [member]);
   useEffect(() => { reload(); }, [reload]);
   const mark = async (post, kind, proofText) => {
+    const key = post ? `${post.id}:${kind}` : `follow:${kind.target}`;
+    if (busy) return;
+    setBusy(key); setErrs(e => ({ ...e, [key]: null }));
     const row = { member_id: member.id, target_member_id: post ? post.member_id : kind.target, post_id: post ? post.id : null, kind: post ? kind : 'follow', points: ACTIONS[post ? kind : 'follow'].pts, proof: proofText || null };
-    const { error } = await supabase.from('rs_actions').insert([row]);
-    if (error && !/duplicate|unique/i.test(error.message)) setMsg(error.message);
+    let error = null;
+    try { ({ error } = await supabase.from('rs_actions').insert([row])); } catch (e) { error = e; }
+    setBusy(null);
+    if (error && !/duplicate|unique/i.test(error.message || '')) {
+      setErrs(e => ({ ...e, [key]: 'Não salvou (' + (error.message || 'sem conexão') + '). Tente de novo.' }));
+      return;
+    }
+    // marca na hora, sem esperar recarregar a fila
+    setQ(cur => cur && post ? { ...cur, done: new Set([...cur.done, key]), doneCount: cur.doneCount + (cur.done.has(key) ? 0 : 1) } : cur);
     setProofFor(null); setProof(''); reload();
   };
   if (!q) return <p>Montando sua fila...</p>;
@@ -473,14 +486,22 @@ function Queue({ member, goPost }) {
                   <div className="rs-task">
                     <span>{ACTIONS[k].label} <span style={{ color: '#ffcc0d', fontWeight: 800 }}>+{ACTIONS[k].pts}</span></span>
                     {ok ? <span className="rs-done"><Check size={14} /> Feito</span>
-                      : <button className="rs-btn ghost sm" onClick={() => ACTIONS[k].proof ? setProofFor(open ? null : `${p.id}:${k}`) : mark(p, k)}>Fiz</button>}
+                      : <button className="rs-btn ghost sm" disabled={busy === `${p.id}:${k}`} onClick={() => ACTIONS[k].proof ? (setProof(''), setProofFor(open ? null : `${p.id}:${k}`)) : mark(p, k)}>{busy === `${p.id}:${k}` ? 'Salvando...' : 'Fiz'}</button>}
                   </div>
-                  {open && (
-                    <div style={{ display: 'flex', gap: '.5rem', paddingBottom: '.6rem' }}>
-                      <input className="rs-in" autoFocus placeholder={ACTIONS[k].proof} value={proof} onChange={e => setProof(e.target.value)} />
-                      <button className="rs-btn sm" disabled={words(proof) < 3} onClick={() => mark(p, k, proof.trim())}>Confirmar</button>
-                    </div>
-                  )}
+                  {errs[`${p.id}:${k}`] && <p style={{ color: '#ff6b6b', fontSize: '.85rem', margin: '0 0 .5rem' }}>{errs[`${p.id}:${k}`]}</p>}
+                  {open && (() => {
+                    const ok2 = proof.trim().length >= 4;
+                    const send = () => ok2 && mark(p, k, proof.trim());
+                    return (
+                      <div style={{ paddingBottom: '.7rem' }}>
+                        <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap' }}>
+                          <input className="rs-in" style={{ flex: '1 1 200px', minWidth: 0 }} autoFocus placeholder={ACTIONS[k].proof} value={proof} onChange={e => setProof(e.target.value)} onKeyDown={e => e.key === 'Enter' && send()} />
+                          <button className="rs-btn sm" disabled={!ok2 || busy === `${p.id}:${k}`} onClick={send}>{busy === `${p.id}:${k}` ? 'Salvando...' : 'Confirmar'}</button>
+                        </div>
+                        <small className="rs-muted" style={{ fontSize: '.78rem' }}>{ok2 ? 'Pronto, toque em Confirmar.' : 'Cole aqui o que você escreveu no Instagram (pode ser curtinho) para liberar o Confirmar.'}</small>
+                      </div>
+                    );
+                  })()}
                 </div>
               );
             })}
@@ -494,7 +515,7 @@ function Queue({ member, goPost }) {
           {q.toFollow.map(m => (
             <div className="rs-task" key={m.id}>
               <a className="rs-who" href={igUrl(m.instagram)} target="_blank" rel="noreferrer"><Avatar m={m} size={34} /><span><b>{m.name}</b> <span className="rs-ig">@{m.instagram}</span></span></a>
-              <button className="rs-btn ghost sm" onClick={() => mark(null, { target: m.id })}>Já sigo</button>
+              <button className="rs-btn ghost sm" disabled={busy === `follow:${m.id}`} onClick={() => mark(null, { target: m.id })}>{busy === `follow:${m.id}` ? 'Salvando...' : 'Já sigo'}</button>
             </div>
           ))}
         </div>
