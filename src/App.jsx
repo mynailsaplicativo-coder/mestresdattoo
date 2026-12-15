@@ -1,6 +1,6 @@
 import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate, useLocation, useParams } from 'react-router-dom';
 import { useState, useEffect, useRef } from 'react';
-import { Flame, 
+import { Flame, Swords, 
   CalendarDays, BookOpen, UserRound, Mail, Send, Search, Archive, Earth, ListFilter, 
   ChevronDown, RotateCcw, Sparkles, MapPin, Store, BadgeCheck, UserCircle, Globe, PlayCircle, Clock,
   Calendar, User, Star
@@ -15,6 +15,7 @@ import ContactMediaKit from './ContactMediaKit';
 import SearchOverlay from './SearchOverlay';
 import MastersInkSelection from './MastersInkSelection';
 import { ResistenciaHome, ResistenciaPainel, ResistenciaMember } from './Resistencia';
+import { UFTHome, UFTBattlePage, UFTDesafio, UFTAceitar } from './UFT';
 import { ArtistProfile, ArticlePage, useArtists, useArticles, ArtistCardLink, CATEGORY_LABEL, MagazineDirectory, ArtistsDirectory } from './ProfilePages';
 import { ARTICLES } from './library';
 import { SiteTracker } from './analytics';
@@ -67,6 +68,7 @@ function Header() {
           {SHOW_MASTERS_INK && <button className="wte-nav-btn" onClick={() => navigate('/selecaomastersink')} style={{ color: 'var(--wte-gold)' }}><Star size={14} /> Seleção Masters</button>}
           {SHOW_DESAFIO && <button className="wte-nav-btn" onClick={() => navigate('/tattooweek')} style={{ color: 'var(--wte-gold)' }}><Sparkles size={14} /> Desafio dos Mestres</button>}
           <button className="wte-nav-btn" onClick={() => navigate('/resistencia')} style={{ color: '#ff4d4d' }}><Flame size={14} /> Resistência</button>
+          <button className="wte-nav-btn" onClick={() => navigate('/uft')} style={{ color: '#60a5fa' }}><Swords size={14} /> UFT</button>
           <button className="wte-nav-btn" onClick={() => navigate('/hub')}><Store size={14} /> Guest Hub</button>
           <button className="wte-nav-btn" onClick={() => navigate('/contato')}><Star size={14} /> Mídia Kit</button>
           <SignedOut>
@@ -851,6 +853,10 @@ export default function App() {
         <Route path="/resistencia" element={<ResistenciaHome Header={Header} />} />
         <Route path="/resistencia/painel" element={<ResistenciaPainel Header={Header} />} />
         <Route path="/resistencia/m/:ig" element={<ResistenciaMember Header={Header} />} />
+        <Route path="/uft" element={<UFTHome Header={Header} />} />
+        <Route path="/uft/b/:id" element={<UFTBattlePage Header={Header} />} />
+        <Route path="/uft/desafio" element={<UFTDesafio Header={Header} />} />
+        <Route path="/uft/aceitar/:id" element={<UFTAceitar Header={Header} />} />
         
         {/* Guest Hub */}
         <Route path="/hub" element={<GuestHub />} />
