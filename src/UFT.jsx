@@ -14,15 +14,25 @@ const MAX_TAPS_PER_SEC = 14;       // limite humano de taps por segundo
 const SQL_MSG = 'O UFT ainda não foi ativado no banco. Rode o arquivo uft.sql no Supabase.';
 // Upgrades pagos: estrutura pronta, liga quando o meio de pagamento estiver configurado
 const BOOSTS = [
-  { n: 25, price: 'R$ 0,50', name: 'SOCO TURBO', icon: '🔥' },
-  { n: 60, price: 'R$ 1,00', name: 'SUPER GOLPE', icon: '⚡' },
-  { n: 150, price: 'R$ 2,00', name: 'GOLPE FINAL', icon: '💀' },
+  { n: 25, cost: 50, price: 'R$ 0,50', name: 'SOCO TURBO', icon: '🔥' },
+  { n: 60, cost: 100, price: 'R$ 1,00', name: 'SUPER GOLPE', icon: '⚡' },
+  { n: 150, cost: 200, price: 'R$ 2,00', name: 'GOLPE FINAL', icon: '💀' },
 ];
 const DEMO = { id: 'demo', theme: 'Modo treino', status: 'live', a_name: 'Lutador Vermelho', a_label: 'Realismo', a_photo: '/assets/artist-realism.png', b_name: 'Lutador Azul', b_label: 'Neo tradicional', b_photo: '/assets/highlight-flamingo-tattoo.jpg', duration_sec: 60 };
 const DEMO_NAMES = ['Ana', 'Léo', 'Carol', 'Mari', 'João', 'Duda', 'Gui', 'Paty', 'Rick', 'Bruna', 'Thiago', 'Lu'];
 const tierOf = (n) => BOOSTS.slice().reverse().find(x => n >= x.n) || BOOSTS[0];
 let boostPing = null;
-const boostsOn = () => (boostPing ||= fetch('/api/uft-pix?ping=1').then(r => r.ok ? r.json() : { on: false }).then(j => !!j.on).catch(() => false));
+const boostsOn = () => (boostPing ||= fetch('/api/uft-pay?ping=1').then(r => r.ok ? r.json() : { on: false }).then(j => !!j.on).catch(() => false));
+// Carteira de Tinta: token secreto que fica só neste navegador (1 Tinta = R$ 0,01)
+const walletToken = () => { try { let t = localStorage.getItem('uft_wallet'); if (!t) { t = (crypto.randomUUID() + crypto.randomUUID()).replace(/-/g, ''); localStorage.setItem('uft_wallet', t); } return t; } catch { return ''; } };
+const brl = (tinta) => (tinta / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const PACKS = [{ id: 'p5', value: 'R$ 5', credits: 500 }, { id: 'p10', value: 'R$ 10', credits: 1100, tag: '+10% bônus' }, { id: 'p20', value: 'R$ 20', credits: 2400, tag: '+20% bônus' }];
+async function payApi(q, body) {
+  const r = await fetch('/api/uft-pay' + (q || ''), body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ wallet: walletToken(), ...body }) } : undefined);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.error || 'Não deu certo.'); e.status = r.status; e.data = j; throw e; }
+  return j;
+}
 
 const normIg = (v) => (v || '').trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?#].*$/, '').replace(/^@/, '').toLowerCase();
 const now = () => Date.now();
@@ -230,6 +240,19 @@ const CSS = `
 .bm-side span{position:absolute;left:0;right:0;bottom:0;padding:.4rem;background:linear-gradient(0deg,#000,transparent);font-family:Anton,Impact,sans-serif;color:#fff;font-size:1rem}
 .bm-side.on{opacity:1}.bm-side.a.on{border-color:#ff7a1a;box-shadow:0 0 25px #ff7a1a}.bm-side.b.on{border-color:#b14bff;box-shadow:0 0 25px #b14bff}
 .bm-ok{font-family:Anton,Impact,sans-serif;font-size:1.6rem;color:#ffcc0d;padding:1rem 0}
+.ar-bwrap{background:#050507;padding:0 .8rem .8rem}
+.ar-bhead{display:flex;gap:.45rem;align-items:center;flex-wrap:wrap;margin-bottom:.5rem}
+.ar-bhead .lb{font-family:Anton,Impact,sans-serif;font-size:.9rem;letter-spacing:.08em;color:#ffcc0d}
+.ar-pick{border:1px solid rgba(255,255,255,.2);background:transparent;color:#fff;border-radius:999px;padding:.3rem .8rem;font-weight:900;font-size:.78rem;cursor:pointer}
+.ar-pick.a.on{background:#ff7a1a;border-color:#ff7a1a;color:#000}.ar-pick.b.on{background:#b14bff;border-color:#b14bff}
+.ar-wal{margin-left:auto;border:1px solid rgba(255,204,13,.5);background:rgba(255,204,13,.08);color:#ffcc0d;border-radius:8px;padding:.3rem .7rem;font-weight:900;font-size:.8rem;cursor:pointer}
+.ar-berr{color:#ffc08a;font-size:.82rem;margin-top:.4rem}
+.ar-bwrap .ar-bbar{grid-template-columns:repeat(3,1fr);padding:0}
+.ar-bb:disabled{opacity:.5}
+.bm-pack{display:flex;justify-content:space-between;align-items:center;gap:.6rem;padding:.9rem 1rem;border-radius:12px;border:1px solid rgba(255,204,13,.4);background:linear-gradient(90deg,rgba(255,204,13,.1),transparent);color:#fff;cursor:pointer;font-size:.95rem;text-align:left}
+.bm-pack:hover{border-color:#ffcc0d;box-shadow:0 0 20px rgba(255,204,13,.25)}
+.bm-pack b{font-family:Anton,Impact,sans-serif;font-size:1.4rem;letter-spacing:.03em}
+.bm-pack em{display:block;font-style:normal;font-size:.68rem;font-weight:900;color:#000;background:#ffcc0d;border-radius:4px;padding:.05rem .35rem;margin-top:.15rem;width:max-content}
 /* ---------- SEÇÕES ---------- */
 .ux-how{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1rem}
 .ux-how div{position:relative;background:linear-gradient(160deg,#121218,#07070a);border:1px solid rgba(255,255,255,.08);padding:1.4rem 1.2rem 1.2rem;clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,0 100%);overflow:hidden}
@@ -477,7 +500,12 @@ export function Arena({ id, compact }) {
   const [err, setErr] = useState('');
   const bf = useRef(null);
   const [bOn, setBOn] = useState(false);
-  const [buy, setBuy] = useState(null);
+  const [wal, setWal] = useState(null);
+  const [bal, setBal] = useState(null);
+  const [pick, setPick] = useState('a');
+  const [sending, setSending] = useState(false);
+  const [bErr, setBErr] = useState('');
+  useEffect(() => { if (bOn && id !== 'demo') payApi(`?wallet=${walletToken()}`).then(j => j.balance != null && setBal(j.balance)).catch(() => {}); }, [bOn, id]);
   const [superHit, setSuperHit] = useState(null);
   const seenBoost = useRef(new Set());
   useEffect(() => { if (id === 'demo') setBOn(true); else boostsOn().then(setBOn); }, [id]);
@@ -531,6 +559,7 @@ export function Arena({ id, compact }) {
     setScore(s => ({ ...s, [side]: s[side] + 1 }));
     const nextN = combo.side === side && t - lastTap.current < 700 ? combo.n + 1 : 1;
     lastTap.current = t;
+    if (side !== pick) setPick(side);
     setCombo({ side, n: nextN, k: t });
     const big = nextN % 10 === 0;
     bf.current?.hit(side, big);
@@ -538,6 +567,15 @@ export function Arena({ id, compact }) {
     const el = arenaRef.current; if (el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
     if (navigator.vibrate && big) navigator.vibrate(30);
     if (!tracked.current) { tracked.current = true; trackAction('uft_tap', b.theme); }
+  };
+  const fireBoost = async (x) => {
+    setBErr('');
+    if (id === 'demo') { setScore(sc => ({ ...sc, [pick]: sc[pick] + x.n })); setFeed(f => [{ k: 'me' + now(), voter: myNick, side: pick, n: x.n, boost: true }, ...f].slice(0, 12)); return; }
+    if (bal != null && bal < x.cost) return setWal({ need: x });
+    setSending(true);
+    try { const j = await payApi('', { action: 'boost', battle_id: b.id, side: pick, n: x.n, voter: myNick, sid }); setBal(j.balance); trackAction('uft_boost', String(x.n)); }
+    catch (e) { if (e.status === 402) { setBal(e.data?.balance ?? 0); setWal({ need: x }); } else setBErr(e.message); }
+    setSending(false);
   };
   const share = async () => {
     const url = `${window.location.origin}/uft/b/${b.id}`;
@@ -611,13 +649,20 @@ export function Arena({ id, compact }) {
         <button className="ar-tap a" disabled={ph !== 'fight'} onPointerDown={(e) => tap('a', e)}>👊 {first(nm('a')).toUpperCase()}</button>
         <button className="ar-tap b" disabled={ph !== 'fight'} onPointerDown={(e) => tap('b', e)}>{first(nm('b')).toUpperCase()} 👊</button>
       </div>
-      {bOn && ph === 'fight' && left > 15 && (
-        <div className="ar-bbar">
-          <span className="lb">GOLPES<br />ESPECIAIS</span>
-          {BOOSTS.map(x => <button key={x.n} className={`ar-bb l${BOOSTS.indexOf(x) + 1}`} onClick={() => { if (id !== 'demo') return setBuy(x); const sd = pa <= 50 ? 'a' : 'b'; setScore(sc => ({ ...sc, [sd]: sc[sd] + x.n })); setFeed(f => [{ k: 'me' + now(), voter: myNick, side: sd, n: x.n, boost: true }, ...f].slice(0, 12)); }}><span className="i">{x.icon}</span><b>{x.name}</b><small>+{x.n} golpes · {x.price}</small></button>)}
+      {bOn && ph === 'fight' && left > 3 && (
+        <div className="ar-bwrap">
+          <div className="ar-bhead">
+            <span className="lb">⚡ GOLPES ESPECIAIS pro</span>
+            {['a', 'b'].map(s2 => <button key={s2} className={`ar-pick ${s2} ${pick === s2 ? 'on' : ''}`} onClick={() => setPick(s2)}>{first(nm(s2))}</button>)}
+            <button className="ar-wal" onClick={() => setWal({ need: null })}>🖋️ {id === 'demo' ? 'Treino' : bal == null ? '...' : brl(bal)}</button>
+          </div>
+          <div className="ar-bbar">
+            {BOOSTS.map(x => <button key={x.n} disabled={sending} className={`ar-bb l${BOOSTS.indexOf(x) + 1}`} onClick={() => fireBoost(x)}><span className="i">{x.icon}</span><b>{x.name}</b><small>+{x.n} golpes · {x.price}</small></button>)}
+          </div>
+          {bErr && <div className="ar-berr">{bErr}</div>}
         </div>
       )}
-      {buy && <BoostModal b={b} tier={buy} voter={myNick} onClose={() => setBuy(null)} />}
+      {wal && <WalletModal need={wal.need} bal={bal} onBal={setBal} onClose={() => setWal(null)} onReady={(tier) => { setWal(null); if (tier) fireBoost(tier); }} />}
       {!compact && (
         <div className="ar-foot">
           <div className="ar-me">
@@ -636,62 +681,58 @@ export function Arena({ id, compact }) {
   );
 }
 
-// ============ COMPRA DO GOLPE ESPECIAL (PIX) ============
-function BoostModal({ b, tier, voter, onClose }) {
-  const { user } = useUser();
-  const [side, setSide] = useState(null);
-  const [email, setEmail] = useState(() => user?.primaryEmailAddress?.emailAddress || (() => { try { return localStorage.getItem('uft_email') || ''; } catch { return ''; } })());
+// ============ CARTEIRA DE TINTA (recarga por PIX no Asaas) ============
+function WalletModal({ need, bal, onBal, onClose, onReady }) {
   const [pix, setPix] = useState(null);
-  const [st, setSt] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [done, setDone] = useState(false);
+  const ready = useRef(onReady); ready.current = onReady;
   useEffect(() => {
-    if (!pix?.id || st === 'credited' || st === 'late') return;
+    if (!pix?.id || done) return;
     const t = setInterval(async () => {
-      try { const j = await (await fetch(`/api/uft-pix?id=${pix.id}`)).json(); if (j.status === 'credited' || j.status === 'late') setSt(j.status); } catch { /* tenta de novo */ }
+      try {
+        const j = await payApi(`?wallet=${walletToken()}&topup=${pix.id}`);
+        if (j.status === 'credited') { onBal(j.balance); setDone(true); }
+      } catch { /* tenta de novo */ }
     }, 3000);
     return () => clearInterval(t);
-  }, [pix, st]);
-  const closeRef = useRef(onClose); closeRef.current = onClose;
-  useEffect(() => { if (st === 'credited') { const t = setTimeout(() => closeRef.current(), 1800); return () => clearTimeout(t); } }, [st]);
-  const gen = async () => {
-    if (!side) return setErr('Escolhe pra quem vai o golpe.');
+  }, [pix, done, onBal]);
+  useEffect(() => { if (done) { const t = setTimeout(() => ready.current(need), 1500); return () => clearTimeout(t); } }, [done, need]);
+  const buy = async (pk) => {
     setBusy(true); setErr('');
-    try { localStorage.setItem('uft_email', email); } catch { /* */ }
-    try {
-      const r = await fetch('/api/uft-pix', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ battle_id: b.id, side, n: tier.n, voter, sid, email }) });
-      const j = await r.json();
-      if (!r.ok) setErr(j.error || 'Não deu certo.'); else { setPix(j); trackAction('uft_boost_pix', `${tier.n}`); }
-    } catch { setErr('Sem conexão. Tenta de novo.'); }
+    try { const j = await payApi('', { action: 'topup', pack: pk.id }); setPix({ ...j, pk }); trackAction('uft_recarga', pk.id); }
+    catch (e) { setErr(e.message); }
     setBusy(false);
   };
   return (
     <div className="bm-bg" onClick={onClose}>
       <div className="bm" onClick={e => e.stopPropagation()}>
         <button className="bm-x" onClick={onClose}><X size={18} /></button>
-        <div className="bm-ic">{tier.icon}</div>
-        <h3>{tier.name}</h3>
-        <p className="uft-muted" style={{ margin: '0 0 1rem' }}>+{tier.n} golpes de uma vez, com animação na tela de todo mundo e teu nome no telão. <b style={{ color: '#ffcc0d' }}>{tier.price}</b> no PIX.</p>
-        {st === 'credited' ? <div className="bm-ok">💥 GOLPE SOLTO! Olha o ringue.</div>
-          : st === 'late' ? <div className="uft-note">O PIX caiu depois do fim da luta, então o golpe não entrou. Chama a gente no Instagram @mestresdatattoo que a gente resolve.</div>
+        <div className="bm-ic">🖋️</div>
+        <h3>CARTEIRA DE TINTA</h3>
+        <p style={{ margin: '0 0 .3rem', fontSize: '1.05rem' }}>Saldo: <b style={{ color: '#ffcc0d' }}>{bal == null ? '...' : brl(bal)}</b></p>
+        {need && !done && <p className="uft-muted" style={{ margin: '0 0 1rem' }}>Pro <b>{need.name}</b> ({need.price}) falta Tinta. Recarrega uma vez e solta vários golpes sem PIX novo.</p>}
+        {done ? <div className="bm-ok">💥 TINTA NA CONTA!{need ? ' Soltando teu golpe...' : ''}</div>
           : pix ? (
             <div style={{ display: 'grid', gap: '.7rem', justifyItems: 'center' }}>
+              <b>PIX de {pix.pk.value} · {brl(pix.pk.credits)} em Tinta</b>
               {pix.qr64 && <img src={`data:image/png;base64,${pix.qr64}`} alt="QR Code PIX" style={{ width: 210, height: 210, background: '#fff', borderRadius: 10, padding: 6 }} />}
               <input className="uft-in" readOnly value={pix.qr || ''} onFocus={e => e.target.select()} />
               <button className="uft-btn" onClick={() => navigator.clipboard?.writeText(pix.qr || '')}>Copiar PIX copia e cola</button>
-              <span className="uft-muted" style={{ fontSize: '.82rem' }}>Esperando o pagamento... o golpe sai sozinho assim que o PIX cair.</span>
+              <span className="uft-muted" style={{ fontSize: '.82rem' }}>Esperando o pagamento... a Tinta cai sozinha assim que o PIX for confirmado.</span>
             </div>
           ) : (
-            <div style={{ display: 'grid', gap: '.8rem' }}>
-              <div className="bm-sides">
-                {['a', 'b'].map(s => (
-                  <button key={s} className={`bm-side ${s} ${side === s ? 'on' : ''}`} onClick={() => setSide(s)} style={{ backgroundImage: `url("${b[s + '_photo'] || ''}")` }}><span>{b[s + '_name']}</span></button>
-                ))}
-              </div>
-              <label className="uft-lab">TEU E-MAIL (o Mercado Pago pede pro PIX)<input className="uft-in" type="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
-              <button className="uft-btn red" disabled={busy} onClick={gen}>{busy ? 'Gerando PIX...' : `Gerar PIX de ${tier.price}`}</button>
+            <div style={{ display: 'grid', gap: '.6rem' }}>
+              {PACKS.map(pk => (
+                <button key={pk.id} className="bm-pack" disabled={busy} onClick={() => buy(pk)}>
+                  <span><b>{pk.value}</b>{pk.tag && <em>{pk.tag}</em>}</span>
+                  <span>vira <b style={{ color: '#ffcc0d' }}>{brl(pk.credits)}</b> em Tinta</span>
+                </button>
+              ))}
+              {busy && <span className="uft-muted">Gerando PIX...</span>}
               {err && <span style={{ color: '#ffc08a' }}>{err}</span>}
-              <span className="uft-muted" style={{ fontSize: '.75rem' }}>Golpe especial é apoio ao lutador, não é aposta: não tem prêmio em dinheiro. Se o PIX cair depois do fim da luta, o golpe não entra.</span>
+              <span className="uft-muted" style={{ fontSize: '.75rem', lineHeight: 1.45 }}>A Tinta fica guardada neste aparelho e serve pra soltar golpes especiais em qualquer luta. É apoio ao lutador, não aposta: não tem prêmio em dinheiro e não é reembolsável.</span>
             </div>
           )}
       </div>

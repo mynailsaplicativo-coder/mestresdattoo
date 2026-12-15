@@ -1,9 +1,17 @@
-// Funções de servidor do UFT (golpes especiais pagos via PIX do Mercado Pago)
-export const PRICES = { 25: 0.5, 60: 1, 150: 2 };
+// Servidor do UFT: carteira de Tinta, recarga por PIX no Asaas e golpes especiais
+import { createHash } from 'node:crypto';
+
+// Pacotes de recarga (1 Tinta = R$ 0,01) e preço dos golpes em Tinta
+export const PACKS = { p5: { value: 5, credits: 500 }, p10: { value: 10, credits: 1100 }, p20: { value: 20, credits: 2400 } };
+export const COSTS = { 25: 50, 60: 100, 150: 200 };
+
 const SB = process.env.SUPABASE_URL || 'https://hevkfshckohyvfuyjcoe.supabase.co';
 const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const MP = process.env.MP_ACCESS_TOKEN;
-export const configured = () => !!(KEY && MP);
+const ASAAS = process.env.ASAAS_API_KEY;
+const ASAAS_URL = process.env.ASAAS_SANDBOX === '1' ? 'https://api-sandbox.asaas.com/v3' : 'https://api.asaas.com/v3';
+export const configured = () => !!(KEY && ASAAS);
+
+export const hashToken = (t) => (/^[A-Za-z0-9-]{32,80}$/.test(t || '') ? createHash('sha256').update(t).digest('hex') : null);
 
 export async function sb(path, opts = {}) {
   const r = await fetch(`${SB}/rest/v1/${path}`, {
@@ -11,37 +19,49 @@ export async function sb(path, opts = {}) {
     headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', Prefer: 'return=representation', ...(opts.headers || {}) },
   });
   const t = await r.text();
-  if (!r.ok) throw new Error(t);
+  if (!r.ok) { let m = t; try { m = JSON.parse(t).message || t; } catch { /* texto */ } throw new Error(m); }
   return t ? JSON.parse(t) : null;
 }
+export const rpc = (fn, args) => sb(`rpc/${fn}`, { method: 'POST', body: JSON.stringify(args) });
 
-export async function mp(path, opts = {}) {
-  const r = await fetch(`https://api.mercadopago.com${path}`, {
+export async function asaas(path, opts = {}) {
+  const r = await fetch(`${ASAAS_URL}${path}`, {
     ...opts,
-    headers: { Authorization: `Bearer ${MP}`, 'Content-Type': 'application/json', ...(opts.headers || {}) },
+    headers: { access_token: ASAAS, 'Content-Type': 'application/json', 'User-Agent': 'mestresdatattoo-uft', ...(opts.headers || {}) },
   });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.message || `Mercado Pago ${r.status}`);
+  if (!r.ok) throw new Error(j.errors?.[0]?.description || `Asaas ${r.status}`);
   return j;
 }
 
-// Confere o pagamento direto no Mercado Pago e, se aprovado, solta os golpes na luta (uma vez só)
-export async function credit(id) {
-  id = String(id || '').replace(/\D/g, '');
-  if (!id) return { status: 'invalid' };
-  const [row] = await sb(`uft_boosts?id=eq.${id}&select=*`);
-  if (!row) return { status: 'unknown' };
-  if (row.status !== 'pending') return { status: row.status };
-  const p = await mp(`/v1/payments/${id}`);
-  if (p.status !== 'approved') return { status: 'pending', mp: p.status };
-  if (Number(p.transaction_amount) !== PRICES[row.n]) return { status: 'invalid' };
-  // trava: só um processo credita
-  const claimed = await sb(`uft_boosts?id=eq.${id}&status=eq.pending`, { method: 'PATCH', body: JSON.stringify({ status: 'processing' }) });
-  if (!claimed?.length) return { status: 'processing' };
-  const [b] = await sb(`uft_battles?id=eq.${row.battle_id}&select=status,ends_at`);
-  const live = b && b.status === 'live' && Date.now() <= new Date(b.ends_at).getTime() + 2000;
-  if (live) await sb('uft_taps', { method: 'POST', body: JSON.stringify([{ battle_id: row.battle_id, side: row.side, n: row.n, voter: row.voter, sid: row.sid, boost: true }]) });
-  const status = live ? 'credited' : 'late';
-  await sb(`uft_boosts?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ status, credited_at: new Date().toISOString() }) });
-  return { status };
+// Cliente do Asaas usado nas recargas (um cliente "Torcida UFT" com o CPF/CNPJ da página)
+let customerCache = null;
+export async function customerId() {
+  if (process.env.ASAAS_CUSTOMER_ID) return process.env.ASAAS_CUSTOMER_ID;
+  if (customerCache) return customerCache;
+  const found = await asaas('/customers?externalReference=uft-torcida&limit=1');
+  if (found.data?.[0]?.id) return (customerCache = found.data[0].id);
+  const doc = (process.env.ASAAS_CUSTOMER_DOC || '').replace(/\D/g, '');
+  if (!doc) throw new Error('Falta ASAAS_CUSTOMER_ID ou ASAAS_CUSTOMER_DOC na Vercel.');
+  const c = await asaas('/customers', { method: 'POST', body: JSON.stringify({ name: 'Torcida UFT', cpfCnpj: doc, externalReference: 'uft-torcida', notificationDisabled: true }) });
+  return (customerCache = c.id);
+}
+
+export async function balanceOf(hash) {
+  const [w] = await sb(`uft_wallets?token_hash=eq.${hash}&select=balance`);
+  return w?.balance || 0;
+}
+
+// Confere a cobrança direto no Asaas e credita a Tinta (uma vez só)
+export async function creditTopup(id) {
+  id = String(id || '');
+  if (!/^pay_[A-Za-z0-9]+$/.test(id)) return { status: 'invalid' };
+  const [t] = await sb(`uft_topups?id=eq.${id}&select=*`);
+  if (!t) return { status: 'unknown' };
+  if (t.status === 'credited') return { status: 'credited', balance: await balanceOf(t.token_hash) };
+  const p = await asaas(`/payments/${id}`);
+  if (!['RECEIVED', 'CONFIRMED', 'RECEIVED_IN_CASH'].includes(p.status)) return { status: 'pending' };
+  if (Number(p.value) !== Number(t.amount)) return { status: 'invalid' };
+  const balance = await rpc('uft_credit_topup', { p_id: id });
+  return { status: 'credited', balance };
 }
