@@ -25,6 +25,7 @@ const POST_BONUS = 2;       // pontos por dia em que divulga um post
 const ADMIN_EMAILS = ['yurilojavirtual@gmail.com'];
 export const PAGE_IG = 'mestresdatattoo'; // posts da página entram em 1º na fila de todos
 const notPage = (r) => r.instagram !== PAGE_IG;
+const disp = (m) => m?.instagram === PAGE_IG ? { ...m, name: 'Mestres da Tattoo', photo_url: '/fotos artistas/logo mestres.png' } : m;
 
 // ================= UTILIDADES =================
 export const normIg = (v) => (v || '').trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?#].*$/, '').replace(/^@/, '').toLowerCase();
@@ -47,6 +48,32 @@ function weekStartDate() {
 }
 const fmtLeft = (ms) => { const h = Math.floor(ms / 3600000); return h >= 24 ? `${Math.floor(h / 24)}d ${h % 24}h` : `${h}h ${Math.floor((ms % 3600000) / 60000)}min`; };
 const words = (s) => (s || '').trim().split(/\s+/).filter(Boolean).length;
+const ago = (d) => { const m = Math.max(0, Math.round((Date.now() - new Date(d)) / 60000)); if (m < 1) return 'agora'; if (m < 60) return `há ${m} min`; const h = Math.round(m / 60); if (h < 24) return `há ${h}h`; return `há ${Math.round(h / 24)}d`; };
+const VERB = { like: 'curtiu o post de', comment: 'comentou no post de', save: 'salvou o post de', share: 'compartilhou o post de', profile: 'curtiu posts antigos de', follow: 'começou a seguir', story_like: 'curtiu o story de', story_reply: 'respondeu o story de' };
+const ICON = { like: '♥', comment: '💬', save: '🔖', share: '↗', profile: '♥♥', follow: '+', story_like: '♥', story_reply: '💬' };
+export const LEVELS = [
+  { name: 'Recruta', min: 0, color: '#9ca3af' },
+  { name: 'Resistente', min: 50, color: '#ff4d4d' },
+  { name: 'Guerrilha', min: 150, color: '#f97316' },
+  { name: 'Veterano', min: 400, color: '#ffcc0d' },
+  { name: 'Lenda', min: 1000, color: '#fde68a' },
+];
+export function levelOf(pts = 0) {
+  let i = 0; LEVELS.forEach((l, k) => { if (pts >= l.min) i = k; });
+  const cur = LEVELS[i], next = LEVELS[i + 1];
+  return { ...cur, idx: i, next, pct: next ? Math.min(1, (pts - cur.min) / (next.min - cur.min)) : 1, toNext: next ? next.min - pts : 0 };
+}
+const LevelBadge = ({ pts }) => { const l = levelOf(pts); return <span className="rs-lvl" style={{ '--c': l.color }}>{l.name}</span>; };
+function streakOf(dates) {
+  const days = new Set(dates.map(d => daySP(d)));
+  let n = 0; const d = new Date();
+  if (!days.has(daySP(d))) d.setDate(d.getDate() - 1); // ainda dá tempo de manter hoje
+  while (days.has(daySP(d))) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+function useTick(ms = 1000) { const [, set] = useState(0); useEffect(() => { const t = setInterval(() => set(x => x + 1), ms); return () => clearInterval(t); }, [ms]); }
+const fmtClock = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60; return [[d, 'd'], [h, 'h'], [m, 'min'], [ss, 's']]; };
+async function countRows(table, f) { let q = supabase.from(table).select('id', { count: 'exact', head: true }); if (f) q = f(q); const { count } = await q; return count || 0; }
 const SQL_MSG = 'A Resistência ainda não foi ativada no banco. Rode o arquivo resistencia.sql no Supabase.';
 
 function useMember() {
@@ -64,6 +91,93 @@ function useMember() {
 
 // ================= ESTILO =================
 const CSS = `
+@import url('https://fonts.googleapis.com/css2?family=Anton&display=swap');
+.rs-hud{display:grid;grid-template-columns:repeat(4,1fr);gap:.7rem;margin-top:1rem}
+@media(max-width:900px){.rs-hud{grid-template-columns:repeat(2,1fr)}}
+.rs-hcard{background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:.9rem 1rem;display:flex;flex-direction:column;gap:.3rem}
+.rs-hcard small{font-size:.68rem;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.55)}
+.rs-hcard b{font-family:Anton,Impact,sans-serif;font-size:2rem;line-height:1;color:#ffcc0d}.rs-hcard b em{font-style:normal;font-size:1rem;color:rgba(255,255,255,.7)}
+.rs-hcard span{font-size:.8rem;color:rgba(255,255,255,.7);line-height:1.35}
+.rs-hcard.lvl{border-color:var(--c)}.rs-hcard.lvl b{color:var(--c);text-transform:uppercase}
+.rs-hcard.got{border-color:rgba(220,38,38,.45);background:rgba(220,38,38,.1)}.rs-hcard.got b{color:#ff4d4d}
+.rs-open{background:#dc2626;color:#fff;border:none}
+.rs-steplbl{font-size:.72rem;font-weight:900;letter-spacing:.1em;color:#ffcc0d;text-transform:uppercase;margin:.8rem 0 .2rem}
+.rs-locked{opacity:.4;pointer-events:none}
+.rs-party{background:linear-gradient(90deg,#dc2626,#f97316);color:#fff;border-radius:14px;padding:1rem 1.2rem;font-weight:900;display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;animation:rs-in .5s both;box-shadow:0 10px 40px rgba(220,38,38,.4)}
+.rs-hero2{position:relative;overflow:hidden;padding-bottom:0;background:radial-gradient(ellipse at 20% 10%,rgba(220,38,38,.35),transparent 55%),radial-gradient(ellipse at 85% 20%,rgba(255,120,30,.16),transparent 50%),radial-gradient(ellipse at 50% 120%,rgba(220,38,38,.25),transparent 60%),#050608}
+@media(max-width:900px){.rs-hero2{padding-top:11rem}}
+.rs-hero2 .rs-herogrid{position:relative;z-index:1;padding-bottom:3rem}
+.rs-embers{position:absolute;inset:0;pointer-events:none;z-index:0}
+.rs-embers i{position:absolute;bottom:-20px;width:5px;height:5px;border-radius:50%;background:#ff7a1a;box-shadow:0 0 10px 2px rgba(255,90,20,.8);opacity:0;animation:rs-ember linear infinite}
+@keyframes rs-ember{0%{transform:translate(0,0) scale(1);opacity:0}10%{opacity:1}100%{transform:translate(40px,-110vh) scale(.3);opacity:0}}
+.rs-mega{font-family:Anton,Impact,'Arial Black',sans-serif;font-size:clamp(3.6rem,11vw,8.6rem);line-height:.9;margin:.4rem 0 .6rem;letter-spacing:.01em;color:#fff;text-shadow:0 0 40px rgba(220,38,38,.55)}
+.rs-mega span{color:#ff3b3b;text-shadow:0 0 30px rgba(255,59,59,.8)}
+.rs-punch{font-family:Anton,Impact,sans-serif;font-size:clamp(1.4rem,3vw,2.1rem);margin:0 0 1rem;letter-spacing:.02em;text-transform:uppercase}
+.rs-punch b{color:#ffcc0d}
+.rs-btn.big{padding:1.05rem 1.7rem;font-size:1rem;box-shadow:0 10px 40px rgba(220,38,38,.5);animation:rs-pulse 2.4s ease-in-out infinite}
+@keyframes rs-pulse{50%{box-shadow:0 10px 60px rgba(220,38,38,.85)}}
+.rs-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:.6rem;margin-top:2rem;max-width:640px}
+.rs-stats div{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:.8rem .7rem}
+.rs-stats b{display:block;font-family:Anton,Impact,sans-serif;font-size:2rem;line-height:1;color:#ffcc0d}
+.rs-stats span{font-size:.72rem;color:rgba(255,255,255,.6);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+@media(max-width:600px){.rs-stats{grid-template-columns:repeat(2,1fr)}}
+.rs-marquee{position:relative;z-index:1;border-top:1px solid rgba(255,255,255,.08);background:#dc2626;overflow:hidden;white-space:nowrap}
+.rs-marquee div{display:inline-block;padding:.7rem 0;animation:rs-mq 30s linear infinite}
+.rs-marquee span{font-family:Anton,Impact,sans-serif;font-size:1.1rem;letter-spacing:.06em;margin:0 1.2rem;display:inline-flex;gap:.6rem;align-items:center;color:#fff}
+@keyframes rs-mq{to{transform:translateX(-50%)}}
+.rs-split{display:grid;grid-template-columns:1.15fr 1fr;gap:1.4rem;align-items:start}
+@media(max-width:900px){.rs-split{grid-template-columns:1fr}}
+.rs-glow{border-color:rgba(220,38,38,.35);box-shadow:0 0 50px rgba(220,38,38,.12)}
+.rs-sechead{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}
+.rs-dot{display:inline-block;width:11px;height:11px;border-radius:50%;background:#ef4444;margin-right:.4rem;vertical-align:3px;animation:rs-blink 1.2s infinite}
+@keyframes rs-blink{50%{opacity:.25}}
+.rs-feed{display:flex;flex-direction:column;gap:.45rem;max-height:470px;overflow:auto;padding-right:.3rem}
+.rs-fi{display:grid;grid-template-columns:34px 1fr auto;gap:.7rem;align-items:center;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:10px;padding:.55rem .7rem;font-size:.86rem;animation:rs-in .5s both}
+@keyframes rs-in{from{opacity:0;transform:translateY(8px)}}
+.rs-fi .ic{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(220,38,38,.18);color:#ff6b6b;font-weight:900;font-size:.85rem}
+.rs-fi .k-comment,.rs-fi .k-story_reply{background:rgba(255,204,13,.15);color:#ffcc0d}.rs-fi .k-share{background:rgba(96,165,250,.15);color:#93c5fd}.rs-fi .k-save{background:rgba(255,255,255,.1);color:#fff}.rs-fi .k-follow{background:rgba(74,222,128,.15);color:#4ade80}
+.rs-fi b{color:#fff}.rs-fi .tx{color:rgba(255,255,255,.75);line-height:1.35}
+.rs-fi em{display:block;color:rgba(255,255,255,.55);font-size:.8rem;margin-top:.15rem}
+.rs-fi .tm{font-size:.72rem;color:rgba(255,255,255,.45);white-space:nowrap}
+.rs-clock{display:flex;gap:.5rem;margin-bottom:1.2rem}
+.rs-clock div{flex:1;background:#050608;border:1px solid rgba(255,204,13,.3);border-radius:10px;text-align:center;padding:.5rem 0}
+.rs-clock b{display:block;font-family:Anton,Impact,sans-serif;font-size:1.9rem;line-height:1;color:#ffcc0d}
+.rs-clock span{font-size:.68rem;color:rgba(255,255,255,.55);text-transform:uppercase;font-weight:800}
+.rs-podium{display:grid;grid-template-columns:1fr 1.15fr 1fr;align-items:end;gap:.5rem;margin:1rem 0 .6rem}
+.rs-pod{display:flex;flex-direction:column;align-items:center;gap:.4rem;text-decoration:none;color:#fff;position:relative}
+.rs-pod .rs-av{border:3px solid var(--pc);box-shadow:0 0 25px var(--pc)}
+.rs-pod .nm{text-align:center;font-weight:900;font-size:.9rem;line-height:1.2;display:flex;flex-direction:column}
+.rs-pod .nm .rs-ig{font-size:.7rem;max-width:120px;overflow:hidden;text-overflow:ellipsis}
+.rs-pod .bar{width:100%;border-radius:10px 10px 0 0;background:linear-gradient(180deg,var(--pc),rgba(0,0,0,.3));display:flex;flex-direction:column;align-items:center;justify-content:center;color:#000}
+.rs-pod .bar b{font-family:Anton,Impact,sans-serif;font-size:1.8rem;line-height:1}
+.rs-pod .bar small{font-weight:900;font-size:.75rem}
+.rs-pod.p1{--pc:#ffcc0d}.rs-pod.p1 .bar{height:110px}.rs-pod.p2{--pc:#d1d5db}.rs-pod.p2 .bar{height:80px}.rs-pod.p3{--pc:#d97706}.rs-pod.p3 .bar{height:60px}
+.rs-pod.empty{opacity:.35}.rs-pod .ph{width:64px;height:64px;border-radius:50%;border:2px dashed rgba(255,255,255,.4);display:grid;place-items:center;font-weight:900}
+.rs-pod .crown{position:absolute;top:-26px;font-size:1.6rem;animation:rs-bob 2s ease-in-out infinite}
+@keyframes rs-bob{50%{transform:translateY(-5px)}}
+.rs-posts{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:1rem;margin-top:1.2rem}
+.rs-pc{background:linear-gradient(160deg,#16090a,#0b0b0e 60%);border:1px solid rgba(220,38,38,.3);border-radius:16px;padding:1.1rem;display:flex;flex-direction:column;gap:.7rem;color:#fff}
+.rs-pc .top{display:grid;grid-template-columns:auto 1fr auto;gap:.7rem;align-items:center}.rs-pc .top div{display:flex;flex-direction:column}
+.rs-pc .nt{margin:0;font-size:.85rem;color:rgba(255,255,255,.7);font-style:italic}
+.rs-pc .big{display:flex;align-items:baseline;gap:.5rem}.rs-pc .big b{font-family:Anton,Impact,sans-serif;font-size:3rem;line-height:1;color:#ff4d4d}.rs-pc .big span{font-weight:800;color:rgba(255,255,255,.7);font-size:.85rem}
+.rs-pc .ks{display:flex;gap:.5rem;flex-wrap:wrap}.rs-pc .ks span{background:rgba(255,255,255,.06);border-radius:999px;padding:.25rem .6rem;font-size:.8rem;font-weight:800}
+.rs-pc .ft{display:flex;justify-content:space-between;align-items:center;gap:.6rem;margin-top:auto;font-size:.78rem}
+.rs-pc.join{border-style:dashed;align-items:center;justify-content:center;text-align:center;cursor:pointer;font:inherit;color:#fff;min-height:220px}.rs-pc.join svg{color:#ff4d4d}.rs-pc.join b{font-family:Anton,Impact,sans-serif;font-size:1.5rem;letter-spacing:.03em}.rs-pc.join span{color:rgba(255,255,255,.6);font-size:.85rem}
+.rs-pc.join:hover,.rs-joincard:hover{border-color:#ff4d4d;background:#1a0a0b}
+.rs-steps2{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1rem;margin-top:1.2rem}
+.rs-step2{position:relative;background:#0b0b0e;border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:1.3rem;overflow:hidden}
+.rs-step2 b{font-family:Anton,Impact,sans-serif;font-size:4.2rem;line-height:1;color:transparent;-webkit-text-stroke:1.5px #ff4d4d;position:absolute;right:.8rem;top:.4rem;opacity:.7}
+.rs-step2 h3{font-family:Anton,Impact,sans-serif;font-size:1.6rem;letter-spacing:.03em;text-transform:uppercase;margin:2.2rem 0 .4rem}
+.rs-step2 p{margin:0;color:rgba(255,255,255,.65);font-size:.9rem;line-height:1.5}
+.rs-why{display:flex;gap:1rem;align-items:flex-start;margin-top:1rem;background:rgba(255,204,13,.06);border:1px solid rgba(255,204,13,.25);border-radius:14px;padding:1rem 1.2rem}.rs-why svg{color:#ffcc0d;flex-shrink:0}.rs-why p{margin:0;line-height:1.55;font-size:.95rem}
+.rs-levels{display:grid;grid-template-columns:repeat(5,1fr);gap:.6rem;margin-top:1rem}
+.rs-levels div{border:1px solid var(--c);border-radius:12px;padding:.9rem;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 14%,transparent),transparent)}
+.rs-levels b{display:block;font-family:Anton,Impact,sans-serif;font-size:1.3rem;color:var(--c);letter-spacing:.03em;text-transform:uppercase}.rs-levels span{font-size:.8rem;color:rgba(255,255,255,.6);font-weight:700}
+@media(max-width:700px){.rs-levels{grid-template-columns:repeat(2,1fr)}}
+.rs-lvl{display:inline-block;font-size:.62rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase;padding:.25rem .55rem;border-radius:999px;background:rgba(0,0,0,.75);color:var(--c);border:1px solid var(--c)}
+.rs-mcard .im{position:relative}.rs-mcard .im .rs-lvl{position:absolute;left:.6rem;top:.6rem}
+.rs-joincard{border-style:dashed;align-items:center;justify-content:center;gap:.4rem;cursor:pointer;font:inherit;min-height:260px;text-align:center}.rs-joincard svg{color:#ff4d4d}.rs-joincard b{font-family:Anton,Impact,sans-serif;font-size:1.5rem}.rs-joincard span{color:#ffcc0d;font-weight:800;font-size:.85rem}
+.rs-final{text-align:center;padding:3rem 0 5rem}.rs-final h2{font-family:Anton,Impact,sans-serif;font-size:clamp(2.4rem,7vw,5rem);margin:0 0 1.2rem;text-shadow:0 0 40px rgba(220,38,38,.6)}
 .rs{background:#050608;color:#fff;min-height:100vh}
 .rs-wrap{max-width:1180px;margin:0 auto;padding:0 1.4rem}
 .rs-herogrid{display:grid;grid-template-columns:1fr minmax(240px,330px);gap:2.5rem;align-items:center}.rs-video{display:flex;flex-direction:column;gap:.5rem;scroll-margin-top:7rem}.rs-video video{width:100%;aspect-ratio:9/16;border-radius:18px;background:#000;border:1px solid rgba(255,255,255,.1);box-shadow:0 20px 60px rgba(220,38,38,.25)}.rs-video small{font-size:.8rem;text-align:center}@media(max-width:820px){.rs-herogrid{grid-template-columns:1fr}.rs-video{max-width:340px;margin:0 auto;width:100%}}
@@ -124,14 +238,14 @@ function PointsTable() {
   );
 }
 
-function RankingTable({ rows, limit = 10 }) {
+function RankingTable({ rows, limit = 10, offset = 0 }) {
   if (!rows) return <p className="rs-muted">Carregando...</p>;
   if (!rows.length) return <p className="rs-muted">O ranking começa assim que a primeira ação da semana for registrada.</p>;
   return (
     <table className="rs-rank"><tbody>
       {rows.slice(0, limit).map((r, i) => (
-        <tr key={r.member_id} className={i < 3 ? 'rs-top' : ''}>
-          <td className="rs-pos">{i + 1}º</td>
+        <tr key={r.member_id} className={i + offset < 3 ? 'rs-top' : ''}>
+          <td className="rs-pos">{i + 1 + offset}º</td>
           <td><Link className="rs-who" to={`/resistencia/m/${r.instagram}`}><Avatar m={r} /><span><b>{r.name}</b><br /><span className="rs-ig">@{r.instagram}</span></span></Link></td>
           <td style={{ textAlign: 'right', fontWeight: 900, color: 'var(--wte-gold,#ffcc0d)' }}>{r.points} pts</td>
         </tr>
@@ -141,71 +255,218 @@ function RankingTable({ rows, limit = 10 }) {
 }
 
 // ================= PÁGINA PÚBLICA =================
+function Countdown() {
+  useTick(1000);
+  return (
+    <div className="rs-clock">
+      {fmtClock(weekEnd()).map(([v, u]) => <div key={u}><b>{String(v).padStart(2, '0')}</b><span>{u}</span></div>)}
+    </div>
+  );
+}
+
+function Podium({ rows }) {
+  const top = rows.slice(0, 3);
+  const order = [top[1], top[0], top[2]];
+  return (
+    <div className="rs-podium">
+      {order.map((r, i) => {
+        const place = [2, 1, 3][i];
+        if (!r) return <div key={place} className={`rs-pod p${place} empty`}><div className="ph">?</div><div className="bar"><b>{place}º</b><small>vaga aberta</small></div></div>;
+        return (
+          <Link key={r.member_id} to={`/resistencia/m/${r.instagram}`} className={`rs-pod p${place}`}>
+            {place === 1 && <span className="crown">👑</span>}
+            <Avatar m={r} size={place === 1 ? 96 : 76} />
+            <div className="nm">{r.name.split(' ')[0]}<span className="rs-ig">@{r.instagram}</span></div>
+            <div className="bar"><b>{place}º</b><small>{r.points} pts</small></div>
+          </Link>
+        );
+      })}
+    </div>
+  );
+}
+
+function LiveFeed({ rows }) {
+  if (!rows) return <p className="rs-muted">Carregando...</p>;
+  if (!rows.length) return <p className="rs-muted">Assim que alguém apoiar um post, aparece aqui.</p>;
+  return (
+    <div className="rs-feed">
+      {rows.map((a, i) => (
+        <div className="rs-fi" key={a.id} style={{ animationDelay: `${i * 60}ms` }}>
+          <span className={`ic k-${a.kind}`}>{ICON[a.kind]}</span>
+          <span className="tx">
+            <b>@{a.doer?.instagram}</b> {VERB[a.kind] || 'apoiou'} <b>@{a.target?.instagram}</b>
+            {a.proof && <em>“{a.proof.length > 70 ? a.proof.slice(0, 70) + '…' : a.proof}”</em>}
+          </span>
+          <span className="tm">{ago(a.created_at)}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function OpenPosts({ posts, onJoin }) {
+  if (!posts || !posts.length) return null;
+  return (
+    <div className="rs-posts">
+      {posts.map(p0 => {
+        const p = { ...p0, owner: disp(p0.owner) };
+        const c = p.counts || {};
+        const total = Object.values(c).reduce((a, b) => a + b, 0);
+        const hrs = Math.max(0, Math.round((new Date(p.expires_at) - Date.now()) / 3600000));
+        return (
+          <div className="rs-pc" key={p.id}>
+            <div className="top"><Avatar m={p.owner} size={44} /><div><b>{p.owner?.name?.split(' ')[0]}</b><span className="rs-ig">@{p.owner?.instagram}</span></div><span className="rs-badge">{/\/reels?\//.test(p.url) ? 'reel' : p.kind}</span></div>
+            {p.note && <p className="nt">“{p.note}”</p>}
+            <div className="big"><b>{total}</b><span>apoios da rede</span></div>
+            <div className="ks">
+              <span>♥ {(c.like || 0) + (c.profile || 0) + (c.story_like || 0)}</span><span>💬 {(c.comment || 0) + (c.story_reply || 0)}</span><span>🔖 {c.save || 0}</span><span>↗ {c.share || 0}</span>
+            </div>
+            <div className="ft"><span className="rs-muted">{hrs}h restantes na rede</span>
+              <a className="rs-btn sm" href={p.url} target="_blank" rel="noreferrer" onClick={() => trackAction('resistencia_post_open', p.owner?.instagram)}>Ver post</a>
+            </div>
+          </div>
+        );
+      })}
+      <button className="rs-pc join" onClick={onJoin}><Flame size={30} /><b>O seu post aqui</b><span>Entre na rede e a galera vai até ele.</span></button>
+    </div>
+  );
+}
+
 export function ResistenciaHome({ Header }) {
   const navigate = useNavigate();
   const { member } = useMember();
   const [rank, setRank] = useState(null);
   const [members, setMembers] = useState([]);
+  const [allPts, setAllPts] = useState({});
   const [winners, setWinners] = useState([]);
+  const [feed, setFeed] = useState(null);
+  const [posts, setPosts] = useState(null);
+  const [stats, setStats] = useState(null);
   const [off, setOff] = useState(false);
+  const loadFeed = useCallback(async () => {
+    const f = await supabase.from('rs_actions').select('id,kind,proof,created_at, doer:rs_members!rs_actions_member_id_fkey(instagram), target:rs_members!rs_actions_target_member_id_fkey(instagram)').neq('status', 'rejected').order('created_at', { ascending: false }).limit(12);
+    setFeed(f.data || []);
+  }, []);
   useEffect(() => {
     (async () => {
       const r = await supabase.from('rs_ranking_week').select('*').order('points', { ascending: false }).limit(50);
-      if (r.error) { setOff(true); setRank([]); return; }
+      if (r.error) { setOff(true); setRank([]); setFeed([]); return; }
       setRank(r.data.filter(x => x.points > 0 && notPage(x)));
-      const m = await supabase.from('rs_members').select('id,name,instagram,photo_url,city,state,styles').eq('status', 'active').order('approved_at', { ascending: false });
+      const [m, a, w] = await Promise.all([
+        supabase.from('rs_members').select('id,name,instagram,photo_url,city,state,styles').eq('status', 'active').order('approved_at', { ascending: false }),
+        supabase.from('rs_ranking_all').select('member_id,points'),
+        supabase.from('rs_winners').select('*, member:rs_members(name,instagram,photo_url,city)').order('week_start', { ascending: false }).order('position').limit(6),
+      ]);
       setMembers((m.data || []).filter(notPage));
-      const w = await supabase.from('rs_winners').select('*, member:rs_members(name,instagram,photo_url,city)').order('week_start', { ascending: false }).order('position').limit(6);
+      setAllPts(Object.fromEntries((a.data || []).map(x => [x.member_id, x.points])));
       setWinners(w.data || []);
+      loadFeed();
+      const now = new Date().toISOString();
+      const op = await supabase.from('rs_posts').select('*, owner:rs_members!inner(id,name,instagram,photo_url,status)').gt('expires_at', now).eq('owner.status', 'active').order('created_at', { ascending: false }).limit(9);
+      const ids = (op.data || []).map(p => p.id);
+      const acts = ids.length ? (await supabase.from('rs_actions').select('post_id,kind').in('post_id', ids).neq('status', 'rejected')).data || [] : [];
+      setPosts((op.data || []).map(p => { const counts = {}; acts.filter(x => x.post_id === p.id).forEach(x => { counts[x.kind] = (counts[x.kind] || 0) + 1; }); return { ...p, counts }; }));
+      const ws = new Date(weekStartDate() + 'T00:00:00-03:00').toISOString();
+      const [tot, week, cm, ps] = await Promise.all([
+        countRows('rs_actions', q => q.neq('status', 'rejected')),
+        countRows('rs_actions', q => q.neq('status', 'rejected').gte('created_at', ws)),
+        countRows('rs_actions', q => q.neq('status', 'rejected').in('kind', ['comment', 'story_reply'])),
+        countRows('rs_posts'),
+      ]);
+      setStats({ tot, week, cm, ps });
     })();
-  }, []);
+    const t = setInterval(loadFeed, 30000);
+    return () => clearInterval(t);
+  }, [loadFeed]);
   const lastWeek = winners.length ? winners.filter(w => w.week_start === winners[0].week_start) : [];
   const cta = member?.status ? 'Abrir meu painel' : 'Entrar na Resistência';
+  const go = () => { trackAction('resistencia_cta'); navigate('/resistencia/painel'); };
+  const handles = members.map(m => '@' + m.instagram);
   return (
     <Shell Header={Header}>
-      <section className="rs-hero"><div className="rs-wrap rs-herogrid">
-        <div>
-          <span className="rs-kick"><Flame size={15} /> Mestres da Tattoo apresenta</span>
-          <h1 className="rs-h1">Resistência</h1>
-          <p className="rs-sub">A rede de tatuadores que resistem no Instagram. Um apoia o outro, todo post vira alcance e, toda semana, quem mais fortalece a rede ganha <b>collab com a página do Mestres</b> e destaque aqui no site.</p>
-          <div style={{ display: 'flex', gap: '.7rem', flexWrap: 'wrap', marginTop: '1.6rem' }}>
-            <button className="rs-btn red" onClick={() => { trackAction('resistencia_cta'); navigate('/resistencia/painel'); }}><Flame size={16} /> {cta}</button>
-            <a className="rs-btn ghost" href="#tutorial" onClick={() => trackAction('resistencia_video')}>▶ Ver o tutorial</a>
-            <a className="rs-btn ghost" href="#ranking"><Trophy size={16} /> Ranking da semana</a>
+      <section className="rs-hero rs-hero2">
+        <div className="rs-embers" aria-hidden="true">{Array.from({ length: 18 }).map((_, i) => <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i * 0.7) % 6}s`, animationDuration: `${6 + (i % 5)}s` }} />)}</div>
+        <div className="rs-wrap rs-herogrid">
+          <div>
+            <span className="rs-kick"><Flame size={15} /> Mestres da Tattoo apresenta</span>
+            <h1 className="rs-mega">RESIS<span>TÊN</span>CIA</h1>
+            <p className="rs-punch">O algoritmo não vai te salvar. <b>A rede vai.</b></p>
+            <p className="rs-sub">Tatuadores que se fortalecem no Instagram: cada post de quem tá na rede recebe curtida, comentário, salvamento e compartilhamento de gente de verdade. Toda semana o top 3 ganha <b>collab com a página do Mestres</b>.</p>
+            <div style={{ display: 'flex', gap: '.7rem', flexWrap: 'wrap', marginTop: '1.6rem' }}>
+              <button className="rs-btn red big" onClick={go}><Flame size={18} /> {cta}</button>
+              <a className="rs-btn ghost" href="#tutorial" onClick={() => trackAction('resistencia_video')}>▶ Ver o tutorial</a>
+            </div>
+            {stats && (
+              <div className="rs-stats">
+                <div><b>{members.length}</b><span>tatuadores na rede</span></div>
+                <div><b>{stats.tot}</b><span>apoios entregues</span></div>
+                <div><b>{stats.cm}</b><span>comentários reais</span></div>
+                <div><b>{stats.ps}</b><span>posts impulsionados</span></div>
+              </div>
+            )}
+          </div>
+          <div id="tutorial" className="rs-video">
+            <video src="/resistencia/resistencia-tutorial.mp4" poster="/resistencia/resistencia-tutorial.jpg" controls playsInline preload="metadata" onPlay={() => trackAction('resistencia_video_play')} />
+            <small className="rs-muted">Tutorial em 1min30: entrar, cumprir a fila e subir no ranking.</small>
           </div>
         </div>
-        <div id="tutorial" className="rs-video">
-          <video src="/resistencia/resistencia-tutorial.mp4" poster="/resistencia/resistencia-tutorial.jpg" controls playsInline preload="metadata" onPlay={() => trackAction('resistencia_video_play')} />
-          <small className="rs-muted">Tutorial em 1 minuto e meio: como entrar, cumprir a fila e subir no ranking.</small>
-        </div>
-      </div></section>
+        {handles.length > 0 && <div className="rs-marquee"><div>{[...handles, ...handles, ...handles, ...handles].map((h, i) => <span key={i}>{h} <Flame size={12} /></span>)}</div></div>}
+      </section>
 
       <div className="rs-wrap">
         {off && <div className="rs-note" style={{ marginTop: '2rem' }}>A Resistência abre em breve. Volte logo para entrar na rede.</div>}
 
-        <section className="rs-sec">
-          <h2 className="rs-h2">Como funciona</h2>
-          <div className="rs-steps" style={{ marginTop: '1.2rem' }}>
-            {[['1', 'Preencha sua ficha', 'Nome, Instagram, cidade, estilo e WhatsApp. Enviou, já entrou: seu perfil aparece no site na hora.'],
-              ['2', 'Cumpra a fila do dia', 'Todo dia você recebe posts da rede para curtir, comentar, salvar e compartilhar. Cada ação vale pontos.'],
-              ['3', 'Divulgue o seu post', 'Cumpriu a fila? Mande o link do seu post novo e a rede inteira vai até ele.'],
-              ['4', 'Suba no ranking', 'Toda segunda o ranking zera. Os 3 primeiros da semana ganham collab com a página e destaque no site.']].map(([n, t, d]) => (
-              <div className="rs-card rs-step" key={n}><b>{n}</b><h3 style={{ margin: '.6rem 0 .3rem' }}>{t}</h3><p className="rs-muted" style={{ margin: 0, fontSize: '.9rem', lineHeight: 1.5 }}>{d}</p></div>
-            ))}
+        <section className="rs-sec rs-split">
+          <div className="rs-card rs-glow">
+            <div className="rs-sechead"><h2 className="rs-h2"><span className="rs-dot" /> Ao vivo na rede</h2>{stats && <span className="rs-badge">{stats.week} apoios esta semana</span>}</div>
+            <p className="rs-muted" style={{ marginTop: 0 }}>Cada linha é um tatuador fortalecendo outro, agora.</p>
+            <LiveFeed rows={feed} />
+          </div>
+          <div className="rs-card">
+            <div className="rs-sechead"><h2 className="rs-h2"><Trophy size={22} style={{ verticalAlign: -3, color: '#ffcc0d' }} /> Ranking da semana</h2></div>
+            <p className="rs-muted" style={{ margin: '0 0 .4rem' }}>Fecha em:</p>
+            <Countdown />
+            {rank && <Podium rows={rank} />}
+            {rank && rank.length > 3 && <RankingTable rows={rank.slice(3)} offset={3} limit={7} />}
+            <p className="rs-muted" style={{ fontSize: '.85rem', marginBottom: 0 }}>Top 3 = collab com @{PAGE_IG} + destaque no site.</p>
           </div>
         </section>
 
-        <section className="rs-sec" id="ranking" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(320px,1fr))', gap: '2rem' }}>
-          <div>
-            <h2 className="rs-h2">Ranking da semana</h2>
-            <p className="rs-muted" style={{ marginTop: 0 }}><Clock size={14} style={{ verticalAlign: -2 }} /> Fecha em {fmtLeft(weekEnd())}. Os 3 primeiros ganham collab com a página.</p>
-            <RankingTable rows={rank} />
+        {posts && posts.length > 0 && (
+          <section className="rs-sec">
+            <div className="rs-sechead"><h2 className="rs-h2">Na rede agora</h2><span className="rs-muted">posts recebendo apoio neste momento</span></div>
+            <OpenPosts posts={posts} onJoin={go} />
+          </section>
+        )}
+
+        <section className="rs-sec">
+          <h2 className="rs-h2">Como funciona</h2>
+          <div className="rs-steps2">
+            {[['01', 'Faz tua ficha', 'Nome, @, cidade, estilo e WhatsApp. Enviou, já entrou: teu perfil aparece aqui no site na hora.'],
+              ['02', 'Cumpre a fila', 'Todo dia chegam os posts da rede. Abre, curte, comenta sobre o trampo, salva, compartilha. Cada ação vale ponto.'],
+              ['03', 'Solta teu post', 'Cumpriu 70% da fila? Cola o link do teu post e ele vai pro topo da fila de todo mundo por 48h.'],
+              ['04', 'Sobe de nível', 'Ranking fecha domingo. Top 3 ganha collab. E teus pontos te levam de Recruta a Lenda.']].map(([n, t, d]) => (
+              <div className="rs-step2" key={n}><b>{n}</b><h3>{t}</h3><p>{d}</p></div>
+            ))}
           </div>
-          <div>
-            <h2 className="rs-h2">Quanto vale cada ação</h2>
-            <p className="rs-muted" style={{ marginTop: 0 }}>Interação de verdade: comente sobre o trabalho, nada de "top" e emoji solto.</p>
-            <PointsTable />
+          <div className="rs-why">
+            <Flame size={26} />
+            <p><b>Por que funciona:</b> o Instagram entrega mais o post que recebe interação nas primeiras horas, principalmente comentário, salvamento e compartilhamento. Sozinho você espera o alcance chegar. Na rede, ele chega junto com a galera.</p>
           </div>
+        </section>
+
+        <section className="rs-sec">
+          <h2 className="rs-h2">Níveis</h2>
+          <p className="rs-muted" style={{ marginTop: 0 }}>Seus pontos de todas as semanas somam e te levam pra cima. O nível aparece no seu perfil.</p>
+          <div className="rs-levels">
+            {LEVELS.map(l => <div key={l.name} style={{ '--c': l.color }}><b>{l.name}</b><span>{l.min}+ pts</span></div>)}
+          </div>
+        </section>
+
+        <section className="rs-sec">
+          <h2 className="rs-h2">Quanto vale cada ação</h2>
+          <p className="rs-muted" style={{ marginTop: 0 }}>Interação de verdade: comente sobre o trabalho, nada de "top" e emoji solto.</p>
+          <PointsTable />
         </section>
 
         {lastWeek.length > 0 && (
@@ -228,10 +489,11 @@ export function ResistenciaHome({ Header }) {
           <div className="rs-grid" style={{ marginTop: '1.2rem' }}>
             {members.map(m => (
               <Link key={m.id} className="rs-mcard" to={`/resistencia/m/${m.instagram}`}>
-                <div className="im" style={{ backgroundImage: `url("${m.photo_url || ''}")` }} />
+                <div className="im" style={{ backgroundImage: `url("${m.photo_url || ''}")` }}><LevelBadge pts={allPts[m.id] || 0} /></div>
                 <div className="tx"><h3>{m.name}</h3><span className="rs-ig">@{m.instagram}</span><span className="rs-muted" style={{ fontSize: '.82rem' }}>{[m.city, m.state].filter(Boolean).join(' / ')}{m.styles ? ` · ${m.styles}` : ''}</span></div>
               </Link>
             ))}
+            <button className="rs-mcard rs-joincard" onClick={go}><Flame size={34} /><b>Tua vaga tá aqui</b><span>Entrar na Resistência</span></button>
           </div>
         </section>
 
@@ -243,6 +505,11 @@ export function ResistenciaHome({ Header }) {
             <p>Comentário vale quando fala do trabalho ("que degradê limpo nesse rosto"). Comentário genérico pode ser recusado.</p>
             <p style={{ marginBottom: 0 }}>Para divulgar um post novo você precisa cumprir pelo menos {Math.round(REQUIRED * 100)}% da sua fila do dia. Cada membro divulga no máximo 1 post por dia, e cada post fica na rede por 48 horas (stories, 24 horas).</p>
           </div>
+        </section>
+
+        <section className="rs-final">
+          <h2>RESISTE COM A GENTE</h2>
+          <button className="rs-btn red big" onClick={go}><Flame size={18} /> {cta}</button>
         </section>
       </div>
     </Shell>
@@ -262,7 +529,8 @@ export function ResistenciaMember({ Header }) {
         const r = await supabase.from('rs_ranking_week').select('member_id,points,instagram').order('points', { ascending: false });
         const list = (r.data || []).filter(x => x.points > 0 && notPage(x));
         const i = list.findIndex(x => x.member_id === data.id);
-        setPos(i >= 0 ? { pos: i + 1, points: list[i].points } : { pos: null, points: 0 });
+        const all = await supabase.from('rs_ranking_all').select('points').eq('member_id', data.id).maybeSingle();
+        setPos(i >= 0 ? { pos: i + 1, points: list[i].points, all: all.data?.points || 0 } : { pos: null, points: 0, all: all.data?.points || 0 });
       }
     })();
   }, [ig]);
@@ -277,6 +545,7 @@ export function ResistenciaMember({ Header }) {
           <h1 className="rs-h1" style={{ fontSize: 'clamp(2.2rem,5vw,3.8rem)' }}>{m.name}</h1>
           <p className="rs-muted" style={{ margin: '0 0 1rem' }}>{[m.studio, [m.city, m.state].filter(Boolean).join(' / ')].filter(Boolean).join(' · ')}</p>
           {m.styles && <p style={{ margin: '0 0 1rem' }}><span className="rs-badge">{m.styles}</span></p>}
+          {pos && <p style={{ margin: '0 0 .8rem' }}><LevelBadge pts={pos.all} /> <span className="rs-muted" style={{ fontSize: '.85rem', marginLeft: '.4rem' }}>{pos.all} pts na Resistência</span></p>}
           {pos && <p style={{ margin: '0 0 1.2rem', fontWeight: 800 }}><Trophy size={15} style={{ verticalAlign: -2, color: '#ffcc0d' }} /> {pos.pos ? `${pos.pos}º no ranking da semana · ${pos.points} pts` : 'Ainda sem pontos nesta semana'}</p>}
           <div style={{ display: 'flex', gap: '.6rem', flexWrap: 'wrap' }}>
             <a className="rs-btn" href={igUrl(m.instagram)} target="_blank" rel="noreferrer" onClick={() => trackAction('resistencia_ig', m.instagram)}><AtSign size={16} /> @{m.instagram}</a>
@@ -393,14 +662,47 @@ export function ResistenciaPainel({ Header }) {
 function WeekStats({ member }) {
   const [s, setS] = useState(null);
   useEffect(() => {
-    supabase.from('rs_ranking_week').select('member_id,points,instagram').order('points', { ascending: false }).then(({ data }) => {
-      const list = (data || []).filter(x => x.points > 0 && notPage(x));
+    (async () => {
+      const [w, a, mine, recv] = await Promise.all([
+        supabase.from('rs_ranking_week').select('member_id,points,instagram').order('points', { ascending: false }),
+        supabase.from('rs_ranking_all').select('member_id,points').eq('member_id', member.id).maybeSingle(),
+        supabase.from('rs_actions').select('created_at').eq('member_id', member.id).order('created_at', { ascending: false }).limit(400),
+        supabase.from('rs_actions').select('kind').eq('target_member_id', member.id).neq('status', 'rejected'),
+      ]);
+      const list = (w.data || []).filter(x => x.points > 0 && notPage(x));
       const i = list.findIndex(x => x.member_id === member.id);
-      setS({ points: i >= 0 ? list[i].points : 0, pos: i >= 0 ? i + 1 : null });
-    });
+      const got = {}; (recv.data || []).forEach(x => { got[x.kind] = (got[x.kind] || 0) + 1; });
+      setS({ points: i >= 0 ? list[i].points : 0, pos: i >= 0 ? i + 1 : null, gap: i > 0 ? list[i - 1].points - list[i].points + 1 : null, all: a.data?.points || 0, streak: streakOf((mine.data || []).map(x => x.created_at)), got, gotTotal: (recv.data || []).length });
+    })();
   }, [member.id]);
   if (!s) return null;
-  return <p className="rs-sub" style={{ margin: 0 }}><b style={{ color: '#ffcc0d' }}>{s.points} pts</b> na semana{s.pos ? ` · ${s.pos}º lugar` : ''} · ranking fecha em {fmtLeft(weekEnd())}</p>;
+  const l = levelOf(s.all);
+  const g = s.got;
+  return (
+    <div className="rs-hud">
+      <div className="rs-hcard lvl" style={{ '--c': l.color }}>
+        <small>Seu nível</small>
+        <b>{l.name}</b>
+        <div className="rs-bar"><i style={{ width: `${Math.round(l.pct * 100)}%`, background: l.color }} /></div>
+        <span>{l.next ? `${s.all} pts · faltam ${l.toNext} para ${l.next.name}` : `${s.all} pts · nível máximo`}</span>
+      </div>
+      <div className="rs-hcard">
+        <small>Semana</small>
+        <b>{s.points} <em>pts</em></b>
+        <span>{s.pos ? `${s.pos}º lugar` : 'fora do ranking ainda'}{s.gap ? ` · ${s.gap} pts pra passar o ${s.pos - 1}º` : s.pos === 1 ? ' · você lidera!' : ''}</span>
+      </div>
+      <div className="rs-hcard">
+        <small>Sequência</small>
+        <b>{s.streak} <em>{s.streak === 1 ? 'dia' : 'dias'}</em> 🔥</b>
+        <span>{s.streak ? 'Apoie hoje para não perder.' : 'Faça 1 ação hoje e comece.'}</span>
+      </div>
+      <div className="rs-hcard got">
+        <small>A rede já te entregou</small>
+        <b>{s.gotTotal} <em>apoios</em></b>
+        <span>♥ {(g.like || 0) + (g.profile || 0) + (g.story_like || 0)} · 💬 {(g.comment || 0) + (g.story_reply || 0)} · 🔖 {g.save || 0} · ↗ {g.share || 0} · + {g.follow || 0} seguidores</span>
+      </div>
+    </div>
+  );
 }
 
 // Carrega a fila do dia: posts abertos da rede (menos apoiados primeiro) + perfis para seguir
@@ -437,6 +739,24 @@ function Queue({ member, goPost }) {
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(null);
   const [errs, setErrs] = useState({});
+  const okey = `rs_opened_${member.id}_${daySP()}`;
+  const [opened, setOpened] = useState(() => { try { return new Set(JSON.parse(sessionStorage.getItem(okey) || '[]')); } catch { return new Set(); } });
+  const openPost = (id) => setOpened(o => { const n = new Set(o); n.add(id); try { sessionStorage.setItem(okey, JSON.stringify([...n])); } catch { /* sem storage */ } return n; });
+  const markAll = async (post) => {
+    const ks = POST_ACTIONS[post.kind].filter(k => !ACTIONS[k].proof && !q.done.has(`${post.id}:${k}`));
+    if (!ks.length || busy) return;
+    setBusy(`${post.id}:all`);
+    const failed = [];
+    for (const k of ks) {
+      const row = { member_id: member.id, target_member_id: post.member_id, post_id: post.id, kind: k, points: ACTIONS[k].pts, proof: null };
+      let error = null;
+      try { ({ error } = await supabase.from('rs_actions').insert([row])); } catch (e) { error = e; }
+      if (error && !/duplicate|unique/i.test(error.message || '')) failed.push(k);
+    }
+    setBusy(null);
+    if (failed.length) setErrs(e => ({ ...e, [`${post.id}:${failed[0]}`]: 'Algumas ações não salvaram. Tente de novo.' }));
+    reload();
+  };
   const reload = useCallback(async () => setQ(await loadQueue(member)), [member]);
   useEffect(() => { reload(); }, [reload]);
   const mark = async (post, kind, proofText) => {
@@ -463,21 +783,29 @@ function Queue({ member, goPost }) {
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '.6rem', fontWeight: 800 }}><span>Fila do dia</span><span>{q.doneCount}/{q.total} · {pct}%</span></div>
         <div className="rs-bar"><i style={{ width: `${pct}%` }} /></div>
         <p className="rs-muted" style={{ margin: '.7rem 0 0', fontSize: '.88rem' }}>
-          {pct >= REQUIRED * 100 ? <>Você já pode divulgar seu post de hoje. <button className="rs-btn sm" onClick={goPost} style={{ marginLeft: '.4rem' }}><Send size={13} /> Divulgar</button></> : `Cumpra ${Math.round(REQUIRED * 100)}% da fila para liberar a divulgação do seu post.`}
+          {pct >= REQUIRED * 100 ? null : `Faltam ${Math.max(0, Math.ceil(REQUIRED * q.total) - q.doneCount)} ações para liberar a divulgação do seu post (${Math.round(REQUIRED * 100)}% da fila).`}
         </p>
+        {pct >= REQUIRED * 100 && <div className="rs-party" style={{ marginTop: '.8rem' }}><span>🔥 Post liberado! A rede tá pronta pra ir até o teu.</span><button className="rs-btn sm" onClick={goPost}><Send size={13} /> Divulgar agora</button></div>}
         {msg && <p style={{ color: '#ff6b6b' }}>{msg}</p>}
       </div>
 
       {q.queuePosts.length === 0 && q.toFollow.length === 0 && <div className="rs-card">Nada na fila agora. Quando alguém da rede divulgar um post, ele aparece aqui.</div>}
 
-      {q.queuePosts.map(p => (
+      {q.queuePosts.map(p0 => { const p = { ...p0, owner: disp(p0.owner) }; return (
         <div className="rs-card" key={p.id}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
             <span className="rs-who"><Avatar m={p.owner} /><span><b>{p.owner.name}</b> <span className="rs-badge" style={{ marginLeft: '.3rem' }}>{p.owner.instagram === PAGE_IG ? 'página oficial' : p.kind === 'story' ? 'story' : 'post'}</span><br /><span className="rs-ig">@{p.owner.instagram}</span></span></span>
-            <a className="rs-btn sm" href={p.url} target="_blank" rel="noreferrer"><ExternalLink size={13} /> Abrir no Instagram</a>
+            <a className={`rs-btn sm ${opened.has(p.id) ? 'ghost' : 'rs-open'}`} href={p.url} target="_blank" rel="noreferrer" onClick={() => openPost(p.id)}><ExternalLink size={13} /> {opened.has(p.id) ? 'Abrir de novo' : 'Abrir no Instagram'}</a>
           </div>
           {p.note && <p className="rs-muted" style={{ fontSize: '.88rem' }}>"{p.note}"</p>}
-          <div style={{ marginTop: '.6rem' }}>
+          {!opened.has(p.id) && !POST_ACTIONS[p.kind].some(k => q.done.has(`${p.id}:${k}`)) && <p className="rs-steplbl">1. Abra o post no Instagram para liberar as ações</p>}
+          {(opened.has(p.id) || POST_ACTIONS[p.kind].some(k => q.done.has(`${p.id}:${k}`))) && POST_ACTIONS[p.kind].some(k => !ACTIONS[k].proof && !q.done.has(`${p.id}:${k}`)) && (
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '.6rem', flexWrap: 'wrap', marginTop: '.6rem' }}>
+              <p className="rs-steplbl" style={{ margin: 0 }}>2. Marque o que você fez</p>
+              <button className="rs-btn sm" disabled={!!busy} onClick={() => markAll(p)}>{busy === `${p.id}:all` ? 'Salvando...' : <><Check size={13} /> Fiz tudo (menos o comentário)</>}</button>
+            </div>
+          )}
+          <div style={{ marginTop: '.6rem' }} className={opened.has(p.id) || POST_ACTIONS[p.kind].some(k => q.done.has(`${p.id}:${k}`)) ? '' : 'rs-locked'}>
             {POST_ACTIONS[p.kind].map(k => {
               const ok = q.done.has(`${p.id}:${k}`);
               const open = proofFor === `${p.id}:${k}`;
@@ -507,7 +835,7 @@ function Queue({ member, goPost }) {
             })}
           </div>
         </div>
-      ))}
+      ); })}
 
       {q.toFollow.length > 0 && (
         <div className="rs-card">
