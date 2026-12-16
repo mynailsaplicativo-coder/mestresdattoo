@@ -6,6 +6,8 @@ import { Swords, Share2, Upload, Clock, Play, Trash2, X, Users, Crown } from 'lu
 import { supabase } from './supabaseClient';
 import { uploadMedia } from './tattooweek/twData';
 import { trackAction } from './analytics';
+import { TarotCard, CardBack, MajorReveal, RARITY, TAROT_CSS } from './UFTTarot';
+import { DECK, BY_RARITY } from './uftDeck';
 
 const ADMIN_EMAILS = ['yurilojavirtual@gmail.com'];
 const COUNTDOWN_SEC = 15;          // contagem antes da luta começar
@@ -47,7 +49,7 @@ function useTick(ms) { const [, set] = useState(0); useEffect(() => { const t = 
 
 // ============ ESTILO ============
 const CSS = `
-@import url('https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Oswald:wght@300;500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Cinzel:wght@700&family=Oswald:wght@300;500;700&display=swap');
 .uft{background:#030305;color:#fff;min-height:100vh;overflow-x:hidden}
 .uft-wrap{max-width:1240px;margin:0 auto;padding:0 1.2rem}
 .uft-btn{display:inline-flex;align-items:center;gap:.5rem;background:#ffcc0d;color:#000;font-weight:900;font-size:.85rem;padding:.85rem 1.3rem;border-radius:10px;border:none;cursor:pointer;text-decoration:none;letter-spacing:.03em}
@@ -424,13 +426,13 @@ const CSS = `
 @media(max-width:640px){.pk-row{grid-template-columns:repeat(3,minmax(0,1fr))}.pk-row .tc-skill{display:none}}
 .pk-slot{perspective:1200px;animation:pk-deal .5s cubic-bezier(.2,1.3,.4,1) both;cursor:pointer}
 @keyframes pk-deal{from{opacity:0;transform:translateY(80px) scale(.6)}}
-.pk-flip{position:relative;aspect-ratio:5/7;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,1.4,.4,1)}
+.pk-flip{position:relative;aspect-ratio:5/8.4;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,1.4,.4,1)}
 .pk-slot.on .pk-flip{transform:rotateY(180deg)}
 .pk-slot.next .pk-back{animation:pk-call 1s ease-in-out infinite}
 @keyframes pk-call{50%{box-shadow:0 0 0 3px #ffcc0d,0 0 45px rgba(255,204,13,.8)}}
 .pk-back,.pk-front{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .pk-front{transform:rotateY(180deg)}
-.pk-back{border-radius:12px;display:grid;place-items:center;border:3px solid #ffcc0d;background:repeating-linear-gradient(45deg,#120c06 0 10px,#1c1208 10px 20px),#120c06;box-shadow:0 18px 40px rgba(0,0,0,.6)}
+.pk-back{border-radius:10px}
 .pk-back b{font-family:Anton,Impact,sans-serif;font-size:2.6rem;color:#ffcc0d;text-shadow:0 0 20px rgba(255,204,13,.7)}
 .pk-burst{position:fixed;inset:-20%;z-index:-1;pointer-events:none;background:repeating-conic-gradient(rgba(255,204,13,.22) 0 5deg,transparent 5deg 15deg);animation:pk-spin 8s linear infinite,pk-fade 1.2s ease-out both}
 .pk-burst.r-ultra{background:repeating-conic-gradient(rgba(255,47,208,.25) 0 5deg,rgba(56,225,255,.2) 5deg 10deg,transparent 10deg 15deg)}
@@ -450,6 +452,8 @@ const CSS = `
 .alb-tabs{display:flex;gap:.4rem;flex-wrap:wrap;margin:2rem 0 1.4rem}
 .alb-tab{border:1px solid rgba(255,255,255,.18);background:transparent;color:#fff;padding:.45rem .9rem;border-radius:999px;font-weight:800;font-size:.8rem;cursor:pointer}
 .alb-tab span{opacity:.6;margin-left:.3rem}.alb-tab.on{background:#ffcc0d;color:#000;border-color:#ffcc0d}
+.alb-majors{display:grid;grid-template-columns:repeat(11,1fr);gap:.5rem;margin-bottom:2rem}@media(max-width:800px){.alb-majors{grid-template-columns:repeat(6,1fr)}}
+.alb-m{cursor:pointer}.alb-lock{aspect-ratio:5/8.4;filter:grayscale(1) brightness(.35);opacity:.7}
 .alb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:1.2rem}
 @media(max-width:600px){.alb-grid{grid-template-columns:repeat(2,1fr);gap:.8rem}.alb-grid .tc-skill{display:none}}
 /* ---------- SEÇÕES ---------- */
@@ -496,7 +500,7 @@ const BADGE_CSS = `@keyframes uft-bl{50%{opacity:.2}}
 .ux-float .tm{font-family:Anton,Impact,sans-serif;font-size:1.5rem;color:#ffcc0d;min-width:48px;text-align:center}
 .ux-float .x{background:none;border:none;color:rgba(255,255,255,.5);cursor:pointer;padding:0 .2rem;font-size:1rem}
 `;
-const Shell = ({ Header, children }) => <div className="uft"><style>{CSS}</style>{Header && <Header />}{children}</div>;
+const Shell = ({ Header, children }) => <div className="uft"><style>{CSS + TAROT_CSS}</style>{Header && <Header />}{children}</div>;
 
 // ============ DADOS ============
 async function fetchScore(id) {
@@ -764,6 +768,8 @@ export function Arena({ id, compact }) {
   const [bOn, setBOn] = useState(false);
   const [wal, setWal] = useState(null);
   const [packOpen, setPackOpen] = useState(false);
+  const [major, setMajor] = useState(null);
+  useEffect(() => { const h = (e) => { setMajor(e.detail); sfxBoom(3); setTimeout(sfxBell, 1500); }; window.addEventListener('uft-major', h); return () => window.removeEventListener('uft-major', h); }, []);
   const [cOn, setCOn] = useState(id === 'demo');
   useEffect(() => { if (id !== 'demo') cardsOn().then(setCOn); }, [id]);
   const [bal, setBal] = useState(null);
@@ -883,6 +889,7 @@ export function Arena({ id, compact }) {
       <div className="ar-stage" ref={stageRef}>
         <Battlefield ref={bf} a={b.a_photo} b={b.b_photo} an={nm('a')} bn={nm('b')} al={b.a_label} bl={b.b_label} winner={winner} lead={ph === 'fight' ? (pa > 50 ? 'a' : pa < 50 ? 'b' : null) : null} onTapSide={tap} />
         {comboShow && <div key={combo.k} className={`ar-combo ${combo.side} bump`}><b>{combo.n}x</b><span>{combo.n >= 30 ? 'INSANO' : combo.n >= 20 ? 'BRUTAL' : combo.n >= 10 ? 'COMBO!' : 'HITS'}</span></div>}
+        {major && <MajorReveal key={major.id} o={major} who={myNick} compact onDone={() => setMajor(null)} />}
         {superHit && (
           <div key={superHit.k} className={`ar-super ${superHit.side} l${superHit.lvl}`}>
             <div className="fx" />
@@ -905,7 +912,7 @@ export function Arena({ id, compact }) {
               <h3>{nm(winner)} VENCEU</h3>
             </> : <h3>EMPATE TÉCNICO</h3>}
             <p>{score.a.toLocaleString('pt-BR')} x {score.b.toLocaleString('pt-BR')} golpes · {score.voters} pessoas na luta</p>
-            {cOn && (id === 'demo' || didTap(b.id)) && <button className="ar-pack" onClick={() => setPackOpen(true)}>🎴 Abrir meu pacote</button>}
+            {cOn && (id === 'demo' || didTap(b.id)) && <button className="ar-pack" onClick={() => setPackOpen(true)}>🔮 Tirar minhas cartas</button>}
             <button className="uft-btn ghost sm" onClick={share} style={{ pointerEvents: 'auto' }}><Share2 size={13} /> Compartilhar resultado</button>
           </div>
         )}
@@ -1009,13 +1016,6 @@ function WalletModal({ need, bal, onBal, onClose, onReady }) {
 }
 
 // ============ CARDS DOS TATUADORES ============
-const RARITY = {
-  comum: { label: 'Comum', stars: 1, skill: 'Agulha Rápida', power: 10 },
-  rara: { label: 'Rara', stars: 2, skill: 'Traço Firme', power: 25 },
-  epica: { label: 'Épica', stars: 3, skill: 'Sombra Pesada', power: 60 },
-  lendaria: { label: 'Lendária', stars: 4, skill: 'Golpe do Mestre', power: 150 },
-  ultra: { label: 'Ultra Rara', stars: 5, skill: 'Cinturão', power: 300 },
-};
 const RAR_ORDER = ['ultra', 'lendaria', 'epica', 'rara', 'comum'];
 let cardsPing = null;
 const cardsOn = () => (cardsPing ||= fetch('/api/uft-cards?ping=1').then(r => r.ok ? r.json() : { on: false }).then(j => !!j.on).catch(() => false));
@@ -1029,33 +1029,11 @@ const todayBR = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 1
 const usable = (c) => !c.last_used || c.last_used < todayBR();
 const markTapped = (id) => { try { localStorage.setItem('uft_t_' + id, '1'); } catch { /* */ } };
 const didTap = (id) => { try { return localStorage.getItem('uft_t_' + id) === '1'; } catch { return false; } };
-const fakeCards = (b) => ['a', 'b', 'a'].map((s, i) => {
-  const r = RAR_ORDER[Math.floor(Math.random() * (i === 0 ? 2 : 5))];
-  return { id: 'demo' + i + Math.random(), rarity: r, power: RARITY[r].power, serial: 1 + Math.floor(Math.random() * 40), def: { ig: b[s + '_ig'], name: b[s + '_name'], photo: b[s + '_photo'], theme: b.theme, label: b[s + '_label'], won: i === 0 } };
+const fakeCards = () => [0, 1, 2].map((i) => {
+  const r = i === 2 ? (Math.random() < .5 ? 'ultra' : 'lendaria') : RAR_ORDER[2 + Math.floor(Math.random() * 3)];
+  const keys = BY_RARITY[r]; const k = keys[Math.floor(Math.random() * keys.length)];
+  return { id: 'demo' + i + Math.random().toString(36).slice(2, 6), card_key: k, rarity: r, power: DECK[k].power, serial: 1 + Math.floor(Math.random() * 40) };
 });
-
-function TCard({ c, small, onClick, dim }) {
-  const R = RARITY[c.rarity] || RARITY.comum, d = c.def || {};
-  const ref = useRef(null);
-  const move = (e) => {
-    const el = ref.current; if (!el || small) return; const r = el.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
-    el.style.setProperty('--rx', `${(.5 - y) * 18}deg`); el.style.setProperty('--ry', `${(x - .5) * 20}deg`); el.style.setProperty('--mx', `${x * 100}%`); el.style.setProperty('--my', `${y * 100}%`);
-  };
-  return (
-    <div ref={ref} className={`tc r-${c.rarity} ${small ? 'sm' : ''} ${dim ? 'dim' : ''}`} onPointerMove={move} onPointerLeave={() => { ref.current?.style.setProperty('--rx', '0deg'); ref.current?.style.setProperty('--ry', '0deg'); }} onClick={onClick}>
-      <div className="tc-in">
-        <div className="tc-top"><span className="tc-rar">{R.label}</span><span className="tc-pw">+{c.power}</span></div>
-        <div className="tc-art" style={{ backgroundImage: d.photo ? `url("${d.photo}")` : 'none' }}>{d.won && <span className="tc-belt">🏆 Vencedor</span>}</div>
-        <div className="tc-name">{d.ig ? '@' + d.ig : d.name}</div>
-        <div className="tc-meta">{[d.theme, d.label].filter(Boolean).join(' · ')}</div>
-        {!small && <div className="tc-skill"><b>{R.skill}</b>Solta +{c.power} golpes pro teu lado na luta ao vivo. 1 vez por dia.</div>}
-        <div className="tc-foot"><span>{'★'.repeat(R.stars)}</span><span>UFT #{String(c.serial || 0).padStart(3, '0')}</span></div>
-        <i className="tc-holo" />
-      </div>
-    </div>
-  );
-}
 
 // Abertura do pacote no fim da luta
 function PackModal({ battle, demo, onClose }) {
@@ -1067,15 +1045,16 @@ function PackModal({ battle, demo, onClose }) {
     if (st !== 'idle') return;
     setSt('tear'); ac(); sfxPunch('a', 1.4);
     try {
-      const j = demo ? { cards: fakeCards(battle) } : await cardsApi('', { action: 'open', battle_id: battle.id, sid });
+      const j = demo ? { cards: fakeCards() } : await cardsApi('', { action: 'open', battle_id: battle.id, sid });
       const sorted = [...j.cards].sort((x, y) => RAR_ORDER.indexOf(y.rarity) - RAR_ORDER.indexOf(x.rarity));
       setTimeout(() => { setCards(sorted); setSt('reveal'); trackAction('uft_pacote', battle.theme); }, 900);
     } catch (e) { setErr(e.message); setSt('error'); }
   };
+  const [reveal, setReveal] = useState(null);
   const flip = (i) => {
     if (i !== shown) return;
-    const r = cards[i]?.rarity; setShown(i + 1);
-    if (r === 'ultra' || r === 'lendaria') { sfxBoom(r === 'ultra' ? 3 : 2); sfxBell(); } else sfxPunch('b', .8);
+    const o = cards[i]; setShown(i + 1);
+    if (DECK[o?.card_key]?.major) { sfxBoom(o.rarity === 'ultra' ? 3 : 2); setTimeout(sfxBell, 1500); setTimeout(() => setReveal(o), 350); } else sfxPunch('b', .8);
   };
   const best = cards.slice(0, shown).find(c => c.rarity === 'ultra' || c.rarity === 'lendaria');
   return (
@@ -1086,9 +1065,9 @@ function PackModal({ battle, demo, onClose }) {
         {(st === 'idle' || st === 'tear') && (
           <>
             <h3 className="pk-h">Pacote da luta</h3>
-            <p className="uft-muted" style={{ margin: '0 0 1.2rem' }}>{battle.theme} · 3 cartas · pode vir Lendária</p>
+            <p className="uft-muted" style={{ margin: '0 0 1.2rem' }}>3 cartas de tarô · pode vir um Arcano Maior</p>
             <button className={`pk-pack ${st === 'tear' ? 'tear' : ''}`} onClick={open}>
-              <span className="pk-top" /><span className="pk-body"><b>UFT</b><small>ULTIMATE FIGHT TATTOO</small><em>{battle.theme}</em></span>
+              <span className="pk-top" /><span className="pk-body"><b>UFT</b><small>ARCANOS DA TINTA</small><em>{battle.theme}</em></span>
             </button>
             <p style={{ marginTop: '1.2rem', fontWeight: 900, letterSpacing: '.2em', fontSize: '.8rem', color: '#ffcc0d' }}>{st === 'tear' ? 'RASGANDO...' : 'TOCA PRA ABRIR'}</p>
           </>
@@ -1096,12 +1075,13 @@ function PackModal({ battle, demo, onClose }) {
         {st === 'reveal' && (
           <>
             <h3 className="pk-h">{shown >= cards.length ? (best ? `${RARITY[best.rarity].label.toUpperCase()}!` : 'Pacote aberto') : 'Vira as cartas'}</h3>
+            {reveal && <MajorReveal o={reveal} onDone={() => setReveal(null)} />}
             <div className="pk-row">
               {cards.map((c, i) => (
                 <div key={c.id} className={`pk-slot ${i < shown ? 'on' : ''} ${i === shown ? 'next' : ''}`} onClick={() => flip(i)} style={{ animationDelay: `${i * .12}s` }}>
                   <div className="pk-flip">
-                    <div className="pk-back"><b>UFT</b></div>
-                    <div className="pk-front"><TCard c={c} /></div>
+                    <div className="pk-back"><CardBack /></div>
+                    <div className="pk-front"><TarotCard o={c} /></div>
                   </div>
                 </div>
               ))}
@@ -1129,7 +1109,7 @@ function HandBar({ battle, side, voter, demo }) {
   useEffect(() => { if (!demo) cardsOn().then(setOn); }, [demo]);
   useEffect(() => {
     if (!on) return;
-    if (demo) { setCards(fakeCards(battle).map((c, i) => ({ ...c, id: 'h' + i }))); return; }
+    if (demo) { setCards(fakeCards().map((c, i) => ({ ...c, id: 'h' + i }))); return; }
     cardsApi(`?wallet=${walletToken()}`).then(j => setCards(j.cards || [])).catch(() => setCards([]));
   }, [on, demo, battle]);
   if (!on || !cards) return null;
@@ -1139,17 +1119,18 @@ function HandBar({ battle, side, voter, demo }) {
     try {
       if (!demo) await cardsApi('', { action: 'use', owned_id: c.id, battle_id: battle.id, side, voter, sid });
       setCards(cs => cs.map(x => x.id === c.id ? { ...x, last_used: todayBR() } : x));
-      if (demo) window.dispatchEvent(new CustomEvent('uft-demo-card', { detail: { n: c.power, side } }));
+      if (demo) window.dispatchEvent(new CustomEvent('uft-demo-card', { detail: { n: c.power, side, card: c.card_key } }));
+      if (DECK[c.card_key]?.major) window.dispatchEvent(new CustomEvent('uft-major', { detail: c }));
       trackAction('uft_card_use', c.rarity);
     } catch (e) { setMsg(e.message); }
     setBusy(null);
   };
   return (
     <div className="hand">
-      <div className="hand-h"><span>🎴 TEUS CARDS</span><small>toca numa carta pra soltar o poder dela (1x por dia)</small><Link to="/uft/album">álbum</Link></div>
+      <div className="hand-h"><span>🔮 TEUS ARCANOS</span><small>toca numa carta pra soltar a função dela na luta (1x por dia)</small><Link to="/uft/album">álbum</Link></div>
       {hand.length === 0 ? <p className="uft-muted" style={{ margin: 0, fontSize: '.85rem' }}>{cards.length ? 'Tuas cartas já foram usadas hoje. Amanhã recarrega!' : 'Tu ainda não tem cards. Bate nessa luta e abre o pacote no final!'}</p> : (
         <div className="hand-row">
-          {hand.map(c => <div key={c.id} className={`hand-c ${busy === c.id ? 'go' : ''}`}><TCard c={c} small onClick={() => !busy && use(c)} /></div>)}
+          {hand.map(c => <div key={c.id} className={`hand-c ${busy === c.id ? 'go' : ''}`}><TarotCard o={c} small onClick={() => !busy && use(c)} /></div>)}
         </div>
       )}
       {msg && <div className="ar-berr">{msg}</div>}
@@ -1166,7 +1147,7 @@ export function UFTAlbum({ Header }) {
   useEffect(() => { cardsOn().then(o => { setOn(o); if (o) cardsApi(`?wallet=${walletToken()}`).then(j => setCards(j.cards || [])).catch(() => setCards([])); else setCards([]); }); }, []);
   const list = (cards || []).filter(c => f === 'todas' || c.rarity === f).sort((x, y) => RAR_ORDER.indexOf(x.rarity) - RAR_ORDER.indexOf(y.rarity));
   const cnt = (r) => (cards || []).filter(c => c.rarity === r).length;
-  const artists = new Set((cards || []).map(c => c.def?.ig).filter(Boolean)).size;
+  const majors = new Set((cards || []).filter(c => DECK[c.card_key]?.major).map(c => c.card_key));
   return (
     <Shell Header={Header}>
       <section className="h3" style={{ minHeight: 'auto', paddingBottom: '3rem' }}>
@@ -1174,16 +1155,20 @@ export function UFTAlbum({ Header }) {
         <div style={{ position: 'relative', zIndex: 2, width: '100%', maxWidth: 1200, margin: '0 auto', textAlign: 'center' }}>
           <Link to="/uft" className="h3-k" style={{ textDecoration: 'none' }}>← Ultimate Fight Tattoo</Link>
           <h1 className="h3-logo" style={{ fontSize: 'clamp(3.5rem,10vw,7rem)' }}>ÁLBUM</h1>
-          <div className="h3-sub" style={{ fontSize: 'clamp(.8rem,1.8vw,1.1rem)' }}>Cards dos tatuadores</div>
+          <div className="h3-sub" style={{ fontSize: 'clamp(.8rem,1.8vw,1.1rem)' }}>Arcanos da Tinta</div>
           <div className="alb-stats">
             <div><b>{(cards || []).length}</b><small>cartas</small></div>
-            <div><b>{artists}</b><small>tatuadores</small></div>
+            <div><b>{majors.size}/22</b><small>arcanos maiores</small></div>
             <div><b style={{ color: '#ffcc0d' }}>{cnt('lendaria') + cnt('ultra')}</b><small>lendárias+</small></div>
           </div>
         </div>
       </section>
       <div className="uft-wrap" style={{ paddingBottom: '5rem' }}>
         {on === false && <div className="uft-note" style={{ marginTop: '1.5rem' }}>Os cards abrem em breve. Assim que estiverem ativos, cada luta que você bater rende um pacote.</div>}
+        <div className="sx" style={{ marginTop: '2.5rem' }}><div><small>Coleção</small><h2>Os 22 Arcanos Maiores</h2></div></div>
+        <div className="alb-majors">
+          {Array.from({ length: 22 }, (_, n) => { const k = 'm' + n, own = (cards || []).find(c => c.card_key === k); return <div key={k} className={`alb-m ${own ? 'on' : ''}`} onClick={() => own && setSel(own)}>{own ? <TarotCard o={own} small /> : <div className="alb-lock"><CardBack label={DECK[k].num} /></div>}</div>; })}
+        </div>
         <div className="alb-tabs">
           {['todas', ...RAR_ORDER].map(r => <button key={r} className={`alb-tab ${f === r ? 'on' : ''} ${r !== 'todas' ? 'r-' + r : ''}`} onClick={() => setF(r)}>{r === 'todas' ? 'Todas' : RARITY[r].label} <span>{r === 'todas' ? (cards || []).length : cnt(r)}</span></button>)}
         </div>
@@ -1192,16 +1177,16 @@ export function UFTAlbum({ Header }) {
             <Stage />
             <div className="poster-txt" style={{ marginTop: 0 }}>
               <h3>{cards.length ? 'Nenhuma carta dessa raridade ainda' : 'Teu álbum tá vazio'}</h3>
-              <p>Cada luta que você bate rende um pacote com 3 cards dos tatuadores. Quanto mais você bate, e se apoiar quem vence, mais chance de vir Lendária.</p>
+              <p>Cada luta que você bate rende um pacote com 3 cartas de tarô. Quanto mais você bate, e se apoiar quem vence, mais chance de vir um Arcano Maior.</p>
               <Link className="btn3" to="/uft">Ir pro ringue</Link>
             </div>
           </div>
         ) : (
-          <div className="alb-grid">{list.map(c => <div key={c.id} className="alb-c"><TCard c={c} dim={!usable(c)} onClick={() => setSel(c)} /></div>)}</div>
+          <div className="alb-grid">{list.map(c => <div key={c.id} className="alb-c"><TarotCard o={c} dim={!usable(c)} onClick={() => setSel(c)} /></div>)}</div>
         )}
         <p className="uft-muted" style={{ fontSize: '.8rem', marginTop: '2rem' }}>As cartas ficam guardadas neste aparelho. Cartas apagadas: usadas hoje, recarregam amanhã.</p>
       </div>
-      {sel && <div className="pk-bg" onClick={() => setSel(null)}><div style={{ width: 'min(340px,86vw)' }} onClick={e => e.stopPropagation()}><TCard c={sel} /></div></div>}
+      {sel && <div className="pk-bg" onClick={() => setSel(null)}><div style={{ width: 'min(340px,86vw)' }} onClick={e => e.stopPropagation()}><TarotCard o={sel} /></div></div>}
     </Shell>
   );
 }
