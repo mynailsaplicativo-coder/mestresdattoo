@@ -561,6 +561,10 @@ function useBattle(id) {
 
 // ============ SOM (sintetizado, sem arquivo) ============
 let AC = null;
+// saída geral do som (vai pra caixa de som e, na live, pro vídeo)
+let MASTER = null, STREAM_DEST = null;
+const OUT = (c) => { if (!MASTER || MASTER.context !== c) { MASTER = c.createGain(); MASTER.connect(c.destination); STREAM_DEST = null; } return MASTER; };
+function audioStream() { const c = ac(); if (!c) return null; OUT(c); if (!STREAM_DEST) { STREAM_DEST = c.createMediaStreamDestination(); MASTER.connect(STREAM_DEST); } return STREAM_DEST.stream; }
 const soundOn = () => { try { return localStorage.getItem('uft_mute') !== '1'; } catch { return true; } };
 function ac() { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); return AC; } catch { return null; } }
 function sfxPunch(side, power = 1) {
@@ -568,14 +572,14 @@ function sfxPunch(side, power = 1) {
   const o = c.createOscillator(), g = c.createGain();
   o.type = 'sine'; o.frequency.setValueAtTime((side === 'a' ? 190 : 160) * (1 + Math.random() * .15), t); o.frequency.exponentialRampToValueAtTime(42, t + .13);
   g.gain.setValueAtTime(.45 * power, t); g.gain.exponentialRampToValueAtTime(.001, t + .16);
-  o.connect(g).connect(c.destination); o.start(t); o.stop(t + .17);
+  o.connect(g).connect(OUT(c)); o.start(t); o.stop(t + .17);
   const len = Math.floor(c.sampleRate * .06), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
   for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
-  const n = c.createBufferSource(), ng = c.createGain(); n.buffer = buf; ng.gain.value = .22 * power; n.connect(ng).connect(c.destination); n.start(t);
+  const n = c.createBufferSource(), ng = c.createGain(); n.buffer = buf; ng.gain.value = .22 * power; n.connect(ng).connect(OUT(c)); n.start(t);
 }
 function sfxBell() {
   if (!soundOn() || !AC) return; const c = AC, t = c.currentTime;
-  [523, 1046, 1568, 2093].forEach((f, i) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f; g.gain.setValueAtTime(.18 / (i + 1), t); g.gain.exponentialRampToValueAtTime(.001, t + 1.8); o.connect(g).connect(c.destination); o.start(t); o.stop(t + 1.9); });
+  [523, 1046, 1568, 2093].forEach((f, i) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f; g.gain.setValueAtTime(.18 / (i + 1), t); g.gain.exponentialRampToValueAtTime(.001, t + 1.8); o.connect(g).connect(OUT(c)); o.start(t); o.stop(t + 1.9); });
 }
 
 function sfxBoom(tier = 1) {
@@ -583,11 +587,11 @@ function sfxBoom(tier = 1) {
   const o = c.createOscillator(), g = c.createGain();
   o.type = 'sawtooth'; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(30, t + .9);
   g.gain.setValueAtTime(.35, t); g.gain.exponentialRampToValueAtTime(.001, t + 1);
-  o.connect(g).connect(c.destination); o.start(t); o.stop(t + 1.05);
+  o.connect(g).connect(OUT(c)); o.start(t); o.stop(t + 1.05);
   const len = Math.floor(c.sampleRate * (.4 + tier * .3)), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
   for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.5);
   const n = c.createBufferSource(), ng = c.createGain(), f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900;
-  n.buffer = buf; ng.gain.value = .5; n.connect(f).connect(ng).connect(c.destination); n.start(t);
+  n.buffer = buf; ng.gain.value = .5; n.connect(f).connect(ng).connect(OUT(c)); n.start(t);
 }
 const fmtLeft = (s) => { s = Math.max(0, s); if (s >= 3600) return `${Math.floor(s / 3600)}h${String(Math.floor(s % 3600 / 60)).padStart(2, '0')}`; if (s >= 60) return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; return String(s); };
 const first = (s) => (s || '').trim().split(/\s+/)[0] || '';
@@ -1029,6 +1033,10 @@ const todayBR = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 1
 const usable = (c) => !c.last_used || c.last_used < todayBR();
 const markTapped = (id) => { try { localStorage.setItem('uft_t_' + id, '1'); } catch { /* */ } };
 const didTap = (id) => { try { return localStorage.getItem('uft_t_' + id) === '1'; } catch { return false; } };
+// cartas do modo treino ficam salvas neste aparelho
+const DEMO_KEY = 'uft_demo_cards';
+const demoCards = () => { try { return JSON.parse(localStorage.getItem(DEMO_KEY) || '[]'); } catch { return []; } };
+const saveDemo = (cs) => { try { localStorage.setItem(DEMO_KEY, JSON.stringify([...cs.map(c => ({ ...c, demo: true, created_at: new Date().toISOString() })), ...demoCards()].slice(0, 300))); } catch { /* sem espaço */ } };
 const fakeCards = () => [0, 1, 2].map((i) => {
   const r = i === 2 ? (Math.random() < .5 ? 'ultra' : 'lendaria') : RAR_ORDER[2 + Math.floor(Math.random() * 3)];
   const keys = BY_RARITY[r]; const k = keys[Math.floor(Math.random() * keys.length)];
@@ -1045,7 +1053,7 @@ function PackModal({ battle, demo, onClose }) {
     if (st !== 'idle') return;
     setSt('tear'); ac(); sfxPunch('a', 1.4);
     try {
-      const j = demo ? { cards: fakeCards() } : await cardsApi('', { action: 'open', battle_id: battle.id, sid });
+      const j = demo ? { cards: (() => { const cs = fakeCards(); saveDemo(cs); return cs; })() } : await cardsApi('', { action: 'open', battle_id: battle.id, sid });
       const sorted = [...j.cards].sort((x, y) => RAR_ORDER.indexOf(y.rarity) - RAR_ORDER.indexOf(x.rarity));
       setTimeout(() => { setCards(sorted); setSt('reveal'); trackAction('uft_pacote', battle.theme); }, 900);
     } catch (e) { setErr(e.message); setSt('error'); }
@@ -1144,7 +1152,7 @@ export function UFTAlbum({ Header }) {
   const [on, setOn] = useState(null);
   const [f, setF] = useState('todas');
   const [sel, setSel] = useState(null);
-  useEffect(() => { cardsOn().then(o => { setOn(o); if (o) cardsApi(`?wallet=${walletToken()}`).then(j => setCards(j.cards || [])).catch(() => setCards([])); else setCards([]); }); }, []);
+  useEffect(() => { cardsOn().then(o => { setOn(o); const d = demoCards(); if (o) cardsApi(`?wallet=${walletToken()}`).then(j => setCards([...(j.cards || []), ...d])).catch(() => setCards(d)); else setCards(d); }); }, []);
   const list = (cards || []).filter(c => f === 'todas' || c.rarity === f).sort((x, y) => RAR_ORDER.indexOf(x.rarity) - RAR_ORDER.indexOf(y.rarity));
   const cnt = (r) => (cards || []).filter(c => c.rarity === r).length;
   const majors = new Set((cards || []).filter(c => DECK[c.card_key]?.major).map(c => c.card_key));
@@ -1164,7 +1172,7 @@ export function UFTAlbum({ Header }) {
         </div>
       </section>
       <div className="uft-wrap" style={{ paddingBottom: '5rem' }}>
-        {on === false && <div className="uft-note" style={{ marginTop: '1.5rem' }}>Os cards abrem em breve. Assim que estiverem ativos, cada luta que você bater rende um pacote.</div>}
+        {on === false && <div className="uft-note" style={{ marginTop: '1.5rem' }}>As cartas do modo treino ficam salvas só neste aparelho. Os pacotes valendo abrem em breve: cada luta ao vivo que você bater rende um pacote.</div>}
         <div className="sx" style={{ marginTop: '2.5rem' }}><div><small>Coleção</small><h2>Os 22 Arcanos Maiores</h2></div></div>
         <div className="alb-majors">
           {Array.from({ length: 22 }, (_, n) => { const k = 'm' + n, own = (cards || []).find(c => c.card_key === k); return <div key={k} className={`alb-m ${own ? 'on' : ''}`} onClick={() => own && setSel(own)}>{own ? <TarotCard o={own} small /> : <div className="alb-lock"><CardBack label={DECK[k].num} /></div>}</div>; })}
@@ -1254,6 +1262,234 @@ async function autopilot() {
     const st = new Date(t + COUNTDOWN_SEC * 1000);
     await supabase.from('uft_battles').update({ status: 'live', starts_at: st.toISOString(), ends_at: new Date(st.getTime() + (nx.duration_sec || 60) * 1000).toISOString() }).eq('id', nx.id).eq('status', 'ready');
   } catch { /* tenta de novo no próximo ciclo */ } finally { autoBusy = false; }
+}
+
+// ============ ESTÚDIO DA LIVE 24H (transmite direto do navegador, sem OBS) ============
+const W = 1280, H = 720;
+const imgCache = {};
+const loadImg = (src) => {
+  if (!src) return null;
+  if (imgCache[src]) return imgCache[src];
+  const im = new Image(); im.crossOrigin = 'anonymous'; im.src = src; imgCache[src] = im; return im;
+};
+const okImg = (im) => im && im.complete && im.naturalWidth > 0;
+function cover(ctx, im, x, y, w, h) {
+  const r = Math.max(w / im.naturalWidth, h / im.naturalHeight), iw = im.naturalWidth * r, ih = im.naturalHeight * r;
+  ctx.drawImage(im, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih);
+}
+function rrect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+const nmOf = (b, s) => (b?.[s + '_ig'] ? '@' + b[s + '_ig'] : b?.[s + '_name'] || (s === 'a' ? 'Canto laranja' : 'Canto roxo'));
+
+// desenha um quadro da transmissão
+function drawFrame(ctx, st) {
+  const t = performance.now() / 1000, { b, score, feed, queue, fx } = st;
+  const ph = b ? phaseOf(b) : 'idle';
+  // fundo de arena
+  const g = ctx.createRadialGradient(W / 2, H * .45, 40, W / 2, H * .5, W * .75);
+  g.addColorStop(0, '#2a1606'); g.addColorStop(.5, '#0d0805'); g.addColorStop(1, '#000');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // holofotes
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  [[-.35, '#ff7a1a'], [.35, '#b14bff']].forEach(([o, c], i) => {
+    const sw = Math.sin(t * .6 + i * 2) * 120;
+    const lg = ctx.createLinearGradient(W / 2 + o * W, 0, W / 2 + sw, H);
+    lg.addColorStop(0, c + '55'); lg.addColorStop(1, 'transparent');
+    ctx.fillStyle = lg; ctx.beginPath(); ctx.moveTo(W / 2 + o * W - 40, 0); ctx.lineTo(W / 2 + o * W + 40, 0); ctx.lineTo(W / 2 + sw + 260, H); ctx.lineTo(W / 2 + sw - 260, H); ctx.fill();
+  });
+  // brasas
+  for (let i = 0; i < 40; i++) { const x = (i * 97 + t * 20 * (1 + i % 3)) % W, y = H - ((t * 30 * (1 + i % 4) + i * 53) % H); ctx.fillStyle = i % 2 ? '#ffb347' : '#b14bff'; ctx.globalAlpha = .25 + (i % 5) * .08; ctx.beginPath(); ctx.arc(x, y, 1 + i % 3, 0, 6.28); ctx.fill(); }
+  ctx.restore(); ctx.globalAlpha = 1;
+  // octógono no chão
+  ctx.save(); ctx.translate(W / 2, H * .9); ctx.scale(1, .28); ctx.strokeStyle = 'rgba(255,204,13,.35)'; ctx.lineWidth = 4; ctx.beginPath();
+  for (let i = 0; i <= 8; i++) { const a = Math.PI / 4 * i + Math.PI / 8; ctx[i ? 'lineTo' : 'moveTo'](Math.cos(a) * 520, Math.sin(a) * 520); } ctx.stroke(); ctx.restore();
+
+  // marca
+  ctx.textAlign = 'left'; ctx.fillStyle = '#ffcc0d'; ctx.font = '900 34px Anton, Impact, sans-serif'; ctx.fillText('UFT', 36, 58);
+  ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.font = '600 14px Oswald, sans-serif'; ctx.fillText('ULTIMATE FIGHT TATTOO · MESTRES DA TATTOO', 100, 52);
+  // selo AO VIVO
+  ctx.fillStyle = '#e11d48'; rrect(ctx, W - 170, 26, 134, 38, 19); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.globalAlpha = .5 + .5 * Math.abs(Math.sin(t * 3)); ctx.beginPath(); ctx.arc(W - 148, 45, 7, 0, 6.28); ctx.fill(); ctx.globalAlpha = 1;
+  ctx.font = '700 18px Oswald, sans-serif'; ctx.fillText('AO VIVO 24H', W - 134, 52);
+
+  if (!b) {
+    ctx.textAlign = 'center'; ctx.fillStyle = '#ffcc0d'; ctx.font = '900 76px Anton, Impact, sans-serif'; ctx.fillText('PRÓXIMA LUTA EM BREVE', W / 2, H * .38);
+    ctx.fillStyle = '#fff'; ctx.font = '600 26px Oswald, sans-serif';
+    ctx.fillText(queue.length ? `${queue.length} luta${queue.length > 1 ? 's' : ''} na fila do ringue` : 'Tatuador: desafie alguém em mestresdatattoo.com/uft', W / 2, H * .38 + 56);
+    queue.slice(0, 3).forEach((q, i) => { ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.font = '500 22px Oswald, sans-serif'; ctx.fillText(`${nmOf(q, 'a')}  ×  ${nmOf(q, 'b')}`, W / 2, H * .58 + i * 36); });
+  } else {
+    // lutadores
+    const left = Math.max(0, (new Date(ph === 'countdown' ? b.starts_at : b.ends_at) - Date.now()) / 1000);
+    const tot = Math.max(1, score.a + score.b), pa = score.a / tot;
+    const lead = score.a === score.b ? null : score.a > score.b ? 'a' : 'b';
+    const winner = ph === 'over' ? lead : null;
+    [['a', 150, '#ff7a1a'], ['b', W - 150 - 300, '#b14bff']].forEach(([s, x, c]) => {
+      const im = loadImg(b[s + '_photo']); const hit = fx.hit[s] > t - .18;
+      const y = 150 + Math.sin(t * 1.4 + (s === 'a' ? 0 : 2)) * 6 + (hit ? 6 : 0), w = 300, h = 400;
+      ctx.save(); ctx.translate(x + w / 2, y + h / 2); ctx.rotate((s === 'a' ? -1 : 1) * .03 + (hit ? (Math.random() - .5) * .05 : 0)); ctx.translate(-w / 2, -h / 2);
+      if (winner && winner !== s) ctx.globalAlpha = .35;
+      ctx.shadowColor = c; ctx.shadowBlur = lead === s ? 50 : 20;
+      ctx.fillStyle = '#ffcc0d'; rrect(ctx, -6, -6, w + 12, h + 12, 16); ctx.fill(); ctx.shadowBlur = 0;
+      ctx.save(); rrect(ctx, 0, 0, w, h, 12); ctx.clip(); ctx.fillStyle = '#111'; ctx.fillRect(0, 0, w, h);
+      if (okImg(im)) cover(ctx, im, 0, 0, w, h);
+      const sh = ctx.createLinearGradient(0, h * .55, 0, h); sh.addColorStop(0, 'transparent'); sh.addColorStop(1, 'rgba(0,0,0,.9)'); ctx.fillStyle = sh; ctx.fillRect(0, 0, w, h);
+      if (hit) { ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(0, 0, w, h); }
+      ctx.restore();
+      ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.font = '900 28px Anton, Impact, sans-serif'; ctx.fillText(nmOf(b, s).slice(0, 20).toUpperCase(), w / 2, h - 46);
+      ctx.fillStyle = c; ctx.font = '700 15px Oswald, sans-serif'; ctx.fillText((b[s + '_label'] || '').toUpperCase(), w / 2, h - 20);
+      ctx.restore(); ctx.globalAlpha = 1;
+    });
+    // barra de força
+    const bx = 150, bw = W - 300, by = 96;
+    ctx.fillStyle = 'rgba(255,255,255,.08)'; rrect(ctx, bx, by, bw, 26, 13); ctx.fill();
+    const ga = ctx.createLinearGradient(bx, 0, bx + bw * pa, 0); ga.addColorStop(0, '#ff5a00'); ga.addColorStop(1, '#ffb347');
+    ctx.fillStyle = ga; rrect(ctx, bx, by, Math.max(26, bw * pa), 26, 13); ctx.fill();
+    const gb = ctx.createLinearGradient(bx + bw * pa, 0, bx + bw, 0); gb.addColorStop(0, '#d29bff'); gb.addColorStop(1, '#8b2cff');
+    ctx.fillStyle = gb; rrect(ctx, bx + bw * pa, by, Math.max(26, bw * (1 - pa)), 26, 13); ctx.fill();
+    ctx.font = '900 30px Anton, Impact, sans-serif'; ctx.fillStyle = '#fff';
+    ctx.textAlign = 'left'; ctx.fillText(String(score.a), bx, by - 10); ctx.textAlign = 'right'; ctx.fillText(String(score.b), bx + bw, by - 10);
+    // relógio
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(W / 2, 112, 46, 0, 6.28); ctx.fill(); ctx.strokeStyle = '#ffcc0d'; ctx.lineWidth = 4; ctx.stroke();
+    ctx.fillStyle = left < 10 && ph === 'fight' ? '#ff4d4d' : '#ffcc0d'; ctx.font = '900 40px Anton, Impact, sans-serif';
+    ctx.fillText(ph === 'over' ? 'FIM' : String(Math.ceil(left)), W / 2, 127);
+    ctx.fillStyle = '#fff'; ctx.font = '600 16px Oswald, sans-serif'; ctx.fillText(`${score.voters || 0} NA LUTA · ${b.theme || ''}`.toUpperCase(), W / 2, 186);
+    // centro
+    if (ph === 'countdown') { const n = Math.ceil(left); const sc = 1 + (left % 1) * .5; ctx.save(); ctx.translate(W / 2, H * .55); ctx.scale(sc, sc); ctx.fillStyle = '#ffcc0d'; ctx.shadowColor = '#ffcc0d'; ctx.shadowBlur = 40; ctx.font = '900 180px Anton, Impact, sans-serif'; ctx.fillText(String(n), 0, 60); ctx.restore(); ctx.fillStyle = '#fff'; ctx.font = '700 26px Oswald, sans-serif'; ctx.fillText('ESCOLHE TEU LADO E BATE!', W / 2, H * .55 + 120); }
+    else if (ph === 'fight') { ctx.fillStyle = '#ffcc0d'; ctx.shadowColor = '#ff7a1a'; ctx.shadowBlur = 30; ctx.font = '900 110px Anton, Impact, sans-serif'; ctx.fillText('VS', W / 2, H * .6); ctx.shadowBlur = 0; }
+    else if (ph === 'over') {
+      ctx.save(); ctx.shadowColor = '#ffcc0d'; ctx.shadowBlur = 40; ctx.fillStyle = '#ffcc0d'; ctx.font = '900 74px Anton, Impact, sans-serif';
+      ctx.fillText(winner ? `${nmOf(b, winner).toUpperCase()} VENCEU` : 'EMPATE', W / 2, H * .55); ctx.restore();
+      ctx.fillStyle = '#fff'; ctx.font = '600 22px Oswald, sans-serif'; ctx.fillText(`${score.a} × ${score.b} golpes`, W / 2, H * .55 + 44);
+    }
+    // golpe especial na tela
+    if (fx.boost && fx.boost.t > t - 2.4) {
+      const k = Math.min(1, (t - fx.boost.t) * 4), c = fx.boost.side === 'a' ? '#ff7a1a' : '#b14bff';
+      ctx.save(); ctx.globalAlpha = 1 - Math.max(0, (t - fx.boost.t - 1.8) / .6); ctx.translate(W / 2, H * .42); ctx.scale(2 - k, 2 - k); ctx.rotate(-.06);
+      ctx.fillStyle = c; ctx.shadowColor = c; ctx.shadowBlur = 50; ctx.font = '900 64px Anton, Impact, sans-serif'; ctx.fillText(`+${fx.boost.n} GOLPE ESPECIAL`, 0, 0);
+      ctx.shadowBlur = 0; ctx.fillStyle = '#fff'; ctx.font = '700 26px Oswald, sans-serif'; ctx.fillText(`por ${fx.boost.voter}`, 0, 40); ctx.restore();
+    }
+    // feed
+    ctx.textAlign = 'left';
+    feed.slice(0, 6).forEach((f, i) => { ctx.globalAlpha = 1 - i * .14; ctx.fillStyle = f.side === 'a' ? '#ffb347' : '#d29bff'; ctx.font = (f.boost ? '700 ' : '500 ') + '17px Oswald, sans-serif'; ctx.fillText(`${f.boost ? '⚡ ' : ''}${f.voter} +${f.n}`, 476, 580 + i * 22); });
+    ctx.globalAlpha = 1;
+  }
+  // faixa de chamada
+  ctx.fillStyle = '#ffcc0d'; ctx.fillRect(0, H - 48, W, 48);
+  ctx.fillStyle = '#111'; ctx.font = '900 24px Anton, Impact, sans-serif'; ctx.textAlign = 'left';
+  const msg = '  VOTE AO VIVO EM MESTRESDATATTOO.COM/UFT  ·  TOCA NO TEU LADO PRA BATER  ·  ABRE TEU PACOTE DE ARCANOS NO FIM DA LUTA  ·  TATUADOR: DESAFIE QUEM VOCÊ QUISER  ·';
+  const mw = ctx.measureText(msg).width, off = (t * 90) % mw;
+  ctx.fillText(msg, -off, H - 15); ctx.fillText(msg, mw - off, H - 15);
+}
+
+// manda o vídeo pro servidor de live (protocolo WHIP: Cloudflare Stream, etc.)
+async function whipPublish(url, stream, onState) {
+  const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }], bundlePolicy: 'max-bundle' });
+  stream.getTracks().forEach(tr => pc.addTransceiver(tr, { direction: 'sendonly' }));
+  pc.onconnectionstatechange = () => onState(pc.connectionState);
+  await pc.setLocalDescription(await pc.createOffer());
+  await new Promise(res => { if (pc.iceGatheringState === 'complete') return res(); const t = setTimeout(res, 2500); pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); res(); } }); });
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/sdp' }, body: pc.localDescription.sdp });
+  if (!r.ok) { pc.close(); throw new Error(`O servidor da live recusou (${r.status}). Confere a URL WHIP.`); }
+  await pc.setRemoteDescription({ type: 'answer', sdp: await r.text() });
+  const loc = r.headers.get('Location');
+  return { pc, stop: async () => { pc.close(); if (loc) fetch(new URL(loc, url), { method: 'DELETE' }).catch(() => {}); } };
+}
+
+function StudioFeed({ id, onData }) {
+  const { b, score, feed } = useBattle(id);
+  useEffect(() => { onData({ b, score, feed }); }, [b, score, feed, onData]);
+  return null;
+}
+
+export function UFTStudio({ Header }) {
+  const { list } = useBattles();
+  const cvRef = useRef(null);
+  const st = useRef({ b: null, score: { a: 0, b: 0, voters: 0 }, feed: [], queue: [], fx: { hit: { a: 0, b: 0 }, boost: null } });
+  const [url, setUrl] = useState(() => { try { return localStorage.getItem('uft_whip') || ''; } catch { return ''; } });
+  const [live, setLive] = useState(false);
+  const [state, setState] = useState('parado');
+  const [err, setErr] = useState('');
+  const conn = useRef(null); const lastFeed = useRef(null); const wake = useRef(null);
+  const demo = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('demo');
+  const cur = demo ? st.current.b : pickCurrent(list);
+  const curId = demo ? 'demo' : cur?.id || null;
+  st.current.queue = (list || []).filter(x => x.status === 'ready');
+  if (!curId) st.current.b = null;
+
+  // mantém o ringue andando sozinho enquanto o estúdio estiver aberto
+  useEffect(() => { autopilot(); const t = setInterval(autopilot, 10000); return () => clearInterval(t); }, []);
+
+  const onData = useCallback(({ b, score, feed }) => {
+    const S = st.current; S.b = b || null; S.score = score; S.feed = feed;
+    const top = feed[0];
+    if (top && top.k !== lastFeed.current) {
+      lastFeed.current = top.k; const t = performance.now() / 1000;
+      S.fx.hit[top.side] = t;
+      if (top.boost) { S.fx.boost = { ...top, t }; sfxBoom(top.n >= 150 ? 3 : 2); } else sfxPunch(top.side, .6);
+    }
+  }, []);
+
+  // desenha a 30 quadros por segundo
+  useEffect(() => {
+    const ctx = cvRef.current.getContext('2d'); let raf, last = 0;
+    const loop = (ms) => { raf = requestAnimationFrame(loop); if (ms - last < 33) return; last = ms; drawFrame(ctx, st.current); };
+    raf = requestAnimationFrame(loop);
+    // aba em segundo plano: o navegador segura o requestAnimationFrame, então um timer mantém o vídeo andando
+    const bg = setInterval(() => { if (document.hidden) drawFrame(ctx, st.current); }, 66);
+    return () => { cancelAnimationFrame(raf); clearInterval(bg); };
+  }, []);
+
+  // sino quando a luta começa
+  const ph = cur ? phaseOf(cur) : 'idle';
+  const lastPh = useRef(ph);
+  useEffect(() => { if (lastPh.current !== ph && (ph === 'fight' || ph === 'over')) sfxBell(); lastPh.current = ph; }, [ph]);
+  useTick(1000);
+
+  const start = async () => {
+    setErr('');
+    if (!/^https:\/\//.test(url)) { setErr('Cola a URL WHIP do Cloudflare (começa com https://).'); return; }
+    try { localStorage.setItem('uft_whip', url); } catch { /* ok */ }
+    try {
+      const v = cvRef.current.captureStream(30);
+      const a = audioStream(); a?.getAudioTracks().forEach(tr => v.addTrack(tr));
+      setState('conectando');
+      conn.current = await whipPublish(url, v, (s) => {
+        setState(s);
+        if ((s === 'failed' || s === 'disconnected') && conn.current) setTimeout(() => { if (conn.current) { conn.current.stop(); conn.current = null; start(); } }, 5000);
+      });
+      setLive(true);
+      try { wake.current = await navigator.wakeLock?.request('screen'); } catch { /* sem trava de tela */ }
+      trackAction('uft_live_start');
+    } catch (e) { setErr(e.message || 'Não conectou.'); setState('parado'); }
+  };
+  const stop = async () => { const c = conn.current; conn.current = null; await c?.stop(); setLive(false); setState('parado'); wake.current?.release?.(); };
+  useEffect(() => () => { conn.current?.stop(); }, []);
+
+  return (
+    <Shell Header={Header}>
+      {curId && <StudioFeed key={curId} id={curId} onData={onData} />}
+      <div className="uft-wrap" style={{ maxWidth: 1100, margin: '0 auto', padding: '2rem 1rem 4rem' }}>
+        <Link to="/uft" className="h3-k" style={{ textDecoration: 'none' }}>← UFT</Link>
+        <h1 className="h3-logo" style={{ fontSize: 'clamp(2.4rem,6vw,4rem)', margin: '.3rem 0' }}>ESTÚDIO DA LIVE</h1>
+        <p className="uft-muted">Esta aba gera o vídeo das lutas e manda direto pro YouTube, sem OBS. Deixa ela aberta num computador ligado na tomada (Chrome).</p>
+        <canvas ref={cvRef} width={W} height={H} style={{ width: '100%', aspectRatio: '16/9', borderRadius: 14, border: '2px solid #ffcc0d', background: '#000', display: 'block', margin: '1rem 0' }} />
+        <div style={{ display: 'flex', gap: '.6rem', flexWrap: 'wrap', alignItems: 'center' }}>
+          <input type="password" value={url} onChange={e => setUrl(e.target.value.trim())} placeholder="URL WHIP do Cloudflare Stream" disabled={live}
+            style={{ flex: '1 1 340px', padding: '.8rem 1rem', borderRadius: 10, border: '1px solid rgba(255,255,255,.2)', background: '#0d0d0d', color: '#fff' }} />
+          {!live ? <button className="btn3" onClick={start}>📡 Começar a live</button> : <button className="btn3 ghost" onClick={stop}>■ Parar</button>}
+          <span style={{ fontWeight: 800, color: live && state === 'connected' ? '#22c55e' : '#ffcc0d' }}>{live && state === 'connected' ? '● NO AR' : state}</span>
+        </div>
+        {err && <p style={{ color: '#ff6b6b', fontWeight: 700 }}>{err}</p>}
+        <div className="uft-note" style={{ marginTop: '1.5rem', lineHeight: 1.7 }}>
+          <b>Configurar uma vez:</b><br />
+          1. No Cloudflare, abra <b>Stream → Live inputs → Create live input</b>.<br />
+          2. Dentro dele, em <b>Outputs</b>, adicione o YouTube: URL <code>rtmp://a.rtmp.youtube.com/live2</code> + a chave da transmissão do YouTube Studio.<br />
+          3. Copie a <b>WebRTC (WHIP) URL</b> do live input e cole aqui em cima. Ela fica salva só neste navegador.<br />
+          4. Clique em <b>Começar a live</b>. Se a internet cair, o estúdio reconecta sozinho.
+        </div>
+      </div>
+    </Shell>
+  );
 }
 
 // Selo flutuante "AO VIVO" em todas as páginas do site
@@ -1615,6 +1851,10 @@ export function UFTAdmin() {
   return (
     <div className="uft uft-adm" style={{ background: 'transparent', minHeight: 0 }}>
       <style>{CSS}</style>
+      <div className="uft-card" style={{ display: 'flex', gap: '1rem', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', marginBottom: '1.5rem', borderColor: '#ffcc0d' }}>
+        <div><b style={{ color: '#ffcc0d' }}>📡 Live 24h no YouTube</b><div className="uft-muted" style={{ fontSize: '.85rem' }}>Abra o estúdio num computador ligado e as lutas vão pro canal sem OBS.</div></div>
+        <a className="uft-btn red" href="/uft/live" target="_blank" rel="noreferrer">Abrir estúdio da live</a>
+      </div>
       <div className="uft-card" style={{ display: 'grid', gap: '1rem', marginBottom: '1.5rem' }}>
         <h3 style={{ margin: 0 }}><Swords size={16} style={{ verticalAlign: -2, color: '#ffcc0d' }} /> Nova batalha UFT</h3>
         <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '1rem' }}>
