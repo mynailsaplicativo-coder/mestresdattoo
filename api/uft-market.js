@@ -1,7 +1,7 @@
-// UFT · MERCADO DE CARTAS (Arcanos da Tinta) com pagamento PIX (Asaas)
-// - Anunciar carta: preço entre o piso e o teto da raridade
-// - Comprar: gera um PIX do valor da carta; quando cai, a carta muda de dono
-// - Vendedor recebe 70% em Tinta na carteira (1 Tinta = R$ 0,01), plataforma fica com 30%
+// UFT · MERCADO DE CARTAS (Arcanos da Tinta) com PIX (Asaas) e regra de lote
+// - Abaixo de R$ 5,00: só em lote de 3 cartas ou mais
+// - Carta comum: sempre em lote de 3 ou mais (sozinha nunca passa de R$ 3,00)
+// - Comprador paga PIX; vendedor recebe 70% em Tinta (1 Tinta = R$ 0,01); plataforma 30%
 import { hashToken, hasDb, configured, sb, rpc, asaas, customerId } from './_uft.js';
 
 // Valor de cada raridade em centavos de real (piso = revenda, teto = compra)
@@ -14,19 +14,41 @@ export const CARD_VALUE = {
 };
 const SELLER_PCT = 70;
 const RESERVE_MIN = 30;
+const LOTE_MINIMO = 3;          // cartas por lote quando a venda é barata
+const LOTE_VALOR_MIN = 500;     // R$ 5,00
+const LOTE_MIN_RARITY = { comum: 3 };
 
 const todayBR = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
 const brl = (cents) => (cents / 100).toFixed(2);
 const bad = (res, code, msg) => res.status(code).json({ error: msg });
 
 async function releaseExpired() {
-  const now = new Date().toISOString();
   try {
-    await sb(`uft_market_listings?status=eq.reserved&reserved_until=lt.${now}`, {
+    await sb(`uft_market_listings?status=eq.reserved&reserved_until=lt.${new Date().toISOString()}`, {
       method: 'PATCH',
       body: JSON.stringify({ status: 'active', reserved_until: null }),
     });
   } catch { /* sem problema */ }
+}
+
+// Junta os dados das cartas de cada anúncio
+async function hydrate(listings) {
+  if (!listings || !listings.length) return [];
+  const ids = listings.map(l => l.id);
+  const items = await sb(`uft_market_listing_cards?listing_id=in.(${ids.join(',')})&select=listing_id,owned_id`);
+  const ownedIds = [...new Set((items || []).map(i => i.owned_id))];
+  const owned = ownedIds.length
+    ? await sb(`uft_owned?id=in.(${ownedIds.join(',')})&select=id,card_key,rarity,power,serial`)
+    : [];
+  const byId = new Map((owned || []).map(o => [o.id, o]));
+  const byListing = new Map();
+  for (const it of (items || [])) {
+    const arr = byListing.get(it.listing_id) || [];
+    const card = byId.get(it.owned_id);
+    if (card) arr.push(card);
+    byListing.set(it.listing_id, arr);
+  }
+  return listings.map(l => ({ ...l, cards: byListing.get(l.id) || [] }));
 }
 
 export default async function handler(req, res) {
@@ -44,8 +66,9 @@ export default async function handler(req, res) {
       await releaseExpired();
       const rarity = String(req.query.rarity || '');
       const extra = rarity ? `&rarity=eq.${encodeURIComponent(rarity)}` : '';
-      const listings = await sb(`uft_market_listings?status=eq.active${extra}&select=id,seller_hash,card_key,rarity,price_brl_cents,created_at&order=price_brl_cents.asc&limit=120`);
-      return res.json({ listings: listings || [], values: CARD_VALUE, seller_pct: SELLER_PCT, ready: configured() });
+      const listings = await sb(`uft_market_listings?status=eq.active${extra}&select=id,seller_hash,rarity,cards_count,price_brl_cents,created_at&order=price_brl_cents.asc&limit=60`);
+      const full = await hydrate(listings);
+      return res.json({ listings: full, values: CARD_VALUE, seller_pct: SELLER_PCT, lote_min: LOTE_MINIMO, lote_valor_min: LOTE_VALOR_MIN, ready: configured() });
     }
 
     if (!hash) return bad(res, 400, 'Carteira inválida. Abre o site no mesmo navegador de sempre.');
@@ -54,8 +77,9 @@ export default async function handler(req, res) {
     if (req.method === 'GET' && req.query.mine) {
       await releaseExpired();
       const owned = await sb(`uft_owned?token_hash=eq.${hash}&select=id,card_key,rarity,power,serial,last_used,market_listing_id&order=created_at.desc&limit=300`);
-      const listings = await sb(`uft_market_listings?seller_hash=eq.${hash}&status=in.(active,reserved)&select=id,owned_id,card_key,rarity,price_brl_cents,status,created_at&order=created_at.desc&limit=200`);
-      return res.json({ owned: owned || [], listings: listings || [], values: CARD_VALUE, seller_pct: SELLER_PCT });
+      const listings = await sb(`uft_market_listings?seller_hash=eq.${hash}&status=in.(active,reserved)&select=id,rarity,cards_count,price_brl_cents,status,created_at&order=created_at.desc&limit=100`);
+      const full = await hydrate(listings);
+      return res.json({ owned: owned || [], listings: full, values: CARD_VALUE, seller_pct: SELLER_PCT, lote_min: LOTE_MINIMO, lote_valor_min: LOTE_VALOR_MIN });
     }
 
     // ---------------- STATUS DE UM PEDIDO (PIX) ----------------
@@ -66,7 +90,7 @@ export default async function handler(req, res) {
       if (!o) return bad(res, 404, 'Pedido não encontrado.');
       if (o.buyer_hash !== hash) return bad(res, 403, 'Esse pedido não é seu.');
       if (o.status === 'paid') {
-        const [sale] = await sb(`uft_market_sales?listing_id=eq.${o.listing_id}&select=card_key,rarity,price_brl_cents&limit=1`);
+        const [sale] = await sb(`uft_market_sales?listing_id=eq.${o.listing_id}&select=rarity,cards_count,price_brl_cents&limit=1`);
         return res.json({ status: 'paid', sale });
       }
       if (o.status === 'refund') return res.json({ status: 'refund' });
@@ -80,34 +104,47 @@ export default async function handler(req, res) {
       return res.json({ status: out?.status || 'paid', ...out });
     }
 
-    // ---------------- ANUNCIAR ----------------
+    // ---------------- ANUNCIAR (1 carta ou lote) ----------------
     if (req.method === 'POST' && body.action === 'list') {
-      const ownedId = Number(body.owned_id);
+      const ids = [...new Set((body.owned_ids || []).map(Number).filter(Boolean))].slice(0, 20);
       const price = Math.round(Number(body.price_brl_cents));
-      if (!ownedId || !price) return bad(res, 400, 'Pedido inválido.');
+      if (!ids.length || !price) return bad(res, 400, 'Pedido inválido.');
 
-      const [c] = await sb(`uft_owned?id=eq.${ownedId}&token_hash=eq.${hash}&select=id,card_key,rarity,market_listing_id`);
-      if (!c) return bad(res, 404, 'Essa carta não está na tua coleção.');
-      if (c.market_listing_id) return bad(res, 409, 'Essa carta já está à venda.');
+      const cards = await sb(`uft_owned?id=in.(${ids.join(',')})&token_hash=eq.${hash}&select=id,card_key,rarity,market_listing_id`);
+      if ((cards || []).length !== ids.length) return bad(res, 404, 'Alguma dessas cartas não está na tua coleção.');
+      if (cards.some(c => c.market_listing_id)) return bad(res, 409, 'Uma dessas cartas já está à venda. Cancela o anúncio antigo primeiro.');
 
-      const faixa = CARD_VALUE[c.rarity] || CARD_VALUE.comum;
-      if (price < faixa.min || price > faixa.max) {
-        return bad(res, 400, `Preço fora da faixa dessa raridade: R$ ${brl(faixa.min)} a R$ ${brl(faixa.max)}.`);
+      const rarities = [...new Set(cards.map(c => c.rarity))];
+      if (rarities.length > 1) return bad(res, 400, 'Todas as cartas do lote precisam ser da mesma raridade.');
+      const rarity = rarities[0];
+      const n = cards.length;
+
+      if (n < (LOTE_MIN_RARITY[rarity] || 1)) {
+        return bad(res, 400, `Carta ${rarity === 'comum' ? 'comum' : 'dessa raridade'} só vende em lote de ${LOTE_MIN_RARITY[rarity]} ou mais.`);
+      }
+      if (n < LOTE_MINIMO && price < LOTE_VALOR_MIN) {
+        return bad(res, 400, `Venda abaixo de R$ ${brl(LOTE_VALOR_MIN)} só em lote de ${LOTE_MINIMO} cartas ou mais.`);
+      }
+
+      const faixa = CARD_VALUE[rarity] || CARD_VALUE.comum;
+      const min = faixa.min * n, max = faixa.max * n;
+      if (price < min || price > max) {
+        return bad(res, 400, `Preço fora da faixa desse lote (${n}x ${rarity}): R$ ${brl(min)} a R$ ${brl(max)}.`);
       }
 
       const [listing] = await sb('uft_market_listings', {
         method: 'POST',
-        body: JSON.stringify([{
-          seller_hash: hash,
-          owned_id: ownedId,
-          card_key: c.card_key,
-          rarity: c.rarity,
-          price_brl_cents: price,
-        }]),
+        body: JSON.stringify([{ seller_hash: hash, rarity, cards_count: n, price_brl_cents: price }]),
       });
       if (!listing) return bad(res, 409, 'Não deu pra criar o anúncio.');
-      await sb(`uft_owned?id=eq.${ownedId}`, { method: 'PATCH', body: JSON.stringify({ market_listing_id: listing.id }) });
-      return res.json({ listing });
+
+      await sb('uft_market_listing_cards', {
+        method: 'POST',
+        body: JSON.stringify(ids.map(owned_id => ({ listing_id: listing.id, owned_id }))),
+      });
+      await sb(`uft_owned?id=in.(${ids.join(',')})`, { method: 'PATCH', body: JSON.stringify({ market_listing_id: listing.id }) });
+
+      return res.json({ listing: { ...listing, cards_count: n } });
     }
 
     // ---------------- CANCELAR ----------------
@@ -117,12 +154,15 @@ export default async function handler(req, res) {
       const [l] = await sb(`uft_market_listings?id=eq.${id}&select=*`);
       if (!l) return bad(res, 404, 'Anúncio não encontrado.');
       if (l.seller_hash !== hash) return bad(res, 403, 'Esse anúncio não é seu.');
-      if (l.status === 'sold') return bad(res, 409, 'Essa carta já foi vendida.');
+      if (l.status === 'sold') return bad(res, 409, 'Esse lote já foi vendido.');
       if (l.status === 'reserved' && l.reserved_until && new Date(l.reserved_until) > new Date()) {
-        return bad(res, 409, 'Tem alguém pagando essa carta agora. Espera 30 minutos pra cancelar.');
+        return bad(res, 409, 'Tem alguém pagando esse lote agora. Espera 30 minutos pra cancelar.');
       }
+
+      const items = await sb(`uft_market_listing_cards?listing_id=eq.${id}&select=owned_id`);
+      const ownedIds = (items || []).map(i => i.owned_id);
       await sb(`uft_market_listings?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ status: 'canceled', reserved_until: null }) });
-      await sb(`uft_owned?id=eq.${l.owned_id}`, { method: 'PATCH', body: JSON.stringify({ market_listing_id: null }) });
+      if (ownedIds.length) await sb(`uft_owned?id=in.(${ownedIds.join(',')})`, { method: 'PATCH', body: JSON.stringify({ market_listing_id: null }) });
       return res.json({ ok: true });
     }
 
@@ -134,11 +174,11 @@ export default async function handler(req, res) {
 
       const [l] = await sb(`uft_market_listings?id=eq.${id}&select=*`);
       if (!l) return bad(res, 404, 'Anúncio não encontrado.');
-      if (l.seller_hash === hash) return bad(res, 409, 'Essa carta já é tua.');
-      if (l.status === 'sold') return bad(res, 409, 'Essa carta já foi vendida.');
+      if (l.seller_hash === hash) return bad(res, 409, 'Esse lote já é teu.');
+      if (l.status === 'sold') return bad(res, 409, 'Esse lote já foi vendido.');
       if (l.status === 'canceled') return bad(res, 409, 'O vendedor cancelou esse anúncio.');
       if (l.status === 'reserved' && l.reserved_until && new Date(l.reserved_until) > new Date()) {
-        return bad(res, 409, 'Alguém já está pagando essa carta. Tenta de novo em 30 minutos.');
+        return bad(res, 409, 'Alguém já está pagando esse lote. Tenta de novo em 30 minutos.');
       }
 
       const price = Number(l.price_brl_cents);
@@ -153,7 +193,7 @@ export default async function handler(req, res) {
           billingType: 'PIX',
           value: Number(brl(price)),
           dueDate: todayBR(),
-          description: `UFT · carta ${l.card_key} (${l.rarity})`,
+          description: `UFT · ${l.cards_count}x carta ${l.rarity}`,
           externalReference: 'uft-mkt-' + Math.random().toString(36).slice(2, 12),
         }),
       });
@@ -170,7 +210,7 @@ export default async function handler(req, res) {
       await sb(`uft_market_listings?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ status: 'reserved', reserved_until: until }) });
 
       let qr = null;
-      try { qr = await asaas(`/payments/${pay.id}/pixQrCode`); } catch { /* segue sem QR, tem o copia e cola */ }
+      try { qr = await asaas(`/payments/${pay.id}/pixQrCode`); } catch { /* segue sem QR */ }
 
       return res.json({
         order: { id: order.id, asaas_id: pay.id, price_brl_cents: price },
