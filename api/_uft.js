@@ -10,6 +10,7 @@ const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const ASAAS = process.env.ASAAS_API_KEY;
 const ASAAS_URL = process.env.ASAAS_SANDBOX === '1' ? 'https://api-sandbox.asaas.com/v3' : 'https://api.asaas.com/v3';
 export const configured = () => !!(KEY && ASAAS);
+export const hasDb = () => !!KEY;
 
 export const hashToken = (t) => (/^[A-Za-z0-9-]{32,80}$/.test(t || '') ? createHash('sha256').update(t).digest('hex') : null);
 
