@@ -11,8 +11,44 @@ export const RARITY = {
 };
 
 const G = '#ffd76a';
-const S = { fill: 'none', stroke: G, strokeWidth: 2.2, strokeLinecap: 'round', strokeLinejoin: 'round' };
-const F = { fill: G, stroke: 'none' };
+const B = 'url(#uft-brass)';
+const S = { fill: 'none', stroke: B, strokeWidth: 2.4, strokeLinecap: 'round', strokeLinejoin: 'round' };
+const F = { fill: B, stroke: 'none' };
+// latão envelhecido (todas as artes usam o mesmo gradiente)
+const BrassDefs = () => (
+  <defs>
+    <linearGradient id="uft-brass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stopColor="#fff2c4" /><stop offset=".28" stopColor="#e9b75a" /><stop offset=".55" stopColor="#a8661f" />
+      <stop offset=".78" stopColor="#f3cf7d" /><stop offset="1" stopColor="#7a4512" />
+    </linearGradient>
+    <linearGradient id="uft-copper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stopColor="#d9844a" /><stop offset=".5" stopColor="#8a3f1c" /><stop offset="1" stopColor="#c46a35" />
+    </linearGradient>
+    <filter id="uft-glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="2.2" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+    </filter>
+    <filter id="uft-steam"><feGaussianBlur stdDeviation="6" /></filter>
+  </defs>
+);
+// engrenagem: dentes + furo + raios
+export const gearPath = (r, teeth = 12, depth = .18) => {
+  let d = ''; const n = teeth * 4;
+  for (let i = 0; i <= n; i++) {
+    const a = Math.PI * 2 * i / n, q = i % 4, rr = q === 1 || q === 2 ? r : r * (1 - depth);
+    d += `${i ? 'L' : 'M'}${(Math.cos(a) * rr).toFixed(2)},${(Math.sin(a) * rr).toFixed(2)}`;
+  }
+  return d + 'Z';
+};
+const Gear = ({ x, y, r, t = 12, cls = '', op = 1, fill = B }) => (
+  <g transform={`translate(${x} ${y})`} opacity={op}>
+    <g className={cls}>
+      <path d={gearPath(r, t)} fill={fill} />
+      <circle r={r * .62} fill="#1a0f08" opacity=".55" />
+      {[0, 1, 2, 3, 4].map(i => { const a = Math.PI * 2 / 5 * i; return <line key={i} x1="0" y1="0" x2={Math.cos(a) * r * .62} y2={Math.sin(a) * r * .62} stroke={fill} strokeWidth={r * .14} />; })}
+      <circle r={r * .2} fill={fill} /><circle r={r * .08} fill="#1a0f08" />
+    </g>
+  </g>
+);
 const star = (cx, cy, r, k = 5, ir = .45) => { let p = ''; for (let i = 0; i < k * 2; i++) { const a = Math.PI / k * i - Math.PI / 2, rr = i % 2 ? r * ir : r; p += `${(cx + Math.cos(a) * rr).toFixed(1)},${(cy + Math.sin(a) * rr).toFixed(1)} `; } return p; };
 const rays = (cx, cy, r1, r2, n) => Array.from({ length: n }, (_, i) => { const a = Math.PI * 2 / n * i; return <line key={i} x1={cx + Math.cos(a) * r1} y1={cy + Math.sin(a) * r1} x2={cx + Math.cos(a) * r2} y2={cy + Math.sin(a) * r2} {...S} strokeWidth={1.4} />; });
 const skull = (x, y, s = 1) => (
@@ -72,31 +108,54 @@ const COURT = {
   king: <path d="M70,96 L74,60 L88,78 L100,52 L112,78 L126,60 L130,96 Z" {...F} />,
 };
 
+// imagens realistas geradas (quando existirem em /assets/tarot/<key>.webp)
+export const ART_IMG = new Set([...Array.from({ length: 22 }, (_, i) => 'm' + i), 's-agulhas', 's-tintas', 's-maquinas', 's-peles']);
+
 export function TarotArt({ card, id }) {
   const c = DECK[card];
   if (!c) return null;
-  const col = c.major ? G : c.color;
+  const img = c.major ? card : 's-' + c.suit;
+  if (ART_IMG.has(img)) return (
+    <>
+      <img className="tt-img" src={`/assets/tarot/${img}.webp`} alt={c.name} loading="lazy" draggable="false" />
+      {!c.major && <span className="tt-rank" style={{ '--sc': c.color }}>{c.rank === 'as' ? 'Ás' : c.court ? c.name.split(' ')[0] : c.rank}</span>}
+      <i className="tt-vig" />
+    </>
+  );
+  const col = c.major ? '#e9b75a' : c.color;
   const gid = `tg-${id || card}`;
   return (
     <svg viewBox="0 0 200 240" className="tt-svg" preserveAspectRatio="xMidYMid slice">
+      <BrassDefs />
       <defs>
-        <radialGradient id={gid} cx="50%" cy="45%" r="65%">
-          <stop offset="0%" stopColor={c.major ? '#3b1d6e' : col} stopOpacity={c.major ? 1 : .28} />
-          <stop offset="100%" stopColor="#07050c" />
+        <radialGradient id={gid} cx="50%" cy="46%" r="70%">
+          <stop offset="0%" stopColor={c.major ? '#5a3216' : col} stopOpacity={c.major ? 1 : .35} />
+          <stop offset="55%" stopColor="#24130a" />
+          <stop offset="100%" stopColor="#0b0604" />
         </radialGradient>
       </defs>
       <rect width="200" height="240" fill={`url(#${gid})`} />
-      {/* céu estrelado */}
-      {Array.from({ length: 26 }, (_, i) => <circle key={i} cx={(i * 73) % 196 + 2} cy={(i * 131) % 236 + 2} r={i % 5 === 0 ? 1.3 : .7} fill="#fff" opacity={.35 + (i % 3) * .15} />)}
-      {/* arco interno */}
-      <path d="M22,232 L22,70 C22,18 178,18 178,70 L178,232" fill="none" stroke={col} strokeOpacity=".55" strokeWidth="1.2" />
-      <path d="M30,232 L30,72 C30,28 170,28 170,72 L170,232" fill="none" stroke={col} strokeOpacity=".3" strokeWidth=".8" strokeDasharray="2 3" />
-      {c.major ? <g className="tt-sym">{SYM[c.sym]}</g>
-        : c.court ? <g><g transform="translate(0 6)">{COURT[c.court]}</g><g transform="translate(100 150) scale(2.6)">{SUIT_SYM[c.suit](col)}</g></g>
-          : <g>{(PIPS[c.pips] || PIPS[1]).map(([x, y], i) => <g key={i} transform={`translate(${x} ${y}) scale(${c.pips === 1 ? 2.8 : 1})`}>{SUIT_SYM[c.suit](col)}</g>)}</g>}
+      {/* maquinário ao fundo */}
+      <Gear x={18} y={30} r={34} t={14} cls="tt-spin" op={.22} fill="url(#uft-copper)" />
+      <Gear x={186} y={206} r={44} t={16} cls="tt-spin-r" op={.2} fill="url(#uft-copper)" />
+      <Gear x={176} y={44} r={18} t={10} cls="tt-spin-r" op={.28} />
+      <path d="M0,150 L40,150 Q50,150 50,160 L50,240 M200,96 L168,96 Q158,96 158,86 L158,0" fill="none" stroke="url(#uft-copper)" strokeWidth="6" opacity=".35" />
+      {[[50, 166], [158, 80]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="5" fill="url(#uft-brass)" opacity=".5" />)}
+      {/* vapor */}
+      <g filter="url(#uft-steam)" className="tt-steam"><ellipse cx="60" cy="210" rx="40" ry="14" fill="#fff" opacity=".1" /><ellipse cx="150" cy="40" rx="30" ry="10" fill="#fff" opacity=".08" /></g>
+      {/* mostrador atrás do símbolo */}
+      <g opacity=".5"><circle cx="100" cy="120" r="74" fill="none" stroke={B} strokeWidth="1.2" /><circle cx="100" cy="120" r="68" fill="none" stroke={B} strokeWidth=".6" strokeDasharray="1 4" />
+        {Array.from({ length: 12 }, (_, i) => { const a = Math.PI / 6 * i; return <line key={i} x1={100 + Math.cos(a) * 62} y1={120 + Math.sin(a) * 62} x2={100 + Math.cos(a) * 74} y2={120 + Math.sin(a) * 74} stroke={B} strokeWidth="2" />; })}</g>
+      <g filter="url(#uft-glow)">
+        {c.major ? <g className="tt-sym">{SYM[c.sym]}</g>
+          : c.court ? <g><g transform="translate(0 6)">{COURT[c.court]}</g><g transform="translate(100 150) scale(2.6)">{SUIT_SYM[c.suit](col)}</g></g>
+            : <g>{(PIPS[c.pips] || PIPS[1]).map(([x, y], i) => <g key={i} transform={`translate(${x} ${y}) scale(${c.pips === 1 ? 2.8 : 1})`}>{SUIT_SYM[c.suit](col)}</g>)}</g>}
+      </g>
     </svg>
   );
 }
+
+const CornerGear = ({ pos }) => <svg className={`tt-cg ${pos}`} viewBox="-20 -20 40 40"><BrassDefs /><Gear x={0} y={0} r={18} t={10} cls={pos === 'tl' || pos === 'br' ? 'tt-spin' : 'tt-spin-r'} /></svg>;
 
 // Carta completa (frente)
 export function TarotCard({ o, small, dim, onClick }) {
@@ -113,6 +172,7 @@ export function TarotCard({ o, small, dim, onClick }) {
   return (
     <div ref={ref} className={`tt r-${o.rarity} ${c.major ? 'major' : ''} ${small ? 'sm' : ''} ${dim ? 'dim' : ''}`} onPointerMove={move} onPointerLeave={() => { ref.current?.style.setProperty('--rx', '0deg'); ref.current?.style.setProperty('--ry', '0deg'); }} onClick={onClick}>
       <div className="tt-in">
+        {!small && ['tl', 'tr', 'bl', 'br'].map(p => <CornerGear key={p} pos={p} />)}
         <div className="tt-num">{c.major ? c.num : c.rank === 'as' ? 'A' : c.court ? c.name.split(' ')[0] : c.rank}</div>
         <div className="tt-art"><TarotArt card={o.card_key} id={o.id} /></div>
         <div className="tt-name">{c.name}</div>
@@ -128,9 +188,15 @@ export function TarotCard({ o, small, dim, onClick }) {
 export function CardBack({ label = 'UFT' }) {
   return (
     <div className="tt-back">
-      <svg viewBox="0 0 200 320">
-        <rect width="200" height="320" fill="#0a0612" />
-        <rect x="8" y="8" width="184" height="304" rx="8" fill="none" stroke={G} strokeWidth="2" />
+      <img src="/assets/tarot/back.webp" alt="" draggable="false" className="tt-back-img" />
+      <span className="tt-back-lb">{label}</span>
+      <svg viewBox="0 0 200 320" style={{ display: 'none' }}>
+        <BrassDefs />
+        <rect width="200" height="320" fill="#150b06" />
+        <Gear x={100} y={160} r={88} t={24} cls="tt-spin" op={.18} fill="url(#uft-copper)" />
+        <Gear x={20} y={30} r={26} t={12} cls="tt-spin-r" op={.4} />
+        <Gear x={180} y={290} r={26} t={12} cls="tt-spin-r" op={.4} />
+        <rect x="8" y="8" width="184" height="304" rx="8" fill="none" stroke={B} strokeWidth="3" />
         <rect x="16" y="16" width="168" height="288" rx="5" fill="none" stroke={G} strokeOpacity=".4" strokeWidth="1" />
         <g transform="translate(100 160)">
           <circle r="62" fill="none" stroke={G} strokeOpacity=".7" strokeWidth="1.5" />
@@ -212,7 +278,7 @@ export const TAROT_CSS = `
 .mr{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;background:radial-gradient(circle at 50% 42%,rgba(60,30,110,.85),rgba(0,0,0,.97) 70%);overflow:hidden;cursor:pointer;animation:mr-in .4s both}
 .mr.compact{position:absolute;z-index:12;cursor:default;pointer-events:none;background:radial-gradient(circle at 50% 45%,rgba(60,30,110,.8),rgba(0,0,0,.9) 75%);animation:mr-in .4s both,mr-out .6s 4.6s forwards}
 @keyframes mr-in{from{opacity:0}}@keyframes mr-out{to{opacity:0}}
-.mr-rays{position:absolute;left:50%;top:42%;width:240vmax;height:240vmax;transform:translate(-50%,-50%);background:repeating-conic-gradient(rgba(255,215,106,.13) 0 4deg,transparent 4deg 12deg);animation:pk-spin 30s linear infinite;mask-image:radial-gradient(circle,#000 10%,transparent 45%);-webkit-mask-image:radial-gradient(circle,#000 10%,transparent 45%)}
+.mr-rays{opacity:.55;position:absolute;left:50%;top:42%;width:240vmax;height:240vmax;transform:translate(-50%,-50%);background:repeating-conic-gradient(rgba(255,215,106,.13) 0 4deg,transparent 4deg 12deg);animation:pk-spin 30s linear infinite;mask-image:radial-gradient(circle,#000 10%,transparent 45%);-webkit-mask-image:radial-gradient(circle,#000 10%,transparent 45%)}
 .mr.ultra .mr-rays{background:repeating-conic-gradient(rgba(255,47,208,.16) 0 4deg,rgba(56,225,255,.14) 4deg 8deg,transparent 8deg 12deg)}
 .mr-circle{position:absolute;left:50%;top:42%;width:min(92vmin,640px);height:min(92vmin,640px);transform:translate(-50%,-50%);animation:mr-rot 24s linear infinite,mr-grow 1.2s cubic-bezier(.2,1,.3,1) both;filter:drop-shadow(0 0 6px rgba(255,215,106,.6))}
 @keyframes mr-rot{to{transform:translate(-50%,-50%) rotate(360deg)}}@keyframes mr-grow{from{opacity:0;scale:.3}}
@@ -233,6 +299,42 @@ export const TAROT_CSS = `
 .mr-caret{display:inline-block;width:2px;height:1em;background:#ffd76a;vertical-align:-2px;margin-left:2px;animation:uft-bl .8s infinite}
 .mr-fn{margin-top:.7rem;font-family:Oswald,sans-serif;font-weight:700;letter-spacing:.2em;text-transform:uppercase;font-size:.78rem;color:#ffd76a}
 .mr-tap{margin-top:1rem;font-size:.7rem;letter-spacing:.3em;text-transform:uppercase;color:rgba(255,255,255,.5);animation:uft-bl 1.6s infinite}
-.mr.compact .mr-card{width:min(28%,170px);top:38%}.mr.compact .mr-circle{width:80%;height:auto;aspect-ratio:1;top:38%}.mr.compact .mr-rays,.mr.compact .mr-sparks{top:38%}
+.mr.compact .mr-card{width:min(32%,240px);top:40%}.mr.compact .mr-circle{width:80%;height:auto;aspect-ratio:1;top:38%}.mr.compact .mr-rays,.mr.compact .mr-sparks{top:38%}
 .mr.compact .mr-txt{bottom:3%}.mr.compact .mr-txt h3{font-size:clamp(1.1rem,3vw,1.9rem)}.mr.compact .mr-txt p{font-size:clamp(.8rem,1.8vw,1.05rem)}
+
+/* ===== STEAMPUNK ===== */
+.tt-in{padding:9px;border-radius:12px;background:
+  radial-gradient(circle at 9px 9px,#fff2c4 0 1.6px,#7a4512 2.4px,transparent 3px) 0 0/22px 22px repeat-x,
+  radial-gradient(circle at 9px 9px,#fff2c4 0 1.6px,#7a4512 2.4px,transparent 3px) 0 100%/22px 22px repeat-x,
+  linear-gradient(145deg,#fff2c4 0%,#d9a24a 14%,#7a4512 32%,#e9b75a 50%,#8a5220 68%,#f3cf7d 84%,#6b3a10 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,240,200,.6),inset 0 0 0 3px rgba(60,30,8,.7),0 20px 44px rgba(0,0,0,.7),0 0 30px var(--glow)}
+.tt-in::before{content:'';position:absolute;inset:7px;border-radius:7px;background:linear-gradient(180deg,#2a1710,#120a06);box-shadow:inset 0 0 0 1px rgba(0,0,0,.8),inset 0 0 18px rgba(0,0,0,.9),0 0 0 1px rgba(255,230,170,.35);z-index:0}
+.tt-in>*{position:relative;z-index:1}.tt-in>.tt-num{position:absolute}.tt-in>.tt-holo,.tt-in>.tt-cg{position:absolute}
+.tt.r-rara .tt-in{filter:hue-rotate(150deg) saturate(.7) brightness(1.05)}.tt.r-rara .tt-art,.tt.r-rara .tt-name,.tt.r-rara .tt-msg{filter:hue-rotate(-150deg) saturate(1.4)}
+.tt.r-epica .tt-in{filter:hue-rotate(230deg) saturate(.9)}.tt.r-epica .tt-art,.tt.r-epica .tt-name,.tt.r-epica .tt-msg{filter:hue-rotate(-230deg) saturate(1.1)}
+.tt.r-comum .tt-in{filter:saturate(.15) brightness(1.05)}.tt.r-comum .tt-art{filter:saturate(6)}
+.tt.r-ultra .tt-in,.tt.major .tt-in,.tt.r-ultra.major .tt-in{animation:tt-brass 3.2s ease-in-out infinite}
+@keyframes tt-brass{50%{box-shadow:inset 0 0 0 1px rgba(255,240,200,.6),inset 0 0 0 3px rgba(60,30,8,.7),0 20px 44px rgba(0,0,0,.7),0 0 55px var(--glow)}}
+.tt-cg{width:30px;height:30px;z-index:3;filter:drop-shadow(0 2px 3px rgba(0,0,0,.8))}
+.tt-cg.tl{top:-9px;left:-9px}.tt-cg.tr{top:-9px;right:-9px}.tt-cg.bl{bottom:-9px;left:-9px}.tt-cg.br{bottom:-9px;right:-9px}
+.tt-spin{animation:tt-rot 14s linear infinite;transform-box:fill-box;transform-origin:center}.tt-spin-r{animation:tt-rot 10s linear infinite reverse;transform-box:fill-box;transform-origin:center}
+@keyframes tt-rot{to{transform:rotate(360deg)}}
+.tt-steam{animation:tt-steam 6s ease-in-out infinite}@keyframes tt-steam{50%{transform:translate(8px,-10px);opacity:.6}}
+.tt-num{top:12px;font-family:'Cinzel',serif;color:#2a1405;background:linear-gradient(180deg,#fff2c4,#d9a24a 50%,#8a5220);border:1px solid #4a2608;box-shadow:0 2px 6px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.6);padding:.05rem .7rem;text-shadow:0 1px 0 rgba(255,255,255,.4)}
+.tt-art{border:2px solid #6b3a10;border-radius:50% 50% 4px 4px/34% 34% 4px 4px;box-shadow:inset 0 0 22px rgba(0,0,0,.9),0 0 0 1px rgba(255,230,170,.4)}
+.tt-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tt-name{font-family:'Cinzel',serif;color:#2a1405;background:linear-gradient(180deg,#f7dc9a,#d9a24a 45%,#9a5d22);border:1px solid #4a2608;border-radius:3px;box-shadow:0 2px 5px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.55);text-shadow:0 1px 0 rgba(255,240,200,.5);margin:6px 2px 0}
+.tt-msg{color:#f3dcb0;font-family:Georgia,serif;text-shadow:0 1px 2px #000}
+.tt-fn{background:rgba(0,0,0,.45);border:1px solid #8a5220;box-shadow:inset 0 0 8px rgba(0,0,0,.8)}.tt-fn b{color:#f3cf7d}
+.tt-foot{color:#f3cf7d}
+.tt.sm .tt-in{padding:5px}.tt.sm .tt-in::before{inset:4px}.tt.sm .tt-num{top:6px;padding:0 .35rem}.tt.sm .tt-name{margin:3px 0 0}
+.tt-back{border-radius:12px;box-shadow:0 20px 44px rgba(0,0,0,.7),0 0 30px rgba(233,183,90,.3)}
+
+.tt-rank{position:absolute;right:6px;bottom:6px;z-index:2;font-family:'Cinzel',serif;font-weight:700;font-size:1.05rem;color:#fff;background:rgba(10,5,2,.75);border:1px solid var(--sc);box-shadow:0 0 12px var(--sc);border-radius:6px;padding:.05rem .45rem;text-transform:uppercase}
+.tt.sm .tt-rank{font-size:.6rem;padding:0 .25rem;right:3px;bottom:3px}
+.tt-vig{position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(10,5,2,.75));}
+.tt-img{transition:transform .6s ease}.tt:hover .tt-img{transform:scale(1.06)}
+.tt.major .tt-img{animation:tt-breathe 7s ease-in-out infinite}@keyframes tt-breathe{50%{transform:scale(1.05)}}
+.tt-back{position:relative;background:#120a06}.tt-back-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tt-back-lb{position:absolute;left:0;right:0;bottom:7%;text-align:center;font-family:'Cinzel',serif;font-weight:700;letter-spacing:.2em;color:#f3cf7d;text-shadow:0 2px 6px #000,0 0 12px rgba(233,183,90,.7);font-size:1rem}
 `;

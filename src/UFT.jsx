@@ -444,7 +444,7 @@ const CSS = `
 .hand-h span{font-family:Anton,Impact,sans-serif;letter-spacing:.08em;color:#ffcc0d}
 .hand-h small{color:rgba(255,255,255,.55);font-size:.75rem}.hand-h a{margin-left:auto;color:#ffcc0d;font-size:.78rem;font-weight:800}
 .hand-row{display:flex;gap:.55rem;overflow-x:auto;padding:.4rem .1rem .3rem;scrollbar-width:thin}
-.hand-c{flex:0 0 92px;transition:transform .15s}.hand-c:hover{transform:translateY(-8px) scale(1.05)}
+.hand-c{flex:0 0 128px;transition:transform .15s}.hand-c:hover{transform:translateY(-8px) scale(1.05)}
 .hand-c.go{animation:hand-go .5s forwards}@keyframes hand-go{to{transform:translateY(-60px) scale(1.3);opacity:0}}
 /* álbum */
 .alb-stats{display:flex;justify-content:center;gap:clamp(1.5rem,5vw,4rem);margin-top:1.6rem}
