@@ -146,7 +146,7 @@ const CSS = `
 .ar-ann .sub{font-family:'Bebas Neue',Anton,sans-serif;font-size:clamp(1.2rem,3vw,2rem);letter-spacing:.2em;margin-top:.4rem;text-shadow:0 2px 10px #000}
 @keyframes ar-slam{from{transform:scale(3) rotate(-6deg);opacity:0}to{transform:none;opacity:1}}
 .ar-dim{position:absolute;inset:0;z-index:6;background:rgba(0,0,0,.55)}
-.ar-win{position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:.6rem;background:radial-gradient(circle,rgba(0,0,0,.35),rgba(0,0,0,.85));padding:1rem}
+.ar-win{position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:.6rem;background:radial-gradient(circle,rgba(0,0,0,.35),rgba(0,0,0,.85));padding:1rem;overflow-y:auto}
 .ar-win .pic{width:clamp(110px,22vw,190px);aspect-ratio:1/1;border-radius:50%;background:#222 center/cover;border:5px solid #ffcc0d;box-shadow:0 0 60px rgba(255,204,13,.7);animation:ar-slam .6s both}
 .ar-win h3{font-family:Anton,Impact,sans-serif;font-size:clamp(2rem,6vw,4rem);margin:0;line-height:1;color:#ffcc0d;text-shadow:0 5px 0 #7c2d12}
 .ar-win p{margin:0;font-weight:800}
@@ -774,8 +774,8 @@ export function Arena({ id, compact }) {
   const [packOpen, setPackOpen] = useState(false);
   const [major, setMajor] = useState(null);
   useEffect(() => { const h = (e) => { setMajor(e.detail); sfxBoom(3); setTimeout(sfxBell, 1500); }; window.addEventListener('uft-major', h); return () => window.removeEventListener('uft-major', h); }, []);
-  const [cOn, setCOn] = useState(id === 'demo');
-  useEffect(() => { if (id !== 'demo') cardsOn().then(setCOn); }, [id]);
+  const [cOn, setCOn] = useState(id === 'demo' ? true : null);
+  useEffect(() => { if (id !== 'demo') cardsOn().then(v => setCOn(v)); }, [id]);
   const [bal, setBal] = useState(null);
   const [pick, setPick] = useState('a');
   const [sending, setSending] = useState(false);
@@ -822,6 +822,16 @@ export function Arena({ id, compact }) {
   const ph = b ? phaseOf(b) : null;
   // gongo no começo e no fim
   useEffect(() => { if (lastPh.current && lastPh.current !== ph && (ph === 'fight' || ph === 'over')) sfxBell(); lastPh.current = ph; }, [ph]);
+  // pacote no fim da luta: abre sozinho pra quem bateu (uma vez por luta)
+  const packAuto = useRef(false);
+  useEffect(() => {
+    if (ph !== 'over' || !b || b.id !== id || packAuto.current) return;
+    if (!(id === 'demo' || didTap(b.id))) return;
+    try { if (localStorage.getItem('uft_pk_' + b.id) === '1') return; } catch { /* sem storage */ }
+    packAuto.current = true;
+    try { localStorage.setItem('uft_pk_' + b.id, '1'); } catch { /* sem storage */ }
+    setTimeout(() => setPackOpen(true), 1600);
+  }, [ph, b, id]);
   if (b === undefined) return <div className="uft-card">Carregando batalha...</div>;
   if (b === null) return <div className="uft-note">{SQL_MSG}</div>;
   const total = score.a + score.b;
@@ -916,7 +926,7 @@ export function Arena({ id, compact }) {
               <h3>{nm(winner)} VENCEU</h3>
             </> : <h3>EMPATE TÉCNICO</h3>}
             <p>{score.a.toLocaleString('pt-BR')} x {score.b.toLocaleString('pt-BR')} golpes · {score.voters} pessoas na luta</p>
-            {cOn && (id === 'demo' || didTap(b.id)) && <button className="ar-pack" onClick={() => setPackOpen(true)}>🔮 Tirar minhas cartas</button>}
+            <button className="ar-pack" onClick={() => setPackOpen(true)}>🔮 Abrir meu pacote de cartas</button>
             <button className="uft-btn ghost sm" onClick={share} style={{ pointerEvents: 'auto' }}><Share2 size={13} /> Compartilhar resultado</button>
           </div>
         )}
@@ -941,7 +951,7 @@ export function Arena({ id, compact }) {
       )}
       {wal && <WalletModal need={wal.need} bal={bal} onBal={setBal} onClose={() => setWal(null)} onReady={(tier) => { setWal(null); if (tier) fireBoost(tier); }} />}
       {ph === 'fight' && <HandBar battle={b} side={pick} voter={myNick} demo={id === 'demo'} />}
-      {packOpen && <PackModal battle={b} demo={id === 'demo'} onClose={() => setPackOpen(false)} />}
+      {packOpen && <PackModal battle={b} demo={id === 'demo' || cOn === false} onClose={() => setPackOpen(false)} />}
       {!compact && (
         <div className="ar-foot">
           <div className="ar-me">
@@ -1049,14 +1059,16 @@ function PackModal({ battle, demo, onClose }) {
   const [cards, setCards] = useState([]);
   const [shown, setShown] = useState(0);
   const [err, setErr] = useState('');
-  const open = async () => {
-    if (st !== 'idle') return;
-    setSt('tear'); ac(); sfxPunch('a', 1.4);
+  const [local, setLocal] = useState(false);
+  const open = async (useLocal) => {
+    if (st === 'tear' || st === 'reveal') return;
+    setSt('tear'); setErr(''); ac(); sfxPunch('a', 1.4);
     try {
-      const j = demo ? { cards: (() => { const cs = fakeCards(); saveDemo(cs); return cs; })() } : await cardsApi('', { action: 'open', battle_id: battle.id, sid });
-      const sorted = [...j.cards].sort((x, y) => RAR_ORDER.indexOf(y.rarity) - RAR_ORDER.indexOf(x.rarity));
-      setTimeout(() => { setCards(sorted); setSt('reveal'); trackAction('uft_pacote', battle.theme); }, 900);
-    } catch (e) { setErr(e.message); setSt('error'); }
+      const j = (demo || useLocal) ? { cards: (() => { const cs = fakeCards(); saveDemo(cs); return cs; })() } : await cardsApi('', { action: 'open', battle_id: battle.id, sid });
+      const sorted = [...(j.cards || [])].sort((x, y) => RAR_ORDER.indexOf(y.rarity) - RAR_ORDER.indexOf(x.rarity));
+      if (!sorted.length) throw new Error('O pacote veio vazio. Tenta de novo.');
+      setTimeout(() => { setCards(sorted); setShown(0); setSt('reveal'); trackAction('uft_pacote', battle.theme); }, 900);
+    } catch (e) { setErr(e.message || 'Não deu certo agora.'); setLocal(useLocal); setSt('error'); }
   };
   const [reveal, setReveal] = useState(null);
   const flip = (i) => {
@@ -1074,7 +1086,7 @@ function PackModal({ battle, demo, onClose }) {
           <>
             <h3 className="pk-h">Pacote da luta</h3>
             <p className="uft-muted" style={{ margin: '0 0 1.2rem' }}>3 cartas de tarô · pode vir um Arcano Maior</p>
-            <button className={`pk-pack ${st === 'tear' ? 'tear' : ''}`} onClick={open}>
+            <button className={`pk-pack ${st === 'tear' ? 'tear' : ''}`} onClick={() => open(false)}>
               <span className="pk-top" /><span className="pk-body"><b>UFT</b><small>ARCANOS DA TINTA</small><em>{battle.theme}</em></span>
             </button>
             <p style={{ marginTop: '1.2rem', fontWeight: 900, letterSpacing: '.2em', fontSize: '.8rem', color: '#ffcc0d' }}>{st === 'tear' ? 'RASGANDO...' : 'TOCA PRA ABRIR'}</p>
@@ -1102,7 +1114,17 @@ function PackModal({ battle, demo, onClose }) {
             )}
           </>
         )}
-        {st === 'error' && <div style={{ padding: '2rem 0' }}><h3 className="pk-h">Ops</h3><p>{err}</p><button className="btn3" onClick={onClose}>Fechar</button></div>}
+        {st === 'error' && (
+          <div style={{ padding: '2rem 0' }}>
+            <h3 className="pk-h">Ops</h3>
+            <p>{err}</p>
+            <div style={{ display: 'flex', gap: '.7rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+              <button className="btn3" onClick={() => open(local)}>Tentar de novo</button>
+              {!local && !demo && <button className="btn3 ghost" onClick={() => open(true)}>Abrir pacote do treino</button>}
+              <button className="btn3 ghost" onClick={onClose}>Fechar</button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -1383,7 +1405,7 @@ function drawFrame(ctx, st) {
 
 // manda o vídeo pro servidor de live (protocolo WHIP: Cloudflare Stream, etc.)
 async function whipPublish(url, stream, onState) {
-  const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }], bundlePolicy: 'max-bundle' });
+  const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }], bundlePolicy: 'max-bundle' });
   stream.getTracks().forEach(tr => pc.addTransceiver(tr, { direction: 'sendonly' }));
   pc.onconnectionstatechange = () => onState(pc.connectionState);
   await pc.setLocalDescription(await pc.createOffer());
@@ -1447,7 +1469,7 @@ export function UFTStudio({ Header }) {
 
   const start = async () => {
     setErr('');
-    if (!/^https:\/\//.test(url)) { setErr('Cola a URL WHIP do Cloudflare (começa com https://).'); return; }
+    if (!/^https?:\/\//.test(url)) { setErr('Cola a URL WHIP do MediaMTX (ex: http://localhost:8888/uft/whip).'); return; }
     try { localStorage.setItem('uft_whip', url); } catch { /* ok */ }
     try {
       const v = cvRef.current.captureStream(30);
@@ -1474,18 +1496,18 @@ export function UFTStudio({ Header }) {
         <p className="uft-muted">Esta aba gera o vídeo das lutas e manda direto pro YouTube, sem OBS. Deixa ela aberta num computador ligado na tomada (Chrome).</p>
         <canvas ref={cvRef} width={W} height={H} style={{ width: '100%', aspectRatio: '16/9', borderRadius: 14, border: '2px solid #ffcc0d', background: '#000', display: 'block', margin: '1rem 0' }} />
         <div style={{ display: 'flex', gap: '.6rem', flexWrap: 'wrap', alignItems: 'center' }}>
-          <input type="password" value={url} onChange={e => setUrl(e.target.value.trim())} placeholder="URL WHIP do Cloudflare Stream" disabled={live}
+          <input type="password" value={url} onChange={e => setUrl(e.target.value.trim())} placeholder="http://localhost:8888/uft/whip" disabled={live}
             style={{ flex: '1 1 340px', padding: '.8rem 1rem', borderRadius: 10, border: '1px solid rgba(255,255,255,.2)', background: '#0d0d0d', color: '#fff' }} />
           {!live ? <button className="btn3" onClick={start}>📡 Começar a live</button> : <button className="btn3 ghost" onClick={stop}>■ Parar</button>}
           <span style={{ fontWeight: 800, color: live && state === 'connected' ? '#22c55e' : '#ffcc0d' }}>{live && state === 'connected' ? '● NO AR' : state}</span>
         </div>
         {err && <p style={{ color: '#ff6b6b', fontWeight: 700 }}>{err}</p>}
         <div className="uft-note" style={{ marginTop: '1.5rem', lineHeight: 1.7 }}>
-          <b>Configurar uma vez:</b><br />
-          1. No Cloudflare, abra <b>Stream → Live inputs → Create live input</b>.<br />
-          2. Dentro dele, em <b>Outputs</b>, adicione o YouTube: URL <code>rtmp://a.rtmp.youtube.com/live2</code> + a chave da transmissão do YouTube Studio.<br />
-          3. Copie a <b>WebRTC (WHIP) URL</b> do live input e cole aqui em cima. Ela fica salva só neste navegador.<br />
-          4. Clique em <b>Começar a live</b>. Se a internet cair, o estúdio reconecta sozinho.
+          <b>Como funciona (sem OBS e sem Cloudflare):</b><br />
+          1. No computador, abra a pasta do <b>MediaMTX</b> e rode o <code>mediamtx.exe</code>. Deixe a janela aberta.<br />
+          2. No <code>mediamtx.yml</code>, o MediaMTX recebe o vídeo daqui e repassa pro YouTube (RTMPS com a chave da live).<br />
+          3. Cole aqui a URL WHIP do MediaMTX: <code>http://localhost:8888/uft/whip</code> (fica salva neste navegador).<br />
+          4. Clique em <b>Começar a live</b>. Quando ficar <b>● NO AR</b>, abre o YouTube Studio e confere a prévia em 10-30 segundos.
         </div>
       </div>
     </Shell>

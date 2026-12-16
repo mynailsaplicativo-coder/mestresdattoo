@@ -44,7 +44,8 @@ export default async function handler(req, res) {
       const bid = String(body.battle_id || ''), sid = String(body.sid || '').slice(0, 20);
       if (!/^[0-9a-f-]{36}$/i.test(bid) || !sid) return res.status(400).json({ error: 'Pedido inválido.' });
       const [b] = await sb(`uft_battles?id=eq.${bid}&select=*`);
-      if (!b || b.status !== 'live' || new Date(b.ends_at) > new Date()) return res.status(409).json({ error: 'O pacote abre quando a luta acabar.' });
+      if (!b) return res.status(404).json({ error: 'Essa luta não existe.' });
+      if (!b.ends_at || new Date(b.ends_at) > new Date()) return res.status(409).json({ error: 'O pacote abre quando a luta acabar.' });
       // já abriu? devolve as mesmas cartas
       const [mine] = await sb(`uft_packs?battle_id=eq.${bid}&token_hash=eq.${hash}&select=id`);
       if (mine) return res.json({ cards: await sb(`uft_owned?pack_id=eq.${mine.id}&select=${ownedSel}&order=id`), again: true });
