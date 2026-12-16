@@ -158,28 +158,58 @@ export function TarotArt({ card, id }) {
 const CornerGear = ({ pos }) => <svg className={`tt-cg ${pos}`} viewBox="-20 -20 40 40"><BrassDefs /><Gear x={0} y={0} r={18} t={10} cls={pos === 'tl' || pos === 'br' ? 'tt-spin' : 'tt-spin-r'} /></svg>;
 
 // Carta completa (frente)
-export function TarotCard({ o, small, dim, onClick }) {
+// acabamento da carta (fixo por cópia): define brilho e se é arte cheia
+const hashOf = (v) => { let h = 7; for (const ch of String(v)) h = (h * 31 + ch.charCodeAt(0)) % 100003; return h; };
+export const FINISH = {
+  base: { label: '' },
+  shine: { label: 'Shine' },
+  prisma: { label: 'Prisma' },
+  dourada: { label: 'Dourada' },
+  rara: { label: 'Ilustração Rara' },
+};
+export const finishOf = (o) => {
+  if (o.finish) return o.finish;
+  const h = hashOf(o.id ?? o.card_key) % 100;
+  if (o.rarity === 'ultra') return 'rara';
+  if (o.rarity === 'lendaria') return h < 30 ? 'rara' : 'dourada';
+  if (o.rarity === 'epica') return h < 12 ? 'rara' : 'prisma';
+  if (o.rarity === 'rara') return h < 6 ? 'rara' : h < 30 ? 'prisma' : 'shine';
+  return h < 3 ? 'rara' : h < 18 ? 'shine' : 'base';
+};
+
+// Carta completa (frente) com 3D real: camadas em profundidade + brilho seguindo o dedo
+export function TarotCard({ o, small, dim, onClick, idle }) {
   const c = DECK[o.card_key];
   const ref = useRef(null);
   if (!c) return null;
   const R = RARITY[o.rarity] || RARITY.comum;
-  const move = (e) => {
-    const el = ref.current; if (!el || small) return; const r = el.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
-    el.style.setProperty('--rx', `${(.5 - y) * 18}deg`); el.style.setProperty('--ry', `${(x - .5) * 20}deg`); el.style.setProperty('--mx', `${x * 100}%`); el.style.setProperty('--my', `${y * 100}%`);
+  const fin = finishOf(o);
+  const full = fin === 'rara';
+  const set = (x, y, on) => {
+    const el = ref.current; if (!el) return;
+    el.style.setProperty('--rx', `${(.5 - y) * (small ? 14 : 26)}deg`); el.style.setProperty('--ry', `${(x - .5) * (small ? 16 : 30)}deg`);
+    el.style.setProperty('--mx', `${x * 100}%`); el.style.setProperty('--my', `${y * 100}%`);
+    el.style.setProperty('--px', (x - .5).toFixed(3)); el.style.setProperty('--py', (y - .5).toFixed(3));
+    el.style.setProperty('--hyp', Math.min(1, Math.hypot(x - .5, y - .5) * 2).toFixed(3));
+    el.classList.toggle('on', on);
   };
+  const move = (e) => { const r = ref.current.getBoundingClientRect(); set((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, true); };
   const suit = c.major ? null : SUITS[c.suit];
   return (
-    <div ref={ref} className={`tt r-${o.rarity} ${c.major ? 'major' : ''} ${small ? 'sm' : ''} ${dim ? 'dim' : ''}`} onPointerMove={move} onPointerLeave={() => { ref.current?.style.setProperty('--rx', '0deg'); ref.current?.style.setProperty('--ry', '0deg'); }} onClick={onClick}>
+    <div ref={ref} className={`tt r-${o.rarity} f-${fin} ${full ? 'full' : ''} ${c.major ? 'major' : ''} ${small ? 'sm' : ''} ${dim ? 'dim' : ''} ${idle ? 'idle' : ''}`}
+      onPointerMove={move} onPointerLeave={() => set(.5, .5, false)} onClick={onClick}>
       <div className="tt-in">
-        {!small && ['tl', 'tr', 'bl', 'br'].map(p => <CornerGear key={p} pos={p} />)}
+        <div className="tt-edge" />
+        {full && <div className="tt-fullart"><TarotArt card={o.card_key} id={o.id} /></div>}
+        {!small && !full && ['tl', 'tr', 'bl', 'br'].map(p => <CornerGear key={p} pos={p} />)}
         <div className="tt-num">{c.major ? c.num : c.rank === 'as' ? 'A' : c.court ? c.name.split(' ')[0] : c.rank}</div>
-        <div className="tt-art"><TarotArt card={o.card_key} id={o.id} /></div>
+        {!full ? <div className="tt-art"><div className="tt-par"><TarotArt card={o.card_key} id={o.id} /></div></div> : <div className="tt-spacer" />}
         <div className="tt-name">{c.name}</div>
         {!small && <div className="tt-msg">“{c.msg}”</div>}
         <div className="tt-fn"><b>{c.fn}</b><span>+{o.power || c.power} golpes</span></div>
         <div className="tt-foot"><span>{suit ? `${suit.name} · ${suit.el}` : R.label}</span><span>{'✦'.repeat(R.stars)}</span></div>
-        <i className="tt-holo" />
+        {FINISH[fin].label && !small && <div className="tt-badge">{FINISH[fin].label}</div>}
+        <i className="tt-foil" /><i className="tt-glare" /><i className="tt-sweep" />
       </div>
     </div>
   );
@@ -213,36 +243,87 @@ export function CardBack({ label = 'UFT' }) {
   );
 }
 
-// Revelação épica de Arcano Maior (pacote ou luta)
+// Revelação cinematográfica de Arcano Maior (pacote ou luta)
+function useParticles(ref, ultra) {
+  useEffect(() => {
+    const cv = ref.current; if (!cv) return;
+    const ctx = cv.getContext('2d'); let w, h, raf; const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const fit = () => { const r = cv.getBoundingClientRect(); w = r.width; h = r.height; cv.width = w * dpr; cv.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+    fit(); window.addEventListener('resize', fit);
+    const cols = ultra ? ['#ff2fd0', '#38e1ff', '#ffd76a', '#ffffff'] : ['#ffd76a', '#ffb347', '#fff2c4', '#b14bff'];
+    const P = []; const t0 = performance.now(); let burst = false;
+    const cx = () => w / 2, cy = () => h * .42;
+    // fase 1: energia sendo sugada pro centro
+    for (let i = 0; i < 160; i++) { const a = Math.random() * 6.28, d = Math.max(w, h) * (.4 + Math.random() * .5); P.push({ k: 'in', a, d, sp: .012 + Math.random() * .02, s: 1 + Math.random() * 2, c: cols[i % cols.length] }); }
+    const loop = (t) => {
+      const e = (t - t0) / 1000;
+      ctx.clearRect(0, 0, w, h); ctx.globalCompositeOperation = 'lighter';
+      if (e > 1.35 && !burst) {
+        burst = true;
+        for (let i = 0; i < 260; i++) { const a = Math.random() * 6.28, v = 3 + Math.random() * 11; P.push({ k: 'out', x: cx(), y: cy(), vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1, life: 1, s: 1 + Math.random() * 3, c: cols[i % cols.length] }); }
+        for (let i = 0; i < 90; i++) P.push({ k: 'dust', x: Math.random() * w, y: h + Math.random() * h * .3, vy: -.3 - Math.random() * 1.2, vx: (Math.random() - .5) * .4, s: .6 + Math.random() * 1.8, c: cols[i % cols.length], ph: Math.random() * 6 });
+      }
+      for (let i = P.length - 1; i >= 0; i--) {
+        const p = P[i];
+        if (p.k === 'in') {
+          if (e > 1.4) { P.splice(i, 1); continue; }
+          p.d *= 1 - p.sp * (1 + e * 2); p.a += .02;
+          const x = cx() + Math.cos(p.a) * p.d, y = cy() + Math.sin(p.a) * p.d;
+          ctx.strokeStyle = p.c; ctx.globalAlpha = Math.min(1, e * 1.5); ctx.lineWidth = p.s;
+          ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(cx() + Math.cos(p.a - .05) * p.d * 1.08, cy() + Math.sin(p.a - .05) * p.d * 1.08); ctx.stroke();
+        } else if (p.k === 'out') {
+          p.x += p.vx; p.y += p.vy; p.vx *= .965; p.vy = p.vy * .965 + .06; p.life -= .011;
+          if (p.life <= 0) { P.splice(i, 1); continue; }
+          ctx.globalAlpha = p.life; ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.s * p.life + .3, 0, 6.28); ctx.fill();
+        } else {
+          p.y += p.vy; p.x += p.vx + Math.sin(e * 2 + p.ph) * .3; if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; }
+          ctx.globalAlpha = .35 + Math.sin(e * 3 + p.ph) * .25; ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, 6.28); ctx.fill();
+        }
+      }
+      // núcleo de luz antes da explosão
+      if (e < 1.45) { const r = 10 + e * 50; const g = ctx.createRadialGradient(cx(), cy(), 0, cx(), cy(), r * 2.4); g.addColorStop(0, 'rgba(255,250,230,.95)'); g.addColorStop(.3, ultra ? 'rgba(255,47,208,.5)' : 'rgba(255,200,90,.5)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.globalAlpha = Math.min(1, e); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx(), cy(), r * 2.4, 0, 6.28); ctx.fill(); }
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', fit); };
+  }, [ref, ultra]);
+}
+
 export function MajorReveal({ o, who, onDone, compact }) {
   const c = DECK[o.card_key];
   const [typed, setTyped] = useState('');
   const done = useRef(onDone); done.current = onDone;
+  const cv = useRef(null);
+  const ultra = o.rarity === 'ultra';
+  useParticles(cv, ultra);
   useEffect(() => {
     if (!c) return;
-    let i = 0, iv; const t0 = setTimeout(() => { iv = setInterval(() => { i++; setTyped(c.msg.slice(0, i)); if (i >= c.msg.length) clearInterval(iv); }, 32); }, 1900);
-    const end = compact ? setTimeout(() => done.current?.(), 5200) : null;
+    let i = 0, iv; const t0 = setTimeout(() => { iv = setInterval(() => { i++; setTyped(c.msg.slice(0, i)); if (i >= c.msg.length) clearInterval(iv); }, 30); }, 2900);
+    const end = compact ? setTimeout(() => done.current?.(), 7000) : null;
     return () => { clearTimeout(t0); clearInterval(iv); if (end) clearTimeout(end); };
   }, [c, compact]);
   if (!c) return null;
+  const fin = finishOf(o);
   return (
-    <div className={`mr ${o.rarity === 'ultra' ? 'ultra' : ''} ${compact ? 'compact' : ''}`} onClick={() => !compact && onDone?.()}>
-      <div className="mr-rays" />
-      <svg className="mr-circle" viewBox="-120 -120 240 240">
-        <circle r="110" fill="none" stroke={G} strokeOpacity=".55" strokeWidth=".8" />
-        <circle r="96" fill="none" stroke={G} strokeOpacity=".35" strokeWidth=".6" strokeDasharray="2 3" />
-        {Array.from({ length: 22 }, (_, i) => { const a = Math.PI * 2 / 22 * i - Math.PI / 2; return <text key={i} x={Math.cos(a) * 103} y={Math.sin(a) * 103 + 3} textAnchor="middle" fontSize="7" fill={G} fillOpacity=".7" fontFamily="Oswald,sans-serif" transform={`rotate(${a * 180 / Math.PI + 90} ${Math.cos(a) * 103} ${Math.sin(a) * 103})`}>{['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI'][i]}</text>; })}
-        <polygon points={star(0, 0, 90, 6, .58)} fill="none" stroke={G} strokeOpacity=".35" strokeWidth=".8" />
-      </svg>
-      <div className="mr-sparks">{Array.from({ length: 24 }, (_, i) => <i key={i} style={{ '--a': `${i * 15}deg`, '--d': `${(i % 6) * .12}s` }} />)}</div>
-      <div className="mr-card"><TarotCard o={o} /></div>
-      <div className="mr-txt">
-        <small>{o.rarity === 'ultra' ? '✦ Arcano Supremo ✦' : '✦ Arcano Maior ✦'}</small>
-        <h3><span>{c.num}</span> {c.name}</h3>
-        <p>“{typed}<i className="mr-caret" />”</p>
-        <div className="mr-fn">{c.fn} · +{o.power || c.power} golpes{who ? ` · por ${who}` : ''}</div>
-        {!compact && <div className="mr-tap">toca pra continuar</div>}
+    <div className={`hw ${ultra ? 'ultra' : ''} ${compact ? 'compact' : ''}`} onClick={() => !compact && onDone?.()}>
+      <div className="hw-cam">
+        <div className="hw-rays" />
+        <div className="hw-numbg">{c.num}</div>
+        <canvas ref={cv} className="hw-cv" />
+        <div className="hw-ring" /><div className="hw-ring r2" />
+        <div className="hw-flare" />
+        <div className="hw-stage"><div className="hw-card"><TarotCard o={{ ...o, finish: fin }} idle /></div><div className="hw-shadow" /></div>
+        <div className="hw-txt">
+          <small>{ultra ? '✦ Arcano Supremo ✦' : '✦ Arcano Maior ✦'}{FINISH[fin].label ? ` · ${FINISH[fin].label}` : ''}</small>
+          <h3 data-t={`${c.num} · ${c.name}`}>{c.num} · {c.name}</h3>
+          <p>“{typed}<i className="mr-caret" />”</p>
+          <div className="hw-fn">{c.fn} · +{o.power || c.power} golpes{who ? ` · por ${who}` : ''}</div>
+          {!compact && <div className="mr-tap">toca pra continuar</div>}
+        </div>
       </div>
+      <div className="hw-bar t" /><div className="hw-bar b" />
+      <div className="hw-flash" />
     </div>
   );
 }
@@ -337,4 +418,98 @@ export const TAROT_CSS = `
 .tt.major .tt-img{animation:tt-breathe 7s ease-in-out infinite}@keyframes tt-breathe{50%{transform:scale(1.05)}}
 .tt-back{position:relative;background:#120a06}.tt-back-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .tt-back-lb{position:absolute;left:0;right:0;bottom:7%;text-align:center;font-family:'Cinzel',serif;font-weight:700;letter-spacing:.2em;color:#f3cf7d;text-shadow:0 2px 6px #000,0 0 12px rgba(233,183,90,.7);font-size:1rem}
+
+/* ====== 3D REAL ====== */
+.tt{perspective:1100px}
+.tt-in{overflow:visible;transform-style:preserve-3d;transition:transform .35s cubic-bezier(.2,.9,.3,1.2)}
+.tt.on .tt-in{transition:transform .08s linear}
+.tt-in>*:not(.tt-edge){transform:translateZ(1px)}
+.tt-in>.tt-edge{position:absolute;z-index:-1;inset:0;border-radius:12px;transform:translateZ(-6px);background:linear-gradient(90deg,#3b1f08,#a8661f 20%,#3b1f08 50%,#a8661f 80%,#3b1f08);box-shadow:0 30px 50px rgba(0,0,0,.6)}
+.tt-art{overflow:hidden}.tt-par{position:absolute;inset:-8%;transform:translate(calc(var(--px,0) * -22px),calc(var(--py,0) * -22px)) scale(1.04);transition:transform .25s ease-out}
+.tt-num{transform:translateZ(30px) translateX(-50%)!important}.tt-name{transform:translateZ(22px)!important}.tt-fn{transform:translateZ(14px)!important}
+.tt.idle .tt-in{animation:tt-idle 6s ease-in-out infinite}.tt.idle.on .tt-in{animation:none}
+@keyframes tt-idle{0%,100%{transform:rotateY(-14deg) rotateX(6deg)}50%{transform:rotateY(14deg) rotateX(-4deg)}}
+/* brilho que segue o dedo */
+.tt-glare{position:absolute;inset:0;border-radius:12px;z-index:6;pointer-events:none;mix-blend-mode:overlay;opacity:0;transition:opacity .3s;background:radial-gradient(farthest-corner circle at var(--mx) var(--my),rgba(255,255,255,.85) 8%,rgba(255,255,255,.25) 30%,rgba(0,0,0,.45) 90%)}
+.tt.on .tt-glare{opacity:.7}.tt.idle .tt-glare{opacity:.35;animation:tt-gl 6s ease-in-out infinite}
+@keyframes tt-gl{0%,100%{--mx:20%;--my:15%}50%{--mx:80%;--my:70%}}
+@property --mx{syntax:'<percentage>';inherits:true;initial-value:50%}@property --my{syntax:'<percentage>';inherits:true;initial-value:50%}
+.tt-foil,.tt-sweep{position:absolute;inset:0;border-radius:12px;z-index:5;pointer-events:none;opacity:0}
+.tt-holo{display:none}
+/* SHINE: faixa de luz varrendo */
+.tt.f-shine .tt-sweep,.tt.f-dourada .tt-sweep,.tt.f-rara .tt-sweep,.tt.f-prisma .tt-sweep{opacity:1;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.0) 42%,rgba(255,255,255,.75) 50%,rgba(255,255,255,0) 58%,transparent 65%);background-size:300% 100%;mix-blend-mode:overlay;animation:tt-sweep 3.2s ease-in-out infinite}
+@keyframes tt-sweep{0%{background-position:150% 0}60%,100%{background-position:-50% 0}}
+/* PRISMA: arco-íris holográfico que muda com o ângulo */
+.tt.f-prisma .tt-foil,.tt.f-rara .tt-foil{opacity:.3;mix-blend-mode:color-dodge;filter:saturate(1.4) brightness(.7);background:
+  repeating-linear-gradient(115deg,#ff0080 0%,#ffd000 7%,#00ffb0 14%,#00a0ff 21%,#b000ff 28%,#ff0080 35%),
+  repeating-linear-gradient(25deg,rgba(0,0,0,.6) 0 2px,transparent 2px 6px);
+  background-size:400% 400%,100% 100%;background-position:calc(var(--mx) * 1.6) calc(var(--my) * 1.6),0 0;
+  -webkit-mask-image:radial-gradient(circle at var(--mx) var(--my),#000 0%,rgba(0,0,0,.35) 30%,transparent 65%);mask-image:radial-gradient(circle at var(--mx) var(--my),#000 0%,rgba(0,0,0,.35) 30%,transparent 65%)}
+.tt.f-prisma.idle .tt-foil,.tt.f-rara.idle .tt-foil{animation:tt-prism 5s linear infinite}
+@keyframes tt-prism{to{background-position:400% 400%,0 0}}
+/* DOURADA: folha de ouro gravada */
+.tt.f-dourada .tt-foil{opacity:.3;mix-blend-mode:color-dodge;background:radial-gradient(circle at var(--mx) var(--my),#fff6c8,#e9b75a 25%,transparent 60%),repeating-radial-gradient(circle at 50% 120%,rgba(255,215,106,.35) 0 2px,transparent 2px 7px)}
+.tt.f-dourada .tt-in{box-shadow:inset 0 0 0 1px #fff2c4,0 0 0 2px #e9b75a,0 20px 44px rgba(0,0,0,.7),0 0 45px rgba(255,204,13,.55)}
+/* ILUSTRAÇÃO RARA: arte ocupa a carta inteira */
+.tt.full .tt-in{padding:7px;background:linear-gradient(145deg,#fff2c4,#e9b75a 30%,#7a4512 55%,#f3cf7d 80%,#6b3a10)}
+.tt.full .tt-in::before{display:none}
+.tt-in>.tt-fullart{position:absolute;inset:4px;border-radius:9px;overflow:hidden;z-index:1;transform:translateZ(0)}
+.tt-fullart .tt-img,.tt-fullart .tt-svg{transform:translate(calc(var(--px,0) * -18px),calc(var(--py,0) * -18px)) scale(1.1);transition:transform .25s ease-out}
+.tt-fullart::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.35) 0%,transparent 18%,transparent 52%,rgba(8,4,2,.92) 80%)}
+.tt.full .tt-spacer{flex:1}
+.tt.full .tt-name{background:none;border:none;box-shadow:none;color:#fff;font-size:1rem;text-shadow:0 2px 10px #000,0 0 18px rgba(255,204,13,.6);margin-top:0}
+.tt.full .tt-msg{color:#fff}.tt.full .tt-fn{background:rgba(0,0,0,.55);backdrop-filter:blur(3px)}
+.tt.full.sm .tt-name{font-size:.55rem}
+.tt-badge{position:absolute;top:10px;right:10px;z-index:7;transform:translateZ(36px)!important;font-family:Oswald,sans-serif;font-weight:700;font-size:.55rem;letter-spacing:.14em;text-transform:uppercase;padding:.15rem .45rem;border-radius:999px;color:#1a0d04;background:linear-gradient(90deg,#fff2c4,#e9b75a,#fff2c4);background-size:200% 100%;animation:tt-badge 2.4s linear infinite;box-shadow:0 2px 8px rgba(0,0,0,.6)}
+.tt.f-prisma .tt-badge,.tt.f-rara .tt-badge{background:linear-gradient(90deg,#ff2fd0,#ffd76a,#38e1ff,#ff2fd0);background-size:300% 100%;color:#fff;text-shadow:0 1px 2px #000}
+@keyframes tt-badge{to{background-position:-200% 0}}
+.tt.full .tt-num{top:10px;left:16px;transform:translateZ(30px)!important}
+
+/* ====== REVELAÇÃO HOLLYWOOD ====== */
+.hw{position:fixed;inset:0;z-index:10050;overflow:hidden;cursor:pointer;background:#000;animation:hw-in .5s both}
+.hw.compact{position:absolute;z-index:12;cursor:default;pointer-events:none;animation:hw-in .4s both,hw-out .7s 6.3s forwards}
+@keyframes hw-in{from{opacity:0}}@keyframes hw-out{to{opacity:0;filter:blur(8px)}}
+.hw-cam{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,#2b1450 0%,#0d0618 45%,#000 80%);animation:hw-cam 7s cubic-bezier(.3,0,.2,1) both,hw-shake .5s 1.4s both}
+.hw.ultra .hw-cam{background:radial-gradient(ellipse at 50% 42%,#3a0a3f 0%,#071a2a 50%,#000 82%)}
+@keyframes hw-cam{0%{transform:scale(1.25)}20%{transform:scale(1.05)}100%{transform:scale(1)}}
+@keyframes hw-shake{0%,100%{translate:0 0}10%{translate:-14px 8px}25%{translate:12px -10px}40%{translate:-9px -6px}55%{translate:7px 7px}70%{translate:-4px 3px}85%{translate:2px -2px}}
+.hw-bar{position:absolute;left:0;right:0;height:11vh;background:#000;z-index:5;animation:hw-bar .7s cubic-bezier(.7,0,.2,1) both}
+.hw-bar.t{top:0;transform-origin:top}.hw-bar.b{bottom:0;transform-origin:bottom}
+.hw.compact .hw-bar{height:8%}
+@keyframes hw-bar{from{transform:scaleY(0)}}
+.hw-flash{position:absolute;inset:0;z-index:6;background:#fff;pointer-events:none;opacity:0;animation:hw-flash 1.2s 1.3s both}
+@keyframes hw-flash{0%{opacity:0}8%{opacity:1}100%{opacity:0}}
+.hw-cv{position:absolute;inset:0;width:100%;height:100%;z-index:2}
+.hw-rays{position:absolute;left:50%;top:42%;width:260vmax;height:260vmax;transform:translate(-50%,-50%);opacity:0;background:repeating-conic-gradient(rgba(255,215,106,.18) 0 3deg,transparent 3deg 14deg);-webkit-mask-image:radial-gradient(circle,#000 4%,transparent 38%);mask-image:radial-gradient(circle,#000 4%,transparent 38%);animation:hw-raysin 1s 1.4s forwards,pk-spin 40s linear infinite}
+.hw.ultra .hw-rays{background:repeating-conic-gradient(rgba(255,47,208,.2) 0 3deg,transparent 3deg 9deg,rgba(56,225,255,.18) 9deg 12deg,transparent 12deg 18deg)}
+@keyframes hw-raysin{to{opacity:1}}
+.hw-numbg{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);font-family:'Cinzel',serif;font-weight:700;font-size:min(48vmin,520px);line-height:1;color:transparent;-webkit-text-stroke:1px rgba(255,215,106,.18);opacity:0;animation:hw-num 2s 1.6s forwards;z-index:1;white-space:nowrap}
+@keyframes hw-num{from{opacity:0;letter-spacing:.4em}to{opacity:1;letter-spacing:0}}
+.hw-ring{position:absolute;left:50%;top:42%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:3px solid rgba(255,230,170,.95);box-shadow:0 0 30px #ffd76a,inset 0 0 30px #ffd76a;opacity:0;z-index:3;animation:hw-ring 1.1s 1.4s cubic-bezier(.1,.8,.2,1) both}
+.hw-ring.r2{animation-delay:1.55s;border-color:rgba(177,75,255,.9);box-shadow:0 0 30px #b14bff,inset 0 0 30px #b14bff}
+@keyframes hw-ring{0%{opacity:1;transform:scale(0)}100%{opacity:0;transform:scale(40)}}
+.hw-flare{position:absolute;left:-10%;right:-10%;top:42%;height:6px;margin-top:-3px;z-index:4;opacity:0;background:linear-gradient(90deg,transparent,rgba(120,200,255,.0) 20%,rgba(140,210,255,.9) 45%,#fff 50%,rgba(140,210,255,.9) 55%,transparent 80%);filter:blur(1.5px);box-shadow:0 0 40px 10px rgba(120,190,255,.45);animation:hw-flare 2.2s 1.35s ease-out both}
+@keyframes hw-flare{0%{opacity:0;transform:scaleX(.1)}10%{opacity:1;transform:scaleX(1.2)}100%{opacity:0;transform:scaleX(1)}}
+.hw-stage{position:absolute;left:50%;top:42%;width:min(44vmin,320px);transform:translate(-50%,-50%);z-index:4;perspective:1400px}
+.hw.compact .hw-stage{width:min(30%,250px);top:40%}
+.hw-card{transform-style:preserve-3d;animation:hw-card 1.6s 1.25s cubic-bezier(.15,1.15,.3,1) both;will-change:transform,filter}
+@keyframes hw-card{0%{transform:translateZ(-2400px) rotateY(1080deg) rotateZ(-20deg);opacity:0;filter:blur(14px) brightness(5)}35%{opacity:1;filter:blur(6px) brightness(3)}70%{filter:blur(0) brightness(1.6)}100%{transform:translateZ(0) rotateY(0) rotateZ(0);opacity:1;filter:none}}
+.hw-shadow{position:absolute;left:10%;right:10%;bottom:-9%;height:22px;border-radius:50%;background:radial-gradient(ellipse,rgba(255,200,90,.55),transparent 70%);filter:blur(6px);animation:hw-in 1s 2.2s both}
+.hw-txt{position:absolute;left:0;right:0;bottom:12vh;z-index:4;text-align:center;padding:0 1rem}
+.hw.compact .hw-txt{bottom:9%}
+.hw-txt small{display:block;font-family:Oswald,sans-serif;font-weight:700;letter-spacing:.5em;font-size:.72rem;color:#ffd76a;text-transform:uppercase;animation:hw-up .6s 2.4s both}
+.hw.ultra .hw-txt small{background:linear-gradient(90deg,#ff2fd0,#ffd76a,#38e1ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hw-txt h3{position:relative;display:inline-block;margin:.35rem 0;font-family:'Cinzel',serif;font-weight:700;font-size:clamp(1.5rem,4.6vw,3.2rem);letter-spacing:.06em;text-transform:uppercase;color:#fff3cf;text-shadow:0 0 24px rgba(255,204,13,.6);animation:hw-slam .7s 2.55s cubic-bezier(.2,1.6,.4,1) both}
+.hw-txt h3::before,.hw-txt h3::after{content:attr(data-t);position:absolute;inset:0;mix-blend-mode:screen;animation:hw-ab 1.2s 2.55s both}
+.hw-txt h3::before{color:#ff2a6d;transform:translateX(-4px)}.hw-txt h3::after{color:#27e8ff;transform:translateX(4px)}
+@keyframes hw-ab{0%{opacity:1}100%{opacity:0;transform:translateX(0)}}
+@keyframes hw-slam{0%{opacity:0;transform:scale(2.6);filter:blur(10px)}100%{opacity:1;transform:scale(1);filter:none}}
+@keyframes hw-up{from{opacity:0;transform:translateY(14px)}}
+.hw-txt p{font-family:Georgia,serif;font-style:italic;font-size:clamp(1rem,2.3vw,1.35rem);margin:0 auto;max-width:640px;min-height:1.6em;color:#fff}
+.hw.compact .hw-txt h3{font-size:clamp(1.05rem,2.8vw,1.9rem)}.hw.compact .hw-txt p{font-size:clamp(.8rem,1.7vw,1.05rem)}
+.hw-fn{margin-top:.6rem;font-family:Oswald,sans-serif;font-weight:700;letter-spacing:.22em;text-transform:uppercase;font-size:.76rem;color:#ffd76a;animation:hw-up .6s 3.2s both}
+
+.hw .tt-msg,.hw .tt-fn,.hw .tt-foot{display:none}
+.hw .tt-name{font-size:clamp(.75rem,2.2vw,1.1rem)}
+@media(max-width:640px){.hw.compact .hw-stage{width:46%;top:33%}.hw.compact .tt-name{display:none}.hw.compact .hw-txt{bottom:4%}.hw.compact .hw-txt small{letter-spacing:.25em;font-size:.6rem}.hw .tt-badge{font-size:.45rem;top:6px;right:6px}.hw-numbg{font-size:60vmin}}
 `;
