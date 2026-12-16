@@ -150,7 +150,7 @@ const CSS = `
 .ar-win p{margin:0;font-weight:800}
 .ar-belt{font-size:2.2rem;animation:ar-bob 1.6s ease-in-out infinite}@keyframes ar-bob{50%{transform:translateY(-6px)}}
 .ar-taps{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;padding:.8rem;background:#050507}
-.ar-tap{font-family:Anton,Impact,sans-serif;font-size:clamp(1.3rem,4vw,2.1rem);letter-spacing:.06em;padding:1.1rem .5rem;border:none;color:#fff;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent;transition:transform .05s;clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%)}
+.ar-tap{font-family:Anton,Impact,sans-serif;font-size:clamp(1rem,3vw,1.8rem);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:none;letter-spacing:.06em;padding:1.1rem .5rem;border:none;color:#fff;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent;transition:transform .05s;clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%)}
 .ar-tap:active{transform:scale(.95) translateY(3px)}
 .ar-tap.a{background:linear-gradient(180deg,#ff9a3c,#a33d00)}.ar-tap.b{background:linear-gradient(180deg,#c77dff,#4c1d95)}
 .ar-tap:disabled{opacity:.3;cursor:not-allowed}
@@ -735,7 +735,7 @@ export function Arena({ id, compact }) {
   const left = ph === 'countdown' ? Math.ceil((new Date(b.starts_at) - now()) / 1000) : ph === 'fight' ? Math.ceil((new Date(b.ends_at) - now()) / 1000) : 0;
   const sinceStart = ph === 'fight' ? (now() - new Date(b.starts_at)) / 1000 : 99;
   const winner = ph === 'over' ? (score.a === score.b ? null : score.a > score.b ? 'a' : 'b') : null;
-  const nm = (s) => b[s + '_name'] || (s === 'b' ? 'Aguardando' : '?');
+  const nm = (s) => (b[s + '_ig'] ? '@' + b[s + '_ig'] : b[s + '_name']) || (s === 'b' ? 'Aguardando' : '?');
   const tap = (side, e) => {
     if (ph !== 'fight') return;
     const t = now(); rate.current = rate.current.filter(x => t - x < 1000);
@@ -803,7 +803,7 @@ export function Arena({ id, compact }) {
             <div className="tx">
               <div className="ic">{superHit.tier.icon}</div>
               <div className="nm">{superHit.tier.name}</div>
-              <div className="pl">+{superHit.n} golpes pro {first(nm(superHit.side))}</div>
+              <div className="pl">+{superHit.n} golpes pro {nm(superHit.side)}</div>
               <div className="by">mandado por <b>{superHit.voter}</b></div>
             </div>
           </div>
@@ -816,7 +816,7 @@ export function Arena({ id, compact }) {
             {winner ? <>
               <div className="ar-belt">🏆</div>
               <div className="pic" style={{ backgroundImage: `url("${b[winner + '_photo'] || ''}")` }} />
-              <h3>{nm(winner).toUpperCase()} VENCEU</h3>
+              <h3>{nm(winner)} VENCEU</h3>
             </> : <h3>EMPATE TÉCNICO</h3>}
             <p>{score.a.toLocaleString('pt-BR')} x {score.b.toLocaleString('pt-BR')} golpes · {score.voters} pessoas na luta</p>
             <button className="uft-btn ghost sm" onClick={share} style={{ pointerEvents: 'auto' }}><Share2 size={13} /> Compartilhar resultado</button>
@@ -825,14 +825,14 @@ export function Arena({ id, compact }) {
         {(ph === 'draft' || ph === 'open' || ph === 'ready') && <><div className="ar-dim" /><div className="ar-ann"><div><Swords size={48} color="#ffcc0d" /><div className="sub">{ph === 'open' ? 'Esperando o desafiante aceitar' : 'Na fila do ringue'}</div></div></div></>}
       </div>
       <div className="ar-taps">
-        <button className="ar-tap a" disabled={ph !== 'fight'} onPointerDown={(e) => tap('a', e)}>👊 {first(nm('a')).toUpperCase()}</button>
-        <button className="ar-tap b" disabled={ph !== 'fight'} onPointerDown={(e) => tap('b', e)}>{first(nm('b')).toUpperCase()} 👊</button>
+        <button className="ar-tap a" disabled={ph !== 'fight'} onPointerDown={(e) => tap('a', e)}>👊 {nm('a')}</button>
+        <button className="ar-tap b" disabled={ph !== 'fight'} onPointerDown={(e) => tap('b', e)}>{nm('b')} 👊</button>
       </div>
       {bOn && ph === 'fight' && left > 3 && (
         <div className="ar-bwrap">
           <div className="ar-bhead">
             <span className="lb">⚡ GOLPES ESPECIAIS pro</span>
-            {['a', 'b'].map(s2 => <button key={s2} className={`ar-pick ${s2} ${pick === s2 ? 'on' : ''}`} onClick={() => setPick(s2)}>{first(nm(s2))}</button>)}
+            {['a', 'b'].map(s2 => <button key={s2} className={`ar-pick ${s2} ${pick === s2 ? 'on' : ''}`} onClick={() => setPick(s2)}>{nm(s2)}</button>)}
             <button className="ar-wal" onClick={() => setWal({ need: null })}>🖋️ {id === 'demo' ? 'Treino' : bal == null ? '...' : brl(bal)}</button>
           </div>
           <div className="ar-bbar">
@@ -1046,7 +1046,7 @@ export function UFTHome({ Header }) {
         <Stage />
         <div className="h3-clash" />
         <div className="h3-grid">
-          <div className="h3-side a"><FighterCard side="a" img={heroB?.a_photo || DEMO.a_photo} name={heroB?.a_name || 'Canto laranja'} label={heroB?.a_label || heroB?.theme} tilt /></div>
+          <div className="h3-side a"><FighterCard side="a" img={heroB?.a_photo || DEMO.a_photo} name={heroB?.a_ig ? '@' + heroB.a_ig : heroB?.a_name || 'Canto laranja'} label={heroB?.a_label || heroB?.theme} tilt /></div>
           <div className="h3-c">
             <span className="h3-live"><i /> {isLive ? 'Luta ao vivo agora' : 'Ringue aberto 24 horas'}</span>
             <div className="h3-k">Mestres da Tattoo apresenta · <b>Temporada 01</b></div>
@@ -1058,7 +1058,7 @@ export function UFTHome({ Header }) {
               <button className="btn3 ghost" onClick={() => { trackAction('uft_desafio_cta'); navigate('/uft/desafio'); }}><Swords size={16} /> Desafiar</button>
             </div>
           </div>
-          <div className="h3-side b"><FighterCard side="b" img={heroB?.b_photo || DEMO.b_photo} name={heroB?.b_name || 'Canto roxo'} label={heroB?.b_label || heroB?.theme} tilt /></div>
+          <div className="h3-side b"><FighterCard side="b" img={heroB?.b_photo || DEMO.b_photo} name={heroB?.b_ig ? '@' + heroB.b_ig : heroB?.b_name || 'Canto roxo'} label={heroB?.b_label || heroB?.theme} tilt /></div>
         </div>
         <div className="h3-ticker"><div>{[...ticker, ...ticker].map((t, i) => <span key={i}>{t} &nbsp;✦</span>)}</div></div>
       </section>
@@ -1074,9 +1074,9 @@ export function UFTHome({ Header }) {
                 <Stage />
                 <div style={{ position: 'relative', zIndex: 2 }}>
                   <div className="poster-in">
-                    <FighterCard side="a" img={queue[0]?.a_photo} name={queue[0]?.a_name || 'Teu nome aqui'} label={queue[0]?.theme} tilt small />
+                    <FighterCard side="a" img={queue[0]?.a_photo} name={queue[0]?.a_ig ? '@' + queue[0].a_ig : 'Teu @ aqui'} label={queue[0]?.theme} tilt small />
                     <span className="poster-vs">VS</span>
-                    <FighterCard side="b" img={queue[0]?.b_photo} name={queue[0]?.b_name || 'Teu rival'} label={queue[0]?.theme} tilt small />
+                    <FighterCard side="b" img={queue[0]?.b_photo} name={queue[0]?.b_ig ? '@' + queue[0].b_ig : '@teu.rival'} label={queue[0]?.theme} tilt small />
                   </div>
                   <div className="poster-txt">
                     <h3>{queue.length ? 'Próxima luta já vai entrar' : 'O ringue espera o primeiro desafio'}</h3>
