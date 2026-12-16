@@ -3,12 +3,13 @@ import { hasDb, hashToken, sb, rpc } from './_uft.js';
 import { BY_RARITY, POWER } from '../src/uftDeck.js';
 
 // Raridades: chance base (em 1000) e força do golpe que a carta solta na luta
+// Cartas caras saem bem menos: ultra 0,5% · lendária 3% · épica 8,5%
 const RAR = [
-  { id: 'comum', w: 600, power: 10 },
-  { id: 'rara', w: 250, power: 25 },
-  { id: 'epica', w: 100, power: 60 },
-  { id: 'lendaria', w: 40, power: 150 },
-  { id: 'ultra', w: 10, power: 300 },
+  { id: 'comum', w: 640, power: 10 },
+  { id: 'rara', w: 240, power: 25 },
+  { id: 'epica', w: 85, power: 60 },
+  { id: 'lendaria', w: 30, power: 150 },
+  { id: 'ultra', w: 5, power: 300 },
 ];
 const roll = (luck = 0, bump = false) => {
   // sorte (0 a 1) tira peso da comum e espalha nas raras

@@ -16,6 +16,7 @@ import SearchOverlay from './SearchOverlay';
 import MastersInkSelection from './MastersInkSelection';
 import { ResistenciaHome, ResistenciaPainel, ResistenciaMember } from './Resistencia';
 import { UFTHome, UFTBattlePage, UFTDesafio, UFTAceitar, UFTLiveBadge, UFTAlbum, UFTStudio } from './UFT';
+import { UFTMarket } from './UFTMarket';
 import { ArtistProfile, ArticlePage, useArtists, useArticles, ArtistCardLink, CATEGORY_LABEL, MagazineDirectory, ArtistsDirectory } from './ProfilePages';
 import { ARTICLES } from './library';
 import { SiteTracker } from './analytics';
@@ -858,6 +859,7 @@ export default function App() {
         <Route path="/uft/b/:id" element={<UFTBattlePage Header={Header} />} />
         <Route path="/uft/desafio" element={<UFTDesafio Header={Header} />} />
         <Route path="/uft/album" element={<UFTAlbum Header={Header} />} />
+        <Route path="/uft/market" element={<UFTMarket Header={Header} />} />
         <Route path="/uft/live" element={<UFTStudio Header={Header} />} />
         <Route path="/uft/aceitar/:id" element={<UFTAceitar Header={Header} />} />
         

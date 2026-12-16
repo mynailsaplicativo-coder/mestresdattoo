@@ -1047,11 +1047,15 @@ const didTap = (id) => { try { return localStorage.getItem('uft_t_' + id) === '1
 const DEMO_KEY = 'uft_demo_cards';
 const demoCards = () => { try { return JSON.parse(localStorage.getItem(DEMO_KEY) || '[]'); } catch { return []; } };
 const saveDemo = (cs) => { try { localStorage.setItem(DEMO_KEY, JSON.stringify([...cs.map(c => ({ ...c, demo: true, created_at: new Date().toISOString() })), ...demoCards()].slice(0, 300))); } catch { /* sem espaço */ } };
-const fakeCards = () => [0, 1, 2].map((i) => {
-  const r = i === 2 ? (Math.random() < .5 ? 'ultra' : 'lendaria') : RAR_ORDER[2 + Math.floor(Math.random() * 3)];
-  const keys = BY_RARITY[r]; const k = keys[Math.floor(Math.random() * keys.length)];
-  return { id: 'demo' + i + Math.random().toString(36).slice(2, 6), card_key: k, rarity: r, power: DECK[k].power, serial: 1 + Math.floor(Math.random() * 40) };
-});
+const fakeCards = () => {
+  const W = [['comum', 640], ['rara', 240], ['epica', 85], ['lendaria', 30], ['ultra', 5]];
+  const pick = () => { let x = Math.random() * 1000; for (const [r, w] of W) { if (x < w) return r; x -= w; } return 'comum'; };
+  return [0, 1, 2].map((i) => {
+    const r = pick();
+    const keys = BY_RARITY[r]; const k = keys[Math.floor(Math.random() * keys.length)];
+    return { id: 'demo' + i + Math.random().toString(36).slice(2, 6), card_key: k, rarity: r, power: DECK[k].power, serial: 1 + Math.floor(Math.random() * 40) };
+  });
+};
 
 // Abertura do pacote no fim da luta
 function PackModal({ battle, demo, onClose }) {
@@ -1109,6 +1113,7 @@ function PackModal({ battle, demo, onClose }) {
             {shown >= cards.length && (
               <div style={{ display: 'flex', gap: '.7rem', justifyContent: 'center', flexWrap: 'wrap', marginTop: '1.2rem' }}>
                 <Link className="btn3" to="/uft/album" onClick={onClose}>Ver meu álbum</Link>
+                <Link className="btn3 ghost" to="/uft/market" onClick={onClose}>💰 Vender no mercado</Link>
                 <button className="btn3 ghost" onClick={onClose}>Fechar</button>
               </div>
             )}
@@ -1191,6 +1196,7 @@ export function UFTAlbum({ Header }) {
             <div><b>{majors.size}/22</b><small>arcanos maiores</small></div>
             <div><b style={{ color: '#ffcc0d' }}>{cnt('lendaria') + cnt('ultra')}</b><small>lendárias+</small></div>
           </div>
+          <div style={{ marginTop: '1rem' }}><Link className="btn3" to="/uft/market">💰 Vender minhas cartas</Link></div>
         </div>
       </section>
       <div className="uft-wrap" style={{ paddingBottom: '5rem' }}>
@@ -1587,6 +1593,7 @@ export function UFTHome({ Header }) {
               <a className="btn3" href="#ringue" onClick={() => ac()}>{isLive ? 'Entrar na luta' : 'Ver o ringue'}</a>
               <button className="btn3 ghost" onClick={() => { trackAction('uft_desafio_cta'); navigate('/uft/desafio'); }}><Swords size={16} /> Desafiar</button>
               <Link className="btn3 ghost" to="/uft/album">🎴 Meus cards</Link>
+              <Link className="btn3 ghost" to="/uft/market">💰 Mercado de cartas</Link>
             </div>
           </div>
           <div className="h3-side b"><FighterCard side="b" img={heroB?.b_photo || DEMO.b_photo} name={heroB?.b_ig ? '@' + heroB.b_ig : heroB?.b_name || 'Canto roxo'} label={heroB?.b_label || heroB?.theme} tilt /></div>
