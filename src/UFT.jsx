@@ -69,6 +69,10 @@ const CSS = `
 .uft-logo .r{color:#ff7a1a}.uft-logo .b{color:#b14bff}
 .uft-hero{padding:8.5rem 0 2rem;background:radial-gradient(ellipse at 25% 0%,rgba(255,106,0,.35),transparent 55%),radial-gradient(ellipse at 75% 0%,rgba(147,51,234,.3),transparent 55%)}
 @media(max-width:900px){.uft-hero{padding-top:11rem}}
+.uft-live-grid{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(270px,1fr);gap:1.2rem;align-items:start}
+@media(max-width:900px){.uft-live-grid{grid-template-columns:1fr}}
+.uft-live-frame{position:relative;border-radius:16px;overflow:hidden;border:2px solid rgba(255,204,13,.55);background:#000;aspect-ratio:16/9;box-shadow:0 0 40px rgba(255,204,13,.12)}
+.uft-live-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 /* ---------- HERO CINEMATOGRÁFICO ---------- */
 .ux-hero{position:relative;min-height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden;isolation:isolate;padding:9rem 1rem 6rem}
 .ux-half{position:absolute;inset:0;z-index:-3;background-size:cover;background-position:center}
@@ -1302,6 +1306,7 @@ async function autopilot() {
 
 // ============ ESTÚDIO DA LIVE 24H (transmite direto do navegador, sem OBS) ============
 const W = 1280, H = 720;
+const OUT_SCALE = 2; // canvas da live em 1440p (2560x1440): o encoder VP9 do Chrome sustenta 30fps; o relay amplia pra 4K (3840x2160) na placa de vídeo
 const imgCache = {};
 const loadImg = (src) => {
   if (!src) return null;
@@ -1319,6 +1324,7 @@ const nmOf = (b, s) => (b?.[s + '_ig'] ? '@' + b[s + '_ig'] : b?.[s + '_name'] |
 // desenha um quadro da transmissão
 function drawFrame(ctx, st) {
   const t = performance.now() / 1000, { b, score, feed, queue, fx } = st;
+  ctx.setTransform(OUT_SCALE, 0, 0, OUT_SCALE, 0, 0); // renderiza em 4K
   const ph = b ? phaseOf(b) : 'idle';
   // fundo de arena
   const g = ctx.createRadialGradient(W / 2, H * .45, 40, W / 2, H * .5, W * .75);
@@ -1417,16 +1423,63 @@ function drawFrame(ctx, st) {
   ctx.fillText(msg, -off, H - 15); ctx.fillText(msg, mw - off, H - 15);
 }
 
-// manda o vídeo pro servidor de live (protocolo WHIP: Cloudflare Stream, etc.)
+// manda o vídeo pro servidor de live (protocolo WHIP)
+// O canvas é 2560x1440 e aqui a gente prefere VP9 (o encoder do Chrome sustenta 1440p a 30fps;
+// 4K nativo no VP9 cai pra ~15fps e VP8/H264 ficam piores). O relay amplia pra 4K na placa de vídeo.
+// Também sobe o bitrate inicial pelo SDP, senão o Chrome começa lá embaixo (~300 kbps) e o
+// YouTube recebe/reproduz em 240p.
 async function whipPublish(url, stream, onState) {
-  const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }], bundlePolicy: 'max-bundle' });
-  stream.getTracks().forEach(tr => pc.addTransceiver(tr, { direction: 'sendonly' }));
+  const local = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/i.test(url);
+  const START_KBPS = 16000, MAX_KBPS = 20000, MIN_KBPS = 8000;
+  // no MediaMTX local não precisa de STUN: conexão direta em loopback, sem passar pelo candidato público
+  const pc = new RTCPeerConnection({ iceServers: local ? [] : [{ urls: 'stun:stun.l.google.com:19302' }], bundlePolicy: 'max-bundle' });
+  const videos = [];
+  let videoTr = null;
+  stream.getTracks().forEach(tr => {
+    if (tr.kind === 'video') {
+      try { tr.contentHint = 'detail'; } catch { /* ok */ }
+      const t = pc.addTransceiver(tr, { direction: 'sendonly', sendEncodings: [{ maxBitrate: MAX_KBPS * 1000, maxFramerate: 30, scaleResolutionDownBy: 1 }] });
+      videos.push(t.sender); videoTr = t;
+    } else {
+      pc.addTransceiver(tr, { direction: 'sendonly' });
+    }
+  });
+  // prefere VP9; se o navegador não aceitar, segue com o codec padrão (VP8)
+  try {
+    const caps = typeof RTCRtpSender !== 'undefined' && RTCRtpSender.getCapabilities ? RTCRtpSender.getCapabilities('video') : null;
+    const vp9 = ((caps && caps.codecs) || []).filter(c => /vp9/i.test(c.mimeType));
+    if (videoTr && vp9.length && videoTr.setCodecPreferences) videoTr.setCodecPreferences(vp9);
+  } catch { /* segue com o codec padrão */ }
   pc.onconnectionstatechange = () => onState(pc.connectionState);
   await pc.setLocalDescription(await pc.createOffer());
   await new Promise(res => { if (pc.iceGatheringState === 'complete') return res(); const t = setTimeout(res, 2500); pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); res(); } }); });
   const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/sdp' }, body: pc.localDescription.sdp });
   if (!r.ok) { pc.close(); throw new Error(`O servidor da live recusou (${r.status}). Confere a URL WHIP.`); }
-  await pc.setRemoteDescription({ type: 'answer', sdp: await r.text() });
+  let answer = await r.text();
+  // acelera o bitrate inicial do codec de vídeo negociado
+  try {
+    const m = answer.match(/a=rtpmap:(\d+) (?:VP9|VP8|H264)\/90000/i);
+    if (m) {
+      const pt = m[1];
+      const extra = `x-google-start-bitrate=${START_KBPS};x-google-max-bitrate=${MAX_KBPS};x-google-min-bitrate=${MIN_KBPS}`;
+      const re = new RegExp(`a=fmtp:${pt} ([^\\r\\n]*)`);
+      if (re.test(answer)) answer = answer.replace(re, `a=fmtp:${pt} $1;${extra}`);
+      else answer = answer.replace(new RegExp(`(a=rtpmap:${pt} (?:VP9|VP8|H264)\\/90000\\r?\\n)`, 'i'), `$1a=fmtp:${pt} ${extra}\r\n`);
+    }
+  } catch { /* segue sem o ajuste */ }
+  await pc.setRemoteDescription({ type: 'answer', sdp: answer });
+  for (const s of videos) {
+    try {
+      const p = s.getParameters();
+      if (p.encodings && p.encodings.length) {
+        p.encodings[0].maxBitrate = MAX_KBPS * 1000;
+        p.encodings[0].maxFramerate = 30;
+        p.encodings[0].scaleResolutionDownBy = 1;
+      }
+      try { p.degradationPreference = 'maintain-resolution'; } catch { /* ok */ }
+      await s.setParameters(p);
+    } catch { /* navegador não aceitou: segue com o padrão */ }
+  }
   const loc = r.headers.get('Location');
   return { pc, stop: async () => { pc.close(); if (loc) fetch(new URL(loc, url), { method: 'DELETE' }).catch(() => {}); } };
 }
@@ -1437,7 +1490,7 @@ function StudioFeed({ id, onData }) {
   return null;
 }
 
-export function UFTStudio({ Header }) {
+function UFTStudioInner({ Header }) {
   const { list } = useBattles();
   const cvRef = useRef(null);
   const st = useRef({ b: null, score: { a: 0, b: 0, voters: 0 }, feed: [], queue: [], fx: { hit: { a: 0, b: 0 }, boost: null } });
@@ -1445,7 +1498,8 @@ export function UFTStudio({ Header }) {
   const [live, setLive] = useState(false);
   const [state, setState] = useState('parado');
   const [err, setErr] = useState('');
-  const conn = useRef(null); const lastFeed = useRef(null); const wake = useRef(null);
+  const [qos, setQos] = useState(null);
+  const conn = useRef(null); const lastFeed = useRef(null); const wake = useRef(null); const statsT = useRef(null);
   const demo = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('demo');
   const [rot, setRot] = useState(0);
   useEffect(() => { const t = setInterval(() => setRot(r => r + 1), 18000); return () => clearInterval(t); }, []);
@@ -1493,17 +1547,33 @@ export function UFTStudio({ Header }) {
       const v = cvRef.current.captureStream(30);
       const a = audioStream(); a?.getAudioTracks().forEach(tr => v.addTrack(tr));
       setState('conectando');
-      conn.current = await whipPublish(url, v, (s) => {
+      const pub = await whipPublish(url, v, (s) => {
         setState(s);
         if ((s === 'failed' || s === 'disconnected') && conn.current) setTimeout(() => { if (conn.current) { conn.current.stop(); conn.current = null; start(); } }, 5000);
       });
+      conn.current = pub;
       setLive(true);
+      // mostra a qualidade real que está saindo do navegador (resolução, fps, bitrate)
+      clearInterval(statsT.current);
+      let last = { t: performance.now(), bytes: 0 };
+      statsT.current = setInterval(async () => {
+        if (!conn.current || conn.current.pc !== pub.pc) return;
+        try {
+          const rep = await pub.pc.getStats(); let vstat = null;
+          rep.forEach(r => { if (r.type === 'outbound-rtp' && r.kind === 'video') vstat = r; });
+          if (!vstat) return;
+          const nt = performance.now(), db = (vstat.bytesSent || 0) - last.bytes, dt = (nt - last.t) / 1000;
+          if (dt <= 0) return;
+          last = { t: nt, bytes: vstat.bytesSent || 0 };
+          setQos({ w: vstat.frameWidth || 0, h: vstat.frameHeight || 0, fps: Math.round(vstat.framesPerSecond || 0), kbps: Math.round(db * 8 / dt / 1000) });
+        } catch { /* ignora */ }
+      }, 3000);
       try { wake.current = await navigator.wakeLock?.request('screen'); } catch { /* sem trava de tela */ }
       trackAction('uft_live_start');
     } catch (e) { setErr(e.message || 'Não conectou.'); setState('parado'); }
   };
-  const stop = async () => { const c = conn.current; conn.current = null; await c?.stop(); setLive(false); setState('parado'); wake.current?.release?.(); };
-  useEffect(() => () => { conn.current?.stop(); }, []);
+  const stop = async () => { clearInterval(statsT.current); setQos(null); const c = conn.current; conn.current = null; await c?.stop(); setLive(false); setState('parado'); wake.current?.release?.(); };
+  useEffect(() => () => { clearInterval(statsT.current); conn.current?.stop(); }, []);
   // liga sozinho ao abrir a página (se já tiver URL WHIP salva)
   const [auto, setAuto] = useState(() => { try { return localStorage.getItem('uft_auto') !== '0'; } catch { return true; } });
   const autoRef = useRef(false);
@@ -1521,13 +1591,14 @@ export function UFTStudio({ Header }) {
       <div className="uft-wrap" style={{ maxWidth: 1100, margin: '0 auto', padding: '2rem 1rem 4rem' }}>
         <Link to="/uft" className="h3-k" style={{ textDecoration: 'none' }}>← UFT</Link>
         <h1 className="h3-logo" style={{ fontSize: 'clamp(2.4rem,6vw,4rem)', margin: '.3rem 0' }}>ESTÚDIO DA LIVE</h1>
-        <p className="uft-muted">Esta aba gera o vídeo das lutas e manda direto pro YouTube, sem OBS. Deixa ela aberta num computador ligado na tomada (Chrome).</p>
-        <canvas ref={cvRef} width={W} height={H} style={{ width: '100%', aspectRatio: '16/9', borderRadius: 14, border: '2px solid #ffcc0d', background: '#000', display: 'block', margin: '1rem 0' }} />
+        <p className="uft-muted">Esta aba manda as lutas pro YouTube em <b style={{ color: '#ffcc0d' }}>4K (3840×2160, 30fps)</b>, sem OBS. Pra segurar 30fps redondos neste PC, a captura sai em 2560×1440 e a placa de vídeo (QSV) amplia pra 4K no relay. Deixa ela aberta e visível num computador ligado na tomada (Chrome). O público assiste em <b>/live</b> — esta página do estúdio é só sua.</p>
+        <canvas ref={cvRef} width={W * OUT_SCALE} height={H * OUT_SCALE} style={{ width: '100%', aspectRatio: '16/9', borderRadius: 14, border: '2px solid #ffcc0d', background: '#000', display: 'block', margin: '1rem 0' }} />
         <div style={{ display: 'flex', gap: '.6rem', flexWrap: 'wrap', alignItems: 'center' }}>
           <input type="password" value={url} onChange={e => setUrl(e.target.value.trim())} placeholder="http://localhost:8888/uft/whip" disabled={live}
             style={{ flex: '1 1 340px', padding: '.8rem 1rem', borderRadius: 10, border: '1px solid rgba(255,255,255,.2)', background: '#0d0d0d', color: '#fff' }} />
           {!live ? <button className="btn3" onClick={start}>📡 Começar a live</button> : <button className="btn3 ghost" onClick={stop}>■ Parar</button>}
           <span style={{ fontWeight: 800, color: live && state === 'connected' ? '#22c55e' : '#ffcc0d' }}>{live && state === 'connected' ? '● NO AR' : state}</span>
+          {qos && qos.w > 0 && <span className="uft-muted" style={{ fontSize: '.78rem', fontWeight: 800 }}>· captura {qos.w}x{qos.h} · {qos.fps}fps · {qos.kbps} kbps → YouTube 4K</span>}
         </div>
         <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center', marginTop: '.7rem' }}>
           <label style={{ display: 'inline-flex', alignItems: 'center', gap: '.4rem', fontSize: '.78rem', fontWeight: 800, color: 'rgba(255,255,255,.75)', cursor: 'pointer' }}>
@@ -1538,14 +1609,172 @@ export function UFTStudio({ Header }) {
         {err && <p style={{ color: '#ff6b6b', fontWeight: 700 }}>{err}</p>}
         <div className="uft-note" style={{ marginTop: '1.5rem', lineHeight: 1.7 }}>
           <b>Como funciona (sem OBS e sem Cloudflare):</b><br />
-          1. No computador, abra a pasta do <b>MediaMTX</b> e rode o <code>mediamtx.exe</code>. Deixe a janela aberta.<br />
-          2. No <code>mediamtx.yml</code>, o MediaMTX recebe o vídeo daqui e repassa pro YouTube (RTMPS com a chave da live).<br />
+          1. No computador, rode o <code>mediamtx.exe</code> (pasta do MediaMTX). Deixe a janela aberta.<br />
+          2. No <code>mediamtx.yml</code>, o MediaMTX recebe o vídeo daqui, a placa de vídeo amplia pra 4K e converte pra H.264/AAC, repassando pro YouTube (RTMP com a chave da live).<br />
           3. Cole aqui a URL WHIP do MediaMTX: <code>http://localhost:8888/uft/whip</code> (fica salva neste navegador).<br />
-          4. Clique em <b>Começar a live</b>. Quando ficar <b>● NO AR</b>, abre o YouTube Studio e confere a prévia em 10-30 segundos.
+          4. Clique em <b>Começar a live</b>. Quando ficar <b>● NO AR</b> e aparecer <b>30fps · ~10.000 kbps → YouTube 4K</b> do lado, abre o YouTube Studio e confere a prévia em 10-30 segundos.<br />
+          5. Mantenha esta aba visível e na frente — navegador em segundo plano segura o vídeo. O público assiste em <b>/live</b>.
         </div>
       </div>
     </Shell>
   );
+}
+
+// ============ LIVE PÚBLICA (página de quem está assistindo) ============
+// O canal do YouTube onde a transmissão vai ao ar (embed da live atual, sem expor chave/WHIP)
+const YT_CHANNEL = 'UC0mveXA8BJgaZMa6A5BdZ4g';
+const YT_EMBED = `https://www.youtube.com/embed/live_stream?channel=${YT_CHANNEL}`;
+const YT_LIVE_PAGE = 'https://www.youtube.com/@mestresdatattoo/live';
+
+const LiveFighter = ({ b, s, win }) => (
+  <div style={{ textAlign: 'center', minWidth: 0 }}>
+    <div style={{ width: 88, height: 88, borderRadius: 14, margin: '0 auto .45rem', background: `#140b22 center/cover url("${b?.[s + '_photo'] || ''}")`, border: `2px solid ${win ? '#ffcc0d' : s === 'a' ? '#ff7a1a' : '#b14bff'}`, boxShadow: win ? '0 0 22px rgba(255,204,13,.45)' : 'none' }} />
+    <b style={{ display: 'block', fontFamily: 'Anton,Impact,sans-serif', letterSpacing: '.03em', fontSize: '.95rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{b?.[s + '_ig'] ? '@' + b[s + '_ig'] : b?.[s + '_name'] || '?'}</b>
+    <small style={{ color: 'rgba(255,255,255,.55)', fontSize: '.66rem', textTransform: 'uppercase', fontWeight: 800 }}>{b?.[s + '_label'] || ''}</small>
+  </div>
+);
+
+export function UFTLive({ Header }) {
+  const { user } = useUser();
+  const { list, scores, off } = useBattles();
+  useTick(1000);
+  useEffect(() => { autopilot(); const t = setInterval(autopilot, 10000); return () => clearInterval(t); }, []);
+  const email = user?.primaryEmailAddress?.emailAddress;
+  const isAdmin = !!email && ADMIN_EMAILS.includes(email);
+  const live = (list || []).filter(b => b.status === 'live');
+  const onAir = live.filter(b => phaseOf(b) === 'fight' || phaseOf(b) === 'countdown').sort((x, y) => new Date(x.starts_at) - new Date(y.starts_at));
+  const current = pickCurrent(list);
+  const others = onAir.filter(b => b.id !== current?.id);
+  const queue = (list || []).filter(b => b.status === 'ready' && b.b_photo).sort((x, y) => new Date(x.created_at) - new Date(y.created_at));
+  const curPh = current ? phaseOf(current) : 'idle';
+  const curLive = current && (curPh === 'fight' || curPh === 'countdown');
+  const sc = current && scores[current.id] ? scores[current.id] : { a: 0, b: 0, voters: 0 };
+  const left = current && curLive ? Math.max(0, Math.ceil((new Date(curPh === 'countdown' ? current.starts_at : current.ends_at) - now()) / 1000)) : 0;
+  const winner = curPh === 'over' && current ? (sc.a === sc.b ? null : sc.a > sc.b ? 'a' : 'b') : null;
+  const statusTxt = curPh === 'countdown' ? `Começa em ${fmtLeft(left)}` : curPh === 'fight' ? `No ar · ${fmtLeft(left)} restantes` : curPh === 'over' ? 'Luta encerrada' : 'Intervalo';
+  return (
+    <Shell Header={Header}>
+      <section className="uft-hero" style={{ paddingBottom: '1.2rem' }}>
+        <div className="uft-wrap" style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
+          <div>
+            <span className="uft-kick">Transmissão 24h · Mestres da Tattoo</span>
+            <h1 className="uft-logo" style={{ fontSize: 'clamp(2.2rem,6vw,4rem)', margin: '.15rem 0 .2rem' }}>UFT <span className="r">AO VIVO</span></h1>
+            <p className="uft-muted" style={{ margin: 0, maxWidth: 640 }}>Assiste à transmissão no player abaixo, entra na luta e bate pelo teu lado. O ringue roda 24 horas direto do canal Mestres da Tattoo.</p>
+          </div>
+          <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '.45rem', fontWeight: 900, fontSize: '.8rem', color: onAir.length ? '#ff6b6b' : 'rgba(255,255,255,.65)' }}>
+              <i style={{ width: 9, height: 9, borderRadius: '50%', background: onAir.length ? '#ff3b30' : '#666', display: 'inline-block', boxShadow: onAir.length ? '0 0 0 4px rgba(255,59,48,.2)' : 'none' }} />
+              {onAir.length ? `${onAir.length} luta${onAir.length > 1 ? 's' : ''} ao vivo agora` : 'Aguardando a próxima luta'}
+            </span>
+            {isAdmin && <Link className="uft-btn ghost sm" to="/uft/estudio">📡 Estúdio</Link>}
+          </div>
+        </div>
+      </section>
+
+      <div className="uft-wrap" style={{ paddingBottom: '5rem' }}>
+        {off && <div className="uft-note" style={{ marginBottom: '1rem' }}>O UFT está com dificuldade de conectar no banco agora. Tenta recarregar em instantes.</div>}
+        <div className="uft-live-grid">
+          <div>
+            <div className="uft-live-frame">
+              <iframe
+                src={YT_EMBED}
+                title="UFT ao vivo no YouTube"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+              />
+            </div>
+            <div style={{ display: 'flex', gap: '.55rem', flexWrap: 'wrap', alignItems: 'center', marginTop: '.9rem' }}>
+              {current && <Link className="uft-btn red" to={`/uft/b/${current.id}`}><Swords size={15} /> Entrar na luta e bater</Link>}
+              <a className="uft-btn ghost" href={YT_LIVE_PAGE} target="_blank" rel="noreferrer">▶ Abrir no YouTube</a>
+              <Link className="uft-btn ghost" to="/uft">🏟️ Ver o ringue</Link>
+            </div>
+            <p className="uft-muted" style={{ fontSize: '.78rem', margin: '.7rem 0 0' }}>
+              O player mostra a transmissão ao vivo do canal. Se aparecer que a live está offline, o ringue entra no ar de novo em instantes — deixa essa página aberta.
+            </p>
+          </div>
+
+          <aside style={{ display: 'grid', gap: '1rem' }}>
+            <div className="uft-card" style={{ borderColor: 'rgba(255,204,13,.3)' }}>
+              <small style={{ color: '#ffcc0d', fontWeight: 900, letterSpacing: '.18em', fontSize: '.64rem', textTransform: 'uppercase' }}>{curLive ? 'Agora no ringue' : curPh === 'over' ? 'Acabou de acontecer' : 'Ringue'}</small>
+              {current ? (
+                <>
+                  <h3 style={{ fontFamily: 'Anton,Impact,sans-serif', fontSize: '1.4rem', margin: '.25rem 0 .8rem', letterSpacing: '.02em' }}>{current.theme}</h3>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: '.5rem', alignItems: 'center' }}>
+                    <LiveFighter b={current} s="a" win={winner === 'a'} />
+                    <div style={{ textAlign: 'center' }}>
+                      <b style={{ fontFamily: 'Anton,Impact,sans-serif', fontSize: '1.1rem', color: '#ffcc0d' }}>VS</b>
+                      <div style={{ fontFamily: 'Anton,Impact,sans-serif', fontSize: '1.05rem', marginTop: '.2rem' }}>{sc.a} <span style={{ opacity: .5 }}>×</span> {sc.b}</div>
+                    </div>
+                    <LiveFighter b={current} s="b" win={winner === 'b'} />
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '.6rem', flexWrap: 'wrap', margin: '.85rem 0' }}>
+                    <span style={{ fontWeight: 900, fontSize: '.78rem', color: curLive ? '#ff6b6b' : 'rgba(255,255,255,.7)' }}>{curLive ? '● ' : ''}{statusTxt}</span>
+                    <span className="uft-muted" style={{ fontSize: '.75rem' }}>{sc.voters || 0} na luta</span>
+                  </div>
+                  <Link className="uft-btn red" to={`/uft/b/${current.id}`} style={{ width: '100%', justifyContent: 'center' }}><Swords size={15} /> Entrar na luta e bater</Link>
+                </>
+              ) : (
+                <>
+                  <h3 style={{ fontFamily: 'Anton,Impact,sans-serif', fontSize: '1.3rem', margin: '.3rem 0 .4rem' }}>O ringue já volta</h3>
+                  <p className="uft-muted" style={{ margin: '0 0 .8rem', fontSize: '.85rem' }}>{queue.length ? `Tem ${queue.length} luta${queue.length > 1 ? 's' : ''} na fila. A próxima entra no ar em instantes.` : 'Chama um tatuador pro desafio e coloca a próxima luta no ar.'}</p>
+                  <Link className="uft-btn ghost sm" to="/uft/desafio"><Swords size={13} /> Lançar desafio</Link>
+                </>
+              )}
+            </div>
+
+            {others.length > 0 && (
+              <div className="uft-card">
+                <b style={{ display: 'block', fontFamily: 'Anton,Impact,sans-serif', fontSize: '1.05rem', letterSpacing: '.04em', marginBottom: '.6rem' }}>Outras lutas ao vivo</b>
+                <div className="uft-list">{others.map(b => <MiniBattle key={b.id} b={b} score={scores[b.id]} />)}</div>
+              </div>
+            )}
+
+            {queue.length > 0 && (
+              <div className="uft-card">
+                <b style={{ display: 'block', fontFamily: 'Anton,Impact,sans-serif', fontSize: '1.05rem', letterSpacing: '.04em', marginBottom: '.6rem' }}>Próximas na fila</b>
+                <div className="uft-list">{queue.slice(0, 4).map(b => <MiniBattle key={b.id} b={b} />)}</div>
+              </div>
+            )}
+
+            <div className="uft-card">
+              <b style={{ display: 'block', fontFamily: 'Anton,Impact,sans-serif', fontSize: '1.05rem', letterSpacing: '.04em', marginBottom: '.35rem' }}>Tá assistindo? Entra na luta</b>
+              <p className="uft-muted" style={{ margin: '0 0 .7rem', fontSize: '.84rem' }}>Toca no teu lado e bate pra somar golpes. No fim da luta você abre um pacote de 5 cartas de tarô.</p>
+              <div style={{ display: 'flex', gap: '.45rem', flexWrap: 'wrap' }}>
+                <Link className="uft-btn sm" to="/uft/desafio">Desafiar alguém</Link>
+                <Link className="uft-btn ghost sm" to="/uft/market">💰 Mercado</Link>
+                <Link className="uft-btn ghost sm" to="/uft/album">🎴 Álbum</Link>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </Shell>
+  );
+}
+
+// ============ ESTÚDIO DA LIVE (só admin) ============
+// O público assiste em /live (ou /uft/live). O estúdio com a URL WHIP e os controles fica aqui,
+// em /uft/estudio, e só abre para o e-mail admin — visitante nenhum consegue mexer na transmissão.
+export function UFTStudio({ Header }) {
+  const { isLoaded, isSignedIn, user } = useUser();
+  if (!isLoaded) return <Shell Header={Header}><div className="uft-wrap" style={{ padding: '10rem 1.2rem', textAlign: 'center' }}><p className="uft-muted">Carregando...</p></div></Shell>;
+  const email = user?.primaryEmailAddress?.emailAddress;
+  const isAdmin = isSignedIn && ADMIN_EMAILS.includes(email);
+  if (!isAdmin) {
+    return (
+      <Shell Header={Header}>
+        <div className="uft-wrap" style={{ maxWidth: 560, margin: '0 auto', padding: '8rem 1.2rem 5rem', textAlign: 'center' }}>
+          <div className="uft-card">
+            <div style={{ fontSize: '2.6rem' }}>🔒</div>
+            <h1 style={{ fontFamily: 'Anton,Impact,sans-serif', fontSize: '2rem', margin: '.5rem 0' }}>ESTÚDIO RESTRITO</h1>
+            <p className="uft-muted">O estúdio é só do operador da live. Pra assistir à transmissão, abre a página ao vivo.</p>
+            <Link className="uft-btn red" to="/uft/live">📺 Assistir ao vivo</Link>
+          </div>
+        </div>
+      </Shell>
+    );
+  }
+  return <UFTStudioInner Header={Header} />;
 }
 
 // Selo flutuante "AO VIVO" em todas as páginas do site
@@ -1717,7 +1946,8 @@ export function UFTDashboard({ Header }) {
             <button className="uft-btn red" onClick={() => navigate('/uft/desafio')}><Swords size={15} /> Lançar desafio</button>
             <Link className="uft-btn ghost" to="/uft/album">🎴 Álbum</Link>
             <Link className="uft-btn ghost" to="/uft/market">💰 Mercado</Link>
-            {isAdmin && <Link className="uft-btn ghost" to="/uft/live">📡 Estúdio</Link>}
+            <Link className="uft-btn ghost" to="/uft/live">📺 Live 24h</Link>
+            {isAdmin && <Link className="uft-btn ghost" to="/uft/estudio">📡 Estúdio</Link>}
           </div>
         </div>
         <div className="uft-wrap" style={{ display: 'flex', gap: '.4rem', flexWrap: 'wrap', marginTop: '1.3rem' }}>
@@ -1882,7 +2112,8 @@ export function UFTDashboard({ Header }) {
                 <button className="uft-btn red sm" onClick={() => navigate('/uft/desafio')}><Swords size={13} /> Desafiar</button>
                 <Link className="uft-btn ghost sm" to="/uft/album">🎴 Álbum</Link>
                 <Link className="uft-btn ghost sm" to="/uft/market">💰 Mercado</Link>
-                {isAdmin && <Link className="uft-btn ghost sm" to="/uft/live">📡 Estúdio da live</Link>}
+                <Link className="uft-btn ghost sm" to="/uft/live">📺 Página da live</Link>
+                {isAdmin && <Link className="uft-btn ghost sm" to="/uft/estudio">📡 Estúdio da live</Link>}
               </div>
             </div>
           </div>
@@ -2262,7 +2493,7 @@ export function UFTAdmin() {
       <style>{CSS}</style>
       <div className="uft-card" style={{ display: 'flex', gap: '1rem', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', marginBottom: '1.5rem', borderColor: '#ffcc0d' }}>
         <div><b style={{ color: '#ffcc0d' }}>📡 Live 24h no YouTube</b><div className="uft-muted" style={{ fontSize: '.85rem' }}>Abra o estúdio num computador ligado e as lutas vão pro canal sem OBS.</div></div>
-        <a className="uft-btn red" href="/uft/live" target="_blank" rel="noreferrer">Abrir estúdio da live</a>
+        <a className="uft-btn red" href="/uft/estudio" target="_blank" rel="noreferrer">Abrir estúdio da live</a>
       </div>
       <div className="uft-card" style={{ display: 'grid', gap: '1rem', marginBottom: '1.5rem' }}>
         <h3 style={{ margin: 0 }}><Swords size={16} style={{ verticalAlign: -2, color: '#ffcc0d' }} /> Nova batalha UFT</h3>
