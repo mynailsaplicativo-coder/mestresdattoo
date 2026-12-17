@@ -568,7 +568,17 @@ let AC = null;
 // saída geral do som (vai pra caixa de som e, na live, pro vídeo)
 let MASTER = null, STREAM_DEST = null;
 const OUT = (c) => { if (!MASTER || MASTER.context !== c) { MASTER = c.createGain(); MASTER.connect(c.destination); STREAM_DEST = null; } return MASTER; };
-function audioStream() { const c = ac(); if (!c) return null; OUT(c); if (!STREAM_DEST) { STREAM_DEST = c.createMediaStreamDestination(); MASTER.connect(STREAM_DEST); } return STREAM_DEST.stream; }
+function audioStream() {
+  const c = ac(); if (!c) return null;
+  OUT(c);
+  const cur = STREAM_DEST && STREAM_DEST.stream.getAudioTracks()[0];
+  // se a track anterior morreu (ex.: depois de parar/recomeçar a live), cria outra saída de áudio
+  if (!STREAM_DEST || !cur || cur.readyState === 'ended') {
+    STREAM_DEST = c.createMediaStreamDestination();
+    MASTER.connect(STREAM_DEST);
+  }
+  return STREAM_DEST.stream;
+}
 const soundOn = () => { try { return localStorage.getItem('uft_mute') !== '1'; } catch { return true; } };
 function ac() { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); return AC; } catch { return null; } }
 function sfxPunch(side, power = 1) {
@@ -1307,6 +1317,7 @@ async function autopilot() {
 // ============ ESTÚDIO DA LIVE 24H (transmite direto do navegador, sem OBS) ============
 const W = 1280, H = 720;
 const OUT_SCALE = 2; // canvas da live em 1440p (2560x1440): o encoder VP9 do Chrome sustenta 30fps; o relay amplia pra 4K (3840x2160) na placa de vídeo
+const REPLAY_SEC = 18; // quando não tem luta ao vivo, cada batalha que já rolou fica no ar em reprise por 18s
 const imgCache = {};
 const loadImg = (src) => {
   if (!src) return null;
@@ -1323,9 +1334,23 @@ const nmOf = (b, s) => (b?.[s + '_ig'] ? '@' + b[s + '_ig'] : b?.[s + '_name'] |
 
 // desenha um quadro da transmissão
 function drawFrame(ctx, st) {
-  const t = performance.now() / 1000, { b, score, feed, queue, fx } = st;
-  ctx.setTransform(OUT_SCALE, 0, 0, OUT_SCALE, 0, 0); // renderiza em 4K
-  const ph = b ? phaseOf(b) : 'idle';
+  const t = performance.now() / 1000, { feed, queue, fx } = st;
+  ctx.setTransform(OUT_SCALE, 0, 0, OUT_SCALE, 0, 0); // renderiza em 1440p
+  // modo do ar: luta ao vivo > reprise de luta que já rolou > tela de espera
+  const rep = !st.b && st.replay ? st.replay : null;
+  const b = st.b || rep?.b || null;
+  const mode = st.b ? 'live' : rep ? 'replay' : 'idle';
+  const ph = mode === 'live' ? phaseOf(b) : mode === 'replay' ? 'over' : 'idle';
+  const finalScore = rep ? (rep.score || { a: 0, b: 0, voters: 0 }) : st.score;
+  // na reprise o placar sobe do zero até o resultado final que aconteceu na luta
+  let score = finalScore;
+  let rp = 1;
+  if (rep) {
+    rp = Math.max(0, Math.min(1, (t - rep.startedAt) / 7));
+    const k = 1 - Math.pow(1 - rp, 3);
+    score = { a: Math.round(finalScore.a * k), b: Math.round(finalScore.b * k), voters: Math.round((finalScore.voters || 0) * k) };
+  }
+  const repSide = finalScore.a === finalScore.b ? ((Math.floor(t * 2) % 2) ? 'a' : 'b') : (finalScore.a > finalScore.b ? 'a' : 'b');
   // fundo de arena
   const g = ctx.createRadialGradient(W / 2, H * .45, 40, W / 2, H * .5, W * .75);
   g.addColorStop(0, '#2a1606'); g.addColorStop(.5, '#0d0805'); g.addColorStop(1, '#000');
@@ -1348,10 +1373,16 @@ function drawFrame(ctx, st) {
   // marca
   ctx.textAlign = 'left'; ctx.fillStyle = '#ffcc0d'; ctx.font = '900 34px Anton, Impact, sans-serif'; ctx.fillText('UFT', 36, 58);
   ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.font = '600 14px Oswald, sans-serif'; ctx.fillText('ULTIMATE FIGHT TATTOO · MESTRES DA TATTOO', 100, 52);
-  // selo AO VIVO
-  ctx.fillStyle = '#e11d48'; rrect(ctx, W - 170, 26, 134, 38, 19); ctx.fill();
-  ctx.fillStyle = '#fff'; ctx.globalAlpha = .5 + .5 * Math.abs(Math.sin(t * 3)); ctx.beginPath(); ctx.arc(W - 148, 45, 7, 0, 6.28); ctx.fill(); ctx.globalAlpha = 1;
-  ctx.font = '700 18px Oswald, sans-serif'; ctx.fillText('AO VIVO 24H', W - 134, 52);
+  // selo AO VIVO (luta rolando/espera) ou REPRISE (luta que já rolou)
+  if (mode === 'replay') {
+    ctx.fillStyle = '#ffcc0d'; rrect(ctx, W - 170, 26, 134, 38, 19); ctx.fill();
+    ctx.fillStyle = '#111'; ctx.beginPath(); ctx.moveTo(W - 150, 36); ctx.lineTo(W - 137, 45); ctx.lineTo(W - 150, 54); ctx.closePath(); ctx.fill();
+    ctx.font = '700 18px Oswald, sans-serif'; ctx.fillText('REPRISE', W - 130, 52);
+  } else {
+    ctx.fillStyle = '#e11d48'; rrect(ctx, W - 170, 26, 134, 38, 19); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.globalAlpha = .5 + .5 * Math.abs(Math.sin(t * 3)); ctx.beginPath(); ctx.arc(W - 148, 45, 7, 0, 6.28); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.font = '700 18px Oswald, sans-serif'; ctx.fillText('AO VIVO 24H', W - 134, 52);
+  }
 
   if (!b) {
     ctx.textAlign = 'center'; ctx.fillStyle = '#ffcc0d'; ctx.font = '900 76px Anton, Impact, sans-serif'; ctx.fillText('PRÓXIMA LUTA EM BREVE', W / 2, H * .38);
@@ -1360,12 +1391,17 @@ function drawFrame(ctx, st) {
     queue.slice(0, 3).forEach((q, i) => { ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.font = '500 22px Oswald, sans-serif'; ctx.fillText(`${nmOf(q, 'a')}  ×  ${nmOf(q, 'b')}`, W / 2, H * .58 + i * 36); });
   } else {
     // lutadores
-    const left = Math.max(0, (new Date(ph === 'countdown' ? b.starts_at : b.ends_at) - Date.now()) / 1000);
+    const left = mode === 'replay'
+      ? Math.max(0, REPLAY_SEC - (t - rep.startedAt))
+      : Math.max(0, (new Date(ph === 'countdown' ? b.starts_at : b.ends_at) - Date.now()) / 1000);
     const tot = Math.max(1, score.a + score.b), pa = score.a / tot;
-    const lead = score.a === score.b ? null : score.a > score.b ? 'a' : 'b';
-    const winner = ph === 'over' ? lead : null;
+    const finalLead = finalScore.a === finalScore.b ? null : finalScore.a > finalScore.b ? 'a' : 'b';
+    const lead = mode === 'replay' ? finalLead : (score.a === score.b ? null : score.a > score.b ? 'a' : 'b');
+    const winner = mode === 'replay' ? finalLead : (ph === 'over' ? lead : null);
     [['a', 150, '#ff7a1a'], ['b', W - 150 - 300, '#b14bff']].forEach(([s, x, c]) => {
-      const im = loadImg(b[s + '_photo']); const hit = fx.hit[s] > t - .18;
+      const im = loadImg(b[s + '_photo']);
+      const pulse = mode === 'replay' && rp < 1 && s === repSide && (Math.floor(t * 6) % 2 === 0);
+      const hit = mode === 'live' ? fx.hit[s] > t - .18 : pulse;
       const y = 150 + Math.sin(t * 1.4 + (s === 'a' ? 0 : 2)) * 6 + (hit ? 6 : 0), w = 300, h = 400;
       ctx.save(); ctx.translate(x + w / 2, y + h / 2); ctx.rotate((s === 'a' ? -1 : 1) * .03 + (hit ? (Math.random() - .5) * .05 : 0)); ctx.translate(-w / 2, -h / 2);
       if (winner && winner !== s) ctx.globalAlpha = .35;
@@ -1389,14 +1425,26 @@ function drawFrame(ctx, st) {
     ctx.fillStyle = gb; rrect(ctx, bx + bw * pa, by, Math.max(26, bw * (1 - pa)), 26, 13); ctx.fill();
     ctx.font = '900 30px Anton, Impact, sans-serif'; ctx.fillStyle = '#fff';
     ctx.textAlign = 'left'; ctx.fillText(String(score.a), bx, by - 10); ctx.textAlign = 'right'; ctx.fillText(String(score.b), bx + bw, by - 10);
-    // relógio
+    // relógio (ou ícone de reprise)
     ctx.textAlign = 'center';
     ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(W / 2, 112, 46, 0, 6.28); ctx.fill(); ctx.strokeStyle = '#ffcc0d'; ctx.lineWidth = 4; ctx.stroke();
-    ctx.fillStyle = left < 10 && ph === 'fight' ? '#ff4d4d' : '#ffcc0d'; ctx.font = '900 40px Anton, Impact, sans-serif';
-    ctx.fillText(ph === 'over' ? 'FIM' : String(Math.ceil(left)), W / 2, 127);
-    ctx.fillStyle = '#fff'; ctx.font = '600 16px Oswald, sans-serif'; ctx.fillText(`${score.voters || 0} NA LUTA · ${b.theme || ''}`.toUpperCase(), W / 2, 186);
+    if (mode === 'replay') {
+      ctx.fillStyle = '#ffcc0d'; ctx.beginPath(); ctx.moveTo(W / 2 - 11, 96); ctx.lineTo(W / 2 + 15, 112); ctx.lineTo(W / 2 - 11, 128); ctx.closePath(); ctx.fill();
+    } else {
+      ctx.fillStyle = left < 10 && ph === 'fight' ? '#ff4d4d' : '#ffcc0d'; ctx.font = '900 40px Anton, Impact, sans-serif';
+      ctx.fillText(ph === 'over' ? 'FIM' : String(Math.ceil(left)), W / 2, 127);
+    }
+    ctx.fillStyle = '#fff'; ctx.font = '600 16px Oswald, sans-serif'; ctx.fillText(`${score.voters || 0} NA LUTA · ${mode === 'replay' ? 'REPRISE · ' : ''}${b.theme || ''}`.toUpperCase(), W / 2, 186);
     // centro
-    if (ph === 'countdown') { const n = Math.ceil(left); const sc = 1 + (left % 1) * .5; ctx.save(); ctx.translate(W / 2, H * .55); ctx.scale(sc, sc); ctx.fillStyle = '#ffcc0d'; ctx.shadowColor = '#ffcc0d'; ctx.shadowBlur = 40; ctx.font = '900 180px Anton, Impact, sans-serif'; ctx.fillText(String(n), 0, 60); ctx.restore(); ctx.fillStyle = '#fff'; ctx.font = '700 26px Oswald, sans-serif'; ctx.fillText('ESCOLHE TEU LADO E BATE!', W / 2, H * .55 + 120); }
+    if (mode === 'replay') {
+      const k = 1 - Math.pow(1 - rp, 3);
+      ctx.save(); ctx.shadowColor = '#ffcc0d'; ctx.shadowBlur = 34; ctx.fillStyle = '#ffcc0d'; ctx.font = '900 88px Anton, Impact, sans-serif';
+      ctx.fillText('REPRISE', W / 2, H * .55); ctx.restore();
+      ctx.fillStyle = '#fff'; ctx.font = '900 34px Anton, Impact, sans-serif';
+      ctx.fillText(winner ? `${nmOf(b, winner).toUpperCase()} VENCEU` : 'EMPATE', W / 2, H * .55 + 50);
+      ctx.fillStyle = 'rgba(255,255,255,.82)'; ctx.font = '600 21px Oswald, sans-serif';
+      ctx.fillText(k < 1 ? `${Math.round(finalScore.a * k)} × ${Math.round(finalScore.b * k)} golpes · contando os votos da luta` : `${finalScore.a} × ${finalScore.b} golpes · luta que já aconteceu no ringue`, W / 2, H * .55 + 86);
+    } else if (ph === 'countdown') { const n = Math.ceil(left); const sc = 1 + (left % 1) * .5; ctx.save(); ctx.translate(W / 2, H * .55); ctx.scale(sc, sc); ctx.fillStyle = '#ffcc0d'; ctx.shadowColor = '#ffcc0d'; ctx.shadowBlur = 40; ctx.font = '900 180px Anton, Impact, sans-serif'; ctx.fillText(String(n), 0, 60); ctx.restore(); ctx.fillStyle = '#fff'; ctx.font = '700 26px Oswald, sans-serif'; ctx.fillText('ESCOLHE TEU LADO E BATE!', W / 2, H * .55 + 120); }
     else if (ph === 'fight') { ctx.fillStyle = '#ffcc0d'; ctx.shadowColor = '#ff7a1a'; ctx.shadowBlur = 30; ctx.font = '900 110px Anton, Impact, sans-serif'; ctx.fillText('VS', W / 2, H * .6); ctx.shadowBlur = 0; }
     else if (ph === 'over') {
       ctx.save(); ctx.shadowColor = '#ffcc0d'; ctx.shadowBlur = 40; ctx.fillStyle = '#ffcc0d'; ctx.font = '900 74px Anton, Impact, sans-serif';
@@ -1404,16 +1452,18 @@ function drawFrame(ctx, st) {
       ctx.fillStyle = '#fff'; ctx.font = '600 22px Oswald, sans-serif'; ctx.fillText(`${score.a} × ${score.b} golpes`, W / 2, H * .55 + 44);
     }
     // golpe especial na tela
-    if (fx.boost && fx.boost.t > t - 2.4) {
+    if (mode === 'live' && fx.boost && fx.boost.t > t - 2.4) {
       const k = Math.min(1, (t - fx.boost.t) * 4), c = fx.boost.side === 'a' ? '#ff7a1a' : '#b14bff';
       ctx.save(); ctx.globalAlpha = 1 - Math.max(0, (t - fx.boost.t - 1.8) / .6); ctx.translate(W / 2, H * .42); ctx.scale(2 - k, 2 - k); ctx.rotate(-.06);
       ctx.fillStyle = c; ctx.shadowColor = c; ctx.shadowBlur = 50; ctx.font = '900 64px Anton, Impact, sans-serif'; ctx.fillText(`+${fx.boost.n} GOLPE ESPECIAL`, 0, 0);
       ctx.shadowBlur = 0; ctx.fillStyle = '#fff'; ctx.font = '700 26px Oswald, sans-serif'; ctx.fillText(`por ${fx.boost.voter}`, 0, 40); ctx.restore();
     }
-    // feed
-    ctx.textAlign = 'left';
-    feed.slice(0, 6).forEach((f, i) => { ctx.globalAlpha = 1 - i * .14; ctx.fillStyle = f.side === 'a' ? '#ffb347' : '#d29bff'; ctx.font = (f.boost ? '700 ' : '500 ') + '17px Oswald, sans-serif'; ctx.fillText(`${f.boost ? '⚡ ' : ''}${f.voter} +${f.n}`, 476, 580 + i * 22); });
-    ctx.globalAlpha = 1;
+    // feed (só na luta ao vivo)
+    if (mode === 'live') {
+      ctx.textAlign = 'left';
+      feed.slice(0, 6).forEach((f, i) => { ctx.globalAlpha = 1 - i * .14; ctx.fillStyle = f.side === 'a' ? '#ffb347' : '#d29bff'; ctx.font = (f.boost ? '700 ' : '500 ') + '17px Oswald, sans-serif'; ctx.fillText(`${f.boost ? '⚡ ' : ''}${f.voter} +${f.n}`, 476, 580 + i * 22); });
+      ctx.globalAlpha = 1;
+    }
   }
   // faixa de chamada
   ctx.fillStyle = '#ffcc0d'; ctx.fillRect(0, H - 48, W, 48);
@@ -1491,24 +1541,37 @@ function StudioFeed({ id, onData }) {
 }
 
 function UFTStudioInner({ Header }) {
-  const { list } = useBattles();
+  const { list, scores } = useBattles();
   const cvRef = useRef(null);
-  const st = useRef({ b: null, score: { a: 0, b: 0, voters: 0 }, feed: [], queue: [], fx: { hit: { a: 0, b: 0 }, boost: null } });
+  const st = useRef({ b: null, replay: null, score: { a: 0, b: 0, voters: 0 }, feed: [], queue: [], fx: { hit: { a: 0, b: 0 }, boost: null } });
   const [url, setUrl] = useState(() => { try { return localStorage.getItem('uft_whip') || ''; } catch { return ''; } });
   const [live, setLive] = useState(false);
   const [state, setState] = useState('parado');
   const [err, setErr] = useState('');
   const [qos, setQos] = useState(null);
+  const [soundOff, setSoundOff] = useState(false);
   const conn = useRef(null); const lastFeed = useRef(null); const wake = useRef(null); const statsT = useRef(null);
+  const trackRef = useRef(null); const capRef = useRef(null); const wantRef = useRef(false);
   const demo = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('demo');
   const [rot, setRot] = useState(0);
-  useEffect(() => { const t = setInterval(() => setRot(r => r + 1), 18000); return () => clearInterval(t); }, []);
+  useEffect(() => { const t = setInterval(() => setRot(r => r + 1), REPLAY_SEC * 1000); return () => clearInterval(t); }, []);
   // se tiver mais de uma luta ao vivo ao mesmo tempo, o estúdio reveza entre todas
   const liveOnAir = (list || []).filter(b => b.status === 'live' && ['fight', 'countdown'].includes(phaseOf(b))).sort((x, y) => (new Date(x.starts_at) - new Date(y.starts_at)) || String(x.id).localeCompare(String(y.id)));
-  const cur = demo ? st.current.b : (liveOnAir.length > 1 ? liveOnAir[rot % liveOnAir.length] : pickCurrent(list));
+  const cur = demo ? st.current.b : (liveOnAir.length ? liveOnAir[rot % liveOnAir.length] : null);
   const curId = demo ? 'demo' : cur?.id || null;
+  // sem luta ao vivo, entram as batalhas que já rolaram: reprises com o placar final, revezando a cada 18s
+  const ended = demo ? [] : (list || []).filter(b => b.status === 'live' && phaseOf(b) === 'over' && scores[b.id]).sort((x, y) => new Date(y.ends_at) - new Date(x.ends_at));
+  const withVotes = ended.filter(b => (scores[b.id].a + scores[b.id].b) > 0);
+  const replays = (withVotes.length ? withVotes : ended).slice(0, 16);
+  const rep = !curId && replays.length ? replays[rot % replays.length] : null;
   st.current.queue = (list || []).filter(x => x.status === 'ready');
   if (!curId) st.current.b = null;
+  if (rep) {
+    const prev = st.current.replay;
+    st.current.replay = prev && prev.b.id === rep.id && prev.rot === rot
+      ? { ...prev, b: rep, score: scores[rep.id] }
+      : { b: rep, score: scores[rep.id], startedAt: performance.now() / 1000, rot };
+  } else st.current.replay = null;
 
   // mantém o ringue andando sozinho enquanto o estúdio estiver aberto
   useEffect(() => { autopilot(); const t = setInterval(autopilot, 10000); return () => clearInterval(t); }, []);
@@ -1523,14 +1586,31 @@ function UFTStudioInner({ Header }) {
     }
   }, []);
 
-  // desenha a 30 quadros por segundo
+  // desenha a 30 quadros por segundo e empurra cada quadro pro WebRTC (requestFrame).
+  // Um Web Worker dispara o relógio: quando a aba fica em segundo plano/minimizada o Chrome corta o
+  // requestAnimationFrame e os timers da página pra ~1x por segundo (era isso que travava a live).
+  // Timers de Worker não sofrem esse corte, então o desenho continua a 30fps em qualquer aba.
   useEffect(() => {
-    const ctx = cvRef.current.getContext('2d'); let raf, last = 0;
-    const loop = (ms) => { raf = requestAnimationFrame(loop); if (ms - last < 33) return; last = ms; drawFrame(ctx, st.current); };
+    const ctx = cvRef.current.getContext('2d'); let raf = 0, last = 0, dead = false;
+    const tick = () => {
+      if (dead) return;
+      const ms = performance.now();
+      if (ms - last < 32) return; // ~30fps (a 60Hz pula um frame)
+      last = ms;
+      drawFrame(ctx, st.current);
+      try { trackRef.current?.requestFrame(); } catch { /* sem track ainda */ }
+    };
+    const loop = () => { raf = requestAnimationFrame(loop); tick(); };
     raf = requestAnimationFrame(loop);
-    // aba em segundo plano: o navegador segura o requestAnimationFrame, então um timer mantém o vídeo andando
-    const bg = setInterval(() => { if (document.hidden) drawFrame(ctx, st.current); }, 66);
-    return () => { cancelAnimationFrame(raf); clearInterval(bg); };
+    let wk = null, wurl = '';
+    try {
+      wurl = URL.createObjectURL(new Blob(['let id;onmessage=e=>{clearInterval(id);if(e.data==="go")id=setInterval(()=>postMessage(1),8);};'], { type: 'text/javascript' }));
+      wk = new Worker(wurl);
+      wk.onmessage = tick;
+      wk.postMessage('go');
+    } catch { /* sem worker: cai no timer normal */ }
+    const bg = wk ? 0 : setInterval(tick, 33);
+    return () => { dead = true; cancelAnimationFrame(raf); clearInterval(bg); if (wk) wk.terminate(); if (wurl) URL.revokeObjectURL(wurl); };
   }, []);
 
   // sino quando a luta começa
@@ -1543,8 +1623,24 @@ function UFTStudioInner({ Header }) {
     setErr('');
     if (!/^https?:\/\//.test(url)) { setErr('Cola a URL WHIP do MediaMTX (ex: http://localhost:8888/uft/whip).'); return; }
     try { localStorage.setItem('uft_whip', url); } catch { /* ok */ }
+    // se já existir uma captura antiga, encerra antes de abrir outra
+    trackRef.current = null;
+    try { capRef.current?.getTracks().forEach(t => t.stop()); } catch { /* ok */ }
+    capRef.current = null;
+    wantRef.current = true;
     try {
-      const v = cvRef.current.captureStream(30);
+      // recarregar a página zera a "permissão de som" do Chrome: se o áudio estiver bloqueado,
+      // o relay entra com silêncio (a live não cai) e no primeiro clique/servidor o som é religado
+      const acx = ac();
+      if (acx && acx.state !== 'running') { try { await acx.resume(); } catch { /* bloqueado */ } }
+      setSoundOff(!!acx && acx.state !== 'running');
+      // captureStream(0) + track.requestFrame(): cada quadro desenhado vira exatamente um quadro enviado,
+      // mesmo com a aba escondida (o captureStream(30) dependia do compositor e sumia em segundo plano)
+      const cv = cvRef.current;
+      let v = cv.captureStream(0); let vt = v.getVideoTracks()[0];
+      if (!vt || typeof vt.requestFrame !== 'function') { try { v.getTracks().forEach(t => t.stop()); } catch { /* ok */ } v = cv.captureStream(30); vt = v.getVideoTracks()[0]; }
+      capRef.current = v; trackRef.current = vt && typeof vt.requestFrame === 'function' ? vt : null;
+      try { trackRef.current?.requestFrame(); } catch { /* ok */ }
       const a = audioStream(); a?.getAudioTracks().forEach(tr => v.addTrack(tr));
       setState('conectando');
       const pub = await whipPublish(url, v, (s) => {
@@ -1572,8 +1668,37 @@ function UFTStudioInner({ Header }) {
       trackAction('uft_live_start');
     } catch (e) { setErr(e.message || 'Não conectou.'); setState('parado'); }
   };
-  const stop = async () => { clearInterval(statsT.current); setQos(null); const c = conn.current; conn.current = null; await c?.stop(); setLive(false); setState('parado'); wake.current?.release?.(); };
-  useEffect(() => () => { clearInterval(statsT.current); conn.current?.stop(); }, []);
+  const stop = async () => {
+    wantRef.current = false;
+    clearInterval(statsT.current); setQos(null); trackRef.current = null;
+    try { capRef.current?.getTracks().forEach(t => t.stop()); } catch { /* ok */ }
+    capRef.current = null;
+    const c = conn.current; conn.current = null; await c?.stop(); setLive(false); setState('parado'); wake.current?.release?.();
+  };
+  useEffect(() => () => {
+    clearInterval(statsT.current); trackRef.current = null;
+    try { capRef.current?.getTracks().forEach(t => t.stop()); } catch { /* ok */ }
+    capRef.current = null; conn.current?.stop();
+  }, []);
+  // som bloqueado pelo navegador (página recarregada sem clique): no primeiro toque, libera o áudio e reconecta
+  useEffect(() => {
+    if (!soundOff) return;
+    const wakeSound = () => {
+      const c = ac(); if (!c) return;
+      c.resume().then(() => {
+        if (c.state !== 'running') return;
+        setSoundOff(false);
+        if (wantRef.current && conn.current) {
+          const old = conn.current; conn.current = null; old.stop();
+          setTimeout(() => { if (wantRef.current && !conn.current) start(); }, 350);
+        }
+      }).catch(() => {});
+    };
+    window.addEventListener('pointerdown', wakeSound, true);
+    window.addEventListener('keydown', wakeSound, true);
+    return () => { window.removeEventListener('pointerdown', wakeSound, true); window.removeEventListener('keydown', wakeSound, true); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [soundOff]);
   // liga sozinho ao abrir a página (se já tiver URL WHIP salva)
   const [auto, setAuto] = useState(() => { try { return localStorage.getItem('uft_auto') !== '0'; } catch { return true; } });
   const autoRef = useRef(false);
@@ -1591,7 +1716,7 @@ function UFTStudioInner({ Header }) {
       <div className="uft-wrap" style={{ maxWidth: 1100, margin: '0 auto', padding: '2rem 1rem 4rem' }}>
         <Link to="/uft" className="h3-k" style={{ textDecoration: 'none' }}>← UFT</Link>
         <h1 className="h3-logo" style={{ fontSize: 'clamp(2.4rem,6vw,4rem)', margin: '.3rem 0' }}>ESTÚDIO DA LIVE</h1>
-        <p className="uft-muted">Esta aba manda as lutas pro YouTube em <b style={{ color: '#ffcc0d' }}>4K (3840×2160, 30fps)</b>, sem OBS. Pra segurar 30fps redondos neste PC, a captura sai em 2560×1440 e a placa de vídeo (QSV) amplia pra 4K no relay. Deixa ela aberta e visível num computador ligado na tomada (Chrome). O público assiste em <b>/live</b> — esta página do estúdio é só sua.</p>
+        <p className="uft-muted">Esta aba manda as lutas pro YouTube em <b style={{ color: '#ffcc0d' }}>4K (3840×2160, 30fps)</b>, sem OBS. Pra segurar 30fps redondos neste PC, a captura sai em 2560×1440 e a placa de vídeo (QSV) amplia pra 4K no relay. Pode deixar em outra aba ou minimizada num computador ligado na tomada (Chrome) — continua transmitindo. Quando não tem luta ao vivo, entram as reprises das batalhas que já rolaram. O público assiste em <b>/live</b> — esta página do estúdio é só sua.</p>
         <canvas ref={cvRef} width={W * OUT_SCALE} height={H * OUT_SCALE} style={{ width: '100%', aspectRatio: '16/9', borderRadius: 14, border: '2px solid #ffcc0d', background: '#000', display: 'block', margin: '1rem 0' }} />
         <div style={{ display: 'flex', gap: '.6rem', flexWrap: 'wrap', alignItems: 'center' }}>
           <input type="password" value={url} onChange={e => setUrl(e.target.value.trim())} placeholder="http://localhost:8888/uft/whip" disabled={live}
@@ -1604,16 +1729,17 @@ function UFTStudioInner({ Header }) {
           <label style={{ display: 'inline-flex', alignItems: 'center', gap: '.4rem', fontSize: '.78rem', fontWeight: 800, color: 'rgba(255,255,255,.75)', cursor: 'pointer' }}>
             <input type="checkbox" checked={auto} onChange={e => { const v = e.target.checked; setAuto(v); try { localStorage.setItem('uft_auto', v ? '1' : '0'); } catch { /* ok */ } }} /> Iniciar sozinho ao abrir
           </label>
-          <span className="uft-muted" style={{ fontSize: '.76rem' }}>{liveOnAir.length > 1 ? `● ${liveOnAir.length} lutas ao vivo — o estúdio reveza entre elas a cada 18s` : 'As lutas entram sozinhas no ar, uma atrás da outra (ou várias juntas).'}</span>
+          <span className="uft-muted" style={{ fontSize: '.76rem' }}>{liveOnAir.length > 1 ? `● ${liveOnAir.length} lutas ao vivo — o estúdio reveza entre elas a cada 18s` : rep ? `Sem luta ao vivo — no ar a reprise de ${rep.a_name || '?'} × ${rep.b_name || '?'} (troca a cada ${REPLAY_SEC}s)` : 'As lutas entram sozinhas no ar, uma atrás da outra (ou várias juntas). Sem luta ao vivo, rodam as reprises das que já rolaram.'}</span>
         </div>
         {err && <p style={{ color: '#ff6b6b', fontWeight: 700 }}>{err}</p>}
+        {soundOff && live && <p style={{ color: '#ffcc0d', fontWeight: 800, fontSize: '.86rem', margin: '.6rem 0 0' }}>🔇 O Chrome bloqueou o som porque a página foi recarregada sem clique. Clica em qualquer lugar desta página que o áudio entra na live na hora.</p>}
         <div className="uft-note" style={{ marginTop: '1.5rem', lineHeight: 1.7 }}>
           <b>Como funciona (sem OBS e sem Cloudflare):</b><br />
           1. No computador, rode o <code>mediamtx.exe</code> (pasta do MediaMTX). Deixe a janela aberta.<br />
           2. No <code>mediamtx.yml</code>, o MediaMTX recebe o vídeo daqui, a placa de vídeo amplia pra 4K e converte pra H.264/AAC, repassando pro YouTube (RTMP com a chave da live).<br />
           3. Cole aqui a URL WHIP do MediaMTX: <code>http://localhost:8888/uft/whip</code> (fica salva neste navegador).<br />
           4. Clique em <b>Começar a live</b>. Quando ficar <b>● NO AR</b> e aparecer <b>30fps · ~10.000 kbps → YouTube 4K</b> do lado, abre o YouTube Studio e confere a prévia em 10-30 segundos.<br />
-          5. Mantenha esta aba visível e na frente — navegador em segundo plano segura o vídeo. O público assiste em <b>/live</b>.
+          5. Pode trocar de aba ou minimizar — o estúdio continua transmitindo em segundo plano. O público assiste em <b>/live</b>.
         </div>
       </div>
     </Shell>
@@ -1646,6 +1772,8 @@ export function UFTLive({ Header }) {
   const current = pickCurrent(list);
   const others = onAir.filter(b => b.id !== current?.id);
   const queue = (list || []).filter(b => b.status === 'ready' && b.b_photo).sort((x, y) => new Date(x.created_at) - new Date(y.created_at));
+  // batalhas que já rolaram: quando não tem luta ao vivo, a transmissão mostra as reprises delas
+  const past = (list || []).filter(b => b.status === 'live' && phaseOf(b) === 'over' && scores[b.id] && (scores[b.id].a + scores[b.id].b) > 0).sort((x, y) => new Date(y.ends_at) - new Date(x.ends_at)).slice(0, 6);
   const curPh = current ? phaseOf(current) : 'idle';
   const curLive = current && (curPh === 'fight' || curPh === 'countdown');
   const sc = current && scores[current.id] ? scores[current.id] : { a: 0, b: 0, voters: 0 };
@@ -1689,7 +1817,7 @@ export function UFTLive({ Header }) {
               <Link className="uft-btn ghost" to="/uft">🏟️ Ver o ringue</Link>
             </div>
             <p className="uft-muted" style={{ fontSize: '.78rem', margin: '.7rem 0 0' }}>
-              O player mostra a transmissão ao vivo do canal. Se aparecer que a live está offline, o ringue entra no ar de novo em instantes — deixa essa página aberta.
+              O player mostra a transmissão ao vivo do canal. Quando não tem luta rolando, a transmissão passa as reprises das batalhas que já aconteceram. Se aparecer que a live está offline, o ringue entra no ar de novo em instantes — deixa essa página aberta.
             </p>
           </div>
 
@@ -1733,6 +1861,14 @@ export function UFTLive({ Header }) {
               <div className="uft-card">
                 <b style={{ display: 'block', fontFamily: 'Anton,Impact,sans-serif', fontSize: '1.05rem', letterSpacing: '.04em', marginBottom: '.6rem' }}>Próximas na fila</b>
                 <div className="uft-list">{queue.slice(0, 4).map(b => <MiniBattle key={b.id} b={b} />)}</div>
+              </div>
+            )}
+
+            {past.length > 0 && (
+              <div className="uft-card">
+                <b style={{ display: 'block', fontFamily: 'Anton,Impact,sans-serif', fontSize: '1.05rem', letterSpacing: '.04em', marginBottom: '.15rem' }}>Já rolaram no ringue</b>
+                <span className="uft-muted" style={{ display: 'block', fontSize: '.72rem', marginBottom: '.6rem' }}>Entram no ar em reprise quando não tem luta ao vivo</span>
+                <div className="uft-list">{past.map(b => <MiniBattle key={b.id} b={b} score={scores[b.id]} />)}</div>
               </div>
             )}
 
