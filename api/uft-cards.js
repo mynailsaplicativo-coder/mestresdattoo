@@ -61,7 +61,7 @@ export default async function handler(req, res) {
       const fav = tot.a >= tot.b ? 'a' : 'b';
       // sorte: quanto mais bateu e se apoiou quem venceu, mais chance de Arcano Maior
       const luck = Math.min(1, (tot.a + tot.b) / 150) * .6 + (fav === win ? .4 : 0);
-      const rows = [luck, luck * .6, luck * .3].map((lk, i) => {
+      const rows = [luck, luck * .6, luck * .3, luck * .18, luck * .08].map((lk, i) => {
         const r = roll(lk, i === 0 && fav === win);
         const key = pickKey(r.id);
         return { token_hash: hash, card_key: key, pack_id: pack.id, rarity: r.id, power: POWER[r.id], serial: randomInt(1, 10000) };

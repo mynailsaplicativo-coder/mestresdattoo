@@ -28,6 +28,32 @@ export const MAJOR = [
   { n: 21, name: 'O Mundo', sym: 'world', msg: 'Tua arte rodou o mundo sem sair da maca.', fn: 'Volta ao Mundo', r: 'ultra' },
 ];
 
+// Expansão ARCANOS DA TINTA (22 cartas extras = baralho de 100)
+export const EXP = [
+  { n: 0, name: 'O Tatuador', r: 'epica', fn: 'Mão Firme', msg: 'Quem segura a máquina segura a responsa.' },
+  { n: 1, name: 'A Agulha', r: 'comum', fn: 'Picada Certeira', msg: 'Uma linha de cada vez.' },
+  { n: 2, name: 'A Máquina', r: 'comum', fn: 'Zumbido', msg: 'O som que acalma e assusta.' },
+  { n: 3, name: 'O Flash', r: 'comum', fn: 'Arrancada', msg: 'Escolheu rápido, levou pra sempre.' },
+  { n: 4, name: 'A Sessão', r: 'comum', fn: 'Sessão Longa', msg: 'Começa no traço, termina na conversa.' },
+  { n: 5, name: 'A Dor', r: 'comum', fn: 'Aguenta', msg: 'Passa. A arte fica.' },
+  { n: 6, name: 'A Cura', r: 'comum', fn: 'Pomada', msg: 'Cuidar também é parte do trampo.' },
+  { n: 7, name: 'O Traço', r: 'comum', fn: 'Traço Limpo', msg: 'A linha certa não treme.' },
+  { n: 8, name: 'A Sombra', r: 'rara', fn: 'Sombra Pesada', msg: 'O escuro dá volume ao sonho.' },
+  { n: 9, name: 'O Pigmento', r: 'comum', fn: 'Tinta Nova', msg: 'Preto bem preto, cor bem viva.' },
+  { n: 10, name: 'A Pele', r: 'comum', fn: 'Pele Firme', msg: 'Toda pele merece respeito.' },
+  { n: 11, name: 'A Cicatriz', r: 'rara', fn: 'Marcada', msg: 'Cada cicatriz conta uma história.' },
+  { n: 12, name: 'O Espelho', r: 'rara', fn: 'Confere', msg: 'Olha no espelho antes de fechar.' },
+  { n: 13, name: 'O Aço', r: 'comum', fn: 'Ponta de Aço', msg: 'Afia a agulha, afia a ideia.' },
+  { n: 14, name: 'A Luva', r: 'comum', fn: 'Mão Limpa', msg: 'Higiene primeiro, arte depois.' },
+  { n: 15, name: 'O Estúdio', r: 'rara', fn: 'Casa da Tinta', msg: 'Onde a pele vira galeria.' },
+  { n: 16, name: 'A Cadeira', r: 'comum', fn: 'Cadeira Fixa', msg: 'Senta, respira e confia.' },
+  { n: 17, name: 'O Desenho', r: 'comum', fn: 'Rascunho', msg: 'No papel antes da pele.' },
+  { n: 18, name: 'A Linha', r: 'comum', fn: 'Linha Reta', msg: 'Reta, curva, firme e sua.' },
+  { n: 19, name: 'O Contorno', r: 'rara', fn: 'Contorno Forte', msg: 'O contorno segura a obra inteira.' },
+  { n: 20, name: 'O Fechamento', r: 'epica', fn: 'Sessão Final', msg: 'A última agulhada é a mais gostosa.' },
+  { n: 21, name: 'A Obra-Prima', r: 'lendaria', fn: 'Assinatura do Mestre', msg: 'Sai da maca como lenda.' },
+];
+
 export const SUITS = {
   agulhas: { name: 'Agulhas', el: 'Fogo', color: '#ff7a1a', msg: ['A ponta certa abre caminho.', 'Coragem é a primeira agulha.', 'O fogo do começo não pode apagar.', 'Quem arrisca, marca.'] },
   tintas: { name: 'Tintas', el: 'Água', color: '#b14bff', msg: ['A cor certa muda tudo.', 'Sente antes de pigmentar.', 'Toda emoção vira tom.', 'A tinta lembra o que a gente esquece.'] },
@@ -55,6 +81,7 @@ export const DECK = (() => {
       d[`${sk}-${rk.k}`] = { key: `${sk}-${rk.k}`, major: false, suit: sk, rank: rk.k, court: rk.court, pips: /^\d+$/.test(rk.k) ? Number(rk.k) : rk.k === 'as' ? 1 : 0, name: `${rk.name} de ${s.name}`, msg: s.msg[i % s.msg.length], fn: FN[rk.r], rarity: rk.r, power: POWER[rk.r], color: s.color };
     });
   }
+  for (const x of EXP) d['x' + x.n] = { key: 'x' + x.n, exp: true, major: false, num: 'Nº ' + (x.n + 1), name: x.name, sigil: x.n + 1, msg: x.msg, fn: x.fn, rarity: x.r, power: POWER[x.r], color: '#e9b75a' };
   return d;
 })();
 export const BY_RARITY = Object.values(DECK).reduce((a, c) => { (a[c.rarity] ||= []).push(c.key); return a; }, {});

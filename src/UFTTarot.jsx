@@ -108,6 +108,32 @@ const COURT = {
   king: <path d="M70,96 L74,60 L88,78 L100,52 L112,78 L126,60 L130,96 Z" {...F} />,
 };
 
+// sigilo geométrico determinístico (cartas da expansão Arcanos da Tinta)
+const Sigil = ({ seed }) => {
+  const rnd = (k) => { const x = Math.sin((seed + 1) * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
+  const cx = 100, cy = 120;
+  const pts = 5 + Math.floor(rnd(1) * 4);
+  const rot = rnd(2) * Math.PI;
+  const P = [];
+  for (let i = 0; i < pts; i++) {
+    const a = Math.PI * 2 * i / pts - Math.PI / 2 + rot;
+    const r = 32 + rnd(i + 3) * 14;
+    P.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
+  }
+  const step = pts >= 7 ? 3 : 2;
+  return (
+    <g className="tt-sym">
+      <circle cx={cx} cy={cy} r={64} {...S} strokeWidth={1.6} />
+      <circle cx={cx} cy={cy} r={54} {...S} strokeWidth={.8} opacity={.6} />
+      {rays(cx, cy, 66, 74, 16 + Math.floor(rnd(9) * 8))}
+      {P.map((p, i) => { const q = P[(i + step) % pts]; return <line key={i} x1={p[0]} y1={p[1]} x2={q[0]} y2={q[1]} {...S} strokeWidth={1.8} />; })}
+      {P.map((p, i) => <circle key={'d' + i} cx={p[0]} cy={p[1]} r={3} {...F} />)}
+      <polygon points={star(cx, cy, 16 + rnd(5) * 6, 6, .5)} {...S} strokeWidth={1.4} />
+      <circle cx={cx} cy={cy} r={4.5} {...F} />
+    </g>
+  );
+};
+
 // imagens realistas geradas (quando existirem em /assets/tarot/<key>.webp)
 export const ART_IMG = new Set([...Array.from({ length: 22 }, (_, i) => 'm' + i), 's-agulhas', 's-tintas', 's-maquinas', 's-peles']);
 
@@ -122,7 +148,7 @@ export function TarotArt({ card, id }) {
       <i className="tt-vig" />
     </>
   );
-  const col = c.major ? '#e9b75a' : c.color;
+  const col = c.color || '#e9b75a';
   const gid = `tg-${id || card}`;
   return (
     <svg viewBox="0 0 200 240" className="tt-svg" preserveAspectRatio="xMidYMid slice">
@@ -147,7 +173,8 @@ export function TarotArt({ card, id }) {
       <g opacity=".5"><circle cx="100" cy="120" r="74" fill="none" stroke={B} strokeWidth="1.2" /><circle cx="100" cy="120" r="68" fill="none" stroke={B} strokeWidth=".6" strokeDasharray="1 4" />
         {Array.from({ length: 12 }, (_, i) => { const a = Math.PI / 6 * i; return <line key={i} x1={100 + Math.cos(a) * 62} y1={120 + Math.sin(a) * 62} x2={100 + Math.cos(a) * 74} y2={120 + Math.sin(a) * 74} stroke={B} strokeWidth="2" />; })}</g>
       <g filter="url(#uft-glow)">
-        {c.major ? <g className="tt-sym">{SYM[c.sym]}</g>
+        {c.sigil ? <Sigil seed={c.sigil} />
+          : c.major ? <g className="tt-sym">{SYM[c.sym]}</g>
           : c.court ? <g><g transform="translate(0 6)">{COURT[c.court]}</g><g transform="translate(100 150) scale(2.6)">{SUIT_SYM[c.suit](col)}</g></g>
             : <g>{(PIPS[c.pips] || PIPS[1]).map(([x, y], i) => <g key={i} transform={`translate(${x} ${y}) scale(${c.pips === 1 ? 2.8 : 1})`}>{SUIT_SYM[c.suit](col)}</g>)}</g>}
       </g>
@@ -194,7 +221,7 @@ export function TarotCard({ o, small, dim, onClick, idle }) {
     el.classList.toggle('on', on);
   };
   const move = (e) => { const r = ref.current.getBoundingClientRect(); set((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, true); };
-  const suit = c.major ? null : SUITS[c.suit];
+  const suit = (c.major || c.exp) ? null : SUITS[c.suit];
   return (
     <div ref={ref} className={`tt r-${o.rarity} f-${fin} ${full ? 'full' : ''} ${c.major ? 'major' : ''} ${small ? 'sm' : ''} ${dim ? 'dim' : ''} ${idle ? 'idle' : ''}`}
       onPointerMove={move} onPointerLeave={() => set(.5, .5, false)} onClick={onClick}>
@@ -202,7 +229,7 @@ export function TarotCard({ o, small, dim, onClick, idle }) {
         <div className="tt-edge" />
         {full && <div className="tt-fullart"><TarotArt card={o.card_key} id={o.id} /></div>}
         {!small && !full && ['tl', 'tr', 'bl', 'br'].map(p => <CornerGear key={p} pos={p} />)}
-        <div className="tt-num">{c.major ? c.num : c.rank === 'as' ? 'A' : c.court ? c.name.split(' ')[0] : c.rank}</div>
+        <div className="tt-num">{c.major || c.exp ? c.num : c.rank === 'as' ? 'A' : c.court ? c.name.split(' ')[0] : c.rank}</div>
         {!full ? <div className="tt-art"><div className="tt-par"><TarotArt card={o.card_key} id={o.id} /></div></div> : <div className="tt-spacer" />}
         <div className="tt-name">{c.name}</div>
         {!small && <div className="tt-msg">“{c.msg}”</div>}

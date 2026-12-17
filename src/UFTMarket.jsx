@@ -6,6 +6,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { DECK } from './uftDeck';
+import { TarotCard, TAROT_CSS } from './UFTTarot';
 
 const RAR_LABEL = { comum: 'Comum', rara: 'Rara', epica: 'Épica', lendaria: 'Lendária', ultra: 'Ultra' };
 const RAR_COLOR = { comum: '#38e1ff', rara: '#a855f7', epica: '#c77dff', lendaria: '#ffd54a', ultra: '#ff5c5c' };
@@ -42,31 +43,27 @@ async function marketApi(q, body) {
   return j;
 }
 
-function CardMini({ cardKey, rarity, power, price, badge, extra, onClick, selected }) {
+function CardMini({ cardKey, rarity, power, id, price, badge, extra, onClick, selected }) {
   const c = DECK[cardKey] || {};
   const cor = RAR_COLOR[rarity] || '#fff';
-  const n = c.power || power || 0;
   return (
-    <div
-      onClick={onClick}
-      style={{
-        width: '100%', maxWidth: 190, borderRadius: 12, padding: 7, display: 'flex', flexDirection: 'column', gap: 4,
-        background: `linear-gradient(160deg,${cor},#0b0b0f 46%,${cor})`,
-        boxShadow: selected ? `0 0 0 3px #22c55e, 0 18px 40px rgba(0,0,0,.6)` : `0 18px 40px rgba(0,0,0,.6), 0 0 30px ${cor}66`,
-        cursor: onClick ? 'pointer' : 'default', transition: 'box-shadow .15s', position: 'relative',
-      }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#0b0b0f', borderRadius: '6px 6px 2px 2px', padding: '.25rem .45rem' }}>
-        <span style={{ fontFamily: 'Oswald,sans-serif', fontWeight: 700, fontSize: '.6rem', letterSpacing: '.16em', textTransform: 'uppercase', color: cor }}>{RAR_LABEL[rarity] || rarity}</span>
-        <span style={{ fontFamily: 'Anton,Impact,sans-serif', fontSize: '.9rem', background: cor, color: '#000', borderRadius: 999, padding: '0 .45rem', lineHeight: 1.35 }}>{n}</span>
+    <div style={{ width: '100%', maxWidth: 190, position: 'relative', margin: '0 auto' }}>
+      <div
+        onClick={onClick}
+        style={{
+          borderRadius: 12, cursor: onClick ? 'pointer' : 'default', transition: 'box-shadow .15s',
+          boxShadow: selected ? '0 0 0 3px #22c55e, 0 0 26px rgba(34,197,94,.6)' : '0 0 22px rgba(0,0,0,.55)',
+        }}>
+        <TarotCard o={{ card_key: cardKey, rarity, power: c.power || power || 0, id: id || cardKey }} small />
       </div>
-      <div style={{ flex: 1, minHeight: 96, borderRadius: 3, background: '#111 center/cover', boxShadow: `inset 0 0 0 2px #000,inset 0 0 0 3px ${cor}` }} />
-      <div style={{ background: '#0b0b0f', padding: '.3rem .45rem 0', fontFamily: 'Anton,Impact,sans-serif', fontSize: '.95rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.name || cardKey}</div>
-      <div style={{ background: '#0b0b0f', borderRadius: '2px 2px 6px 6px', padding: '.2rem .45rem', fontSize: '.72rem', fontWeight: 900, color: cor }}>{price != null ? brl(price) : c.fn || ''}</div>
+      {selected && <span style={{ position: 'absolute', top: -8, right: -8, zIndex: 20, width: 26, height: 26, borderRadius: '50%', background: '#22c55e', color: '#04140a', display: 'grid', placeItems: 'center', fontWeight: 900, fontSize: '.85rem', boxShadow: '0 4px 10px rgba(0,0,0,.6)' }}>✓</span>}
+      {price != null && (
+        <div style={{ marginTop: 6, background: '#0b0b0f', border: `1px solid ${cor}66`, borderRadius: 6, padding: '.25rem .45rem', textAlign: 'center' }}>
+          <b style={{ fontFamily: 'Anton,Impact,sans-serif', fontSize: '.95rem', color: cor }}>{brl(price)}</b>
+        </div>
+      )}
       {badge}
       {extra}
-      {selected && (
-        <span style={{ position: 'absolute', top: -8, right: -8, width: 26, height: 26, borderRadius: '50%', background: '#22c55e', color: '#04140a', display: 'grid', placeItems: 'center', fontWeight: 900, fontSize: '.85rem', boxShadow: '0 4px 10px rgba(0,0,0,.6)' }}>✓</span>
-      )}
     </div>
   );
 }
@@ -221,6 +218,7 @@ export function UFTMarket({ Header }) {
 
   return (
     <div style={{ minHeight: '100vh', background: '#030305', color: '#fff' }}>
+      <style>{TAROT_CSS}</style>
       {Header && <Header />}
 
       <section style={{ padding: '7.5rem 1.2rem 1rem', textAlign: 'center' }}>
@@ -269,6 +267,7 @@ export function UFTMarket({ Header }) {
                         cardKey={primeira.card_key || l.card_key}
                         rarity={l.rarity}
                         power={primeira.power}
+                        id={primeira.id || ('list' + l.id)}
                         price={l.price_brl_cents}
                         badge={qtd > 1 ? <div style={badgeLote}>lote de {qtd} cartas</div> : null}
                       />
@@ -297,6 +296,7 @@ export function UFTMarket({ Header }) {
                         <CardMini
                           cardKey={primeira.card_key}
                           rarity={l.rarity}
+                          id={primeira.id || ('my' + l.id)}
                           price={l.price_brl_cents}
                           badge={qtd > 1 ? <div style={badgeLote}>lote de {qtd} cartas</div> : null}
                           extra={
@@ -328,6 +328,7 @@ export function UFTMarket({ Header }) {
                       cardKey={c.card_key}
                       rarity={c.rarity}
                       power={c.power}
+                      id={c.id}
                       selected={sel.includes(c.id)}
                       onClick={() => toggle(c)}
                       extra={
@@ -383,7 +384,7 @@ export function UFTMarket({ Header }) {
             <div style={{ display: 'flex', gap: 6, overflowX: 'auto', padding: '.4rem 0 1rem' }}>
               {venda.map(c => (
                 <div key={c.id} style={{ minWidth: 84, maxWidth: 84 }}>
-                  <CardMini cardKey={c.card_key} rarity={c.rarity} power={c.power} />
+                  <CardMini cardKey={c.card_key} rarity={c.rarity} power={c.power} id={c.id} />
                 </div>
               ))}
             </div>

@@ -422,8 +422,8 @@ const CSS = `
 .pk-pack.tear{animation:pk-shake .12s 6}.pk-pack.tear .pk-top{animation:pk-rip .9s .5s forwards}
 @keyframes pk-shake{25%{transform:translate(-6px,3px) rotate(-3deg)}75%{transform:translate(6px,-3px) rotate(3deg)}}
 @keyframes pk-rip{to{transform:translate(60px,-120px) rotate(35deg);opacity:0}}
-.pk-row{display:grid;grid-template-columns:repeat(3,minmax(0,250px));gap:clamp(.6rem,2vw,1.4rem);justify-content:center;margin-top:1rem}
-@media(max-width:640px){.pk-row{grid-template-columns:repeat(3,minmax(0,1fr))}.pk-row .tc-skill{display:none}}
+.pk-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:clamp(.5rem,1.6vw,1.1rem);justify-content:center;margin:1rem auto 0;max-width:980px}
+@media(max-width:640px){.pk-row{grid-template-columns:repeat(auto-fit,minmax(92px,1fr))}.pk-row .tc-skill{display:none}}
 .pk-slot{perspective:1200px;animation:pk-deal .5s cubic-bezier(.2,1.3,.4,1) both;cursor:pointer}
 @keyframes pk-deal{from{opacity:0;transform:translateY(80px) scale(.6)}}
 .pk-flip{position:relative;aspect-ratio:5/8.4;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,1.4,.4,1)}
@@ -1050,7 +1050,7 @@ const saveDemo = (cs) => { try { localStorage.setItem(DEMO_KEY, JSON.stringify([
 const fakeCards = () => {
   const W = [['comum', 640], ['rara', 240], ['epica', 85], ['lendaria', 30], ['ultra', 5]];
   const pick = () => { let x = Math.random() * 1000; for (const [r, w] of W) { if (x < w) return r; x -= w; } return 'comum'; };
-  return [0, 1, 2].map((i) => {
+  return [0, 1, 2, 3, 4].map((i) => {
     const r = pick();
     const keys = BY_RARITY[r]; const k = keys[Math.floor(Math.random() * keys.length)];
     return { id: 'demo' + i + Math.random().toString(36).slice(2, 6), card_key: k, rarity: r, power: DECK[k].power, serial: 1 + Math.floor(Math.random() * 40) };
@@ -1080,6 +1080,13 @@ function PackModal({ battle, demo, onClose }) {
     const o = cards[i]; setShown(i + 1);
     if (DECK[o?.card_key]?.major) { sfxBoom(o.rarity === 'ultra' ? 3 : 2); setTimeout(sfxBell, 1500); setTimeout(() => setReveal(o), 350); } else sfxPunch('b', .8);
   };
+  // vira sozinho as cartas normais; Arcano Maior espera o toque por causa da revelação
+  useEffect(() => {
+    if (st !== 'reveal' || shown >= cards.length) return;
+    if (DECK[cards[shown]?.card_key]?.major) return;
+    const t = setTimeout(() => flip(shown), 650);
+    return () => clearTimeout(t);
+  }, [st, shown, cards]);
   const best = cards.slice(0, shown).find(c => c.rarity === 'ultra' || c.rarity === 'lendaria');
   return (
     <div className="pk-bg" onClick={st === 'reveal' && shown >= cards.length ? onClose : undefined}>
@@ -1089,7 +1096,7 @@ function PackModal({ battle, demo, onClose }) {
         {(st === 'idle' || st === 'tear') && (
           <>
             <h3 className="pk-h">Pacote da luta</h3>
-            <p className="uft-muted" style={{ margin: '0 0 1.2rem' }}>3 cartas de tarô · pode vir um Arcano Maior</p>
+            <p className="uft-muted" style={{ margin: '0 0 1.2rem' }}>5 cartas de tarô · pode vir um Arcano Maior</p>
             <button className={`pk-pack ${st === 'tear' ? 'tear' : ''}`} onClick={() => open(false)}>
               <span className="pk-top" /><span className="pk-body"><b>UFT</b><small>ARCANOS DA TINTA</small><em>{battle.theme}</em></span>
             </button>
@@ -1201,7 +1208,7 @@ export function UFTAlbum({ Header }) {
       </section>
       <div className="uft-wrap" style={{ paddingBottom: '5rem' }}>
         {on === false && <div className="uft-note" style={{ marginTop: '1.5rem' }}>As cartas do modo treino ficam salvas só neste aparelho. Os pacotes valendo abrem em breve: cada luta ao vivo que você bater rende um pacote.</div>}
-        <div className="sx" style={{ marginTop: '2.5rem' }}><div><small>Coleção</small><h2>Os 22 Arcanos Maiores</h2></div></div>
+        <div className="sx" style={{ marginTop: '2.5rem' }}><div><small>Coleção · baralho de 100 cartas</small><h2>Os 22 Arcanos Maiores</h2></div></div>
         <div className="alb-majors">
           {Array.from({ length: 22 }, (_, n) => { const k = 'm' + n, own = (cards || []).find(c => c.card_key === k); return <div key={k} className={`alb-m ${own ? 'on' : ''}`} onClick={() => own && setSel(own)}>{own ? <TarotCard o={own} small /> : <div className="alb-lock"><CardBack label={DECK[k].num} /></div>}</div>; })}
         </div>
@@ -1213,7 +1220,7 @@ export function UFTAlbum({ Header }) {
             <Stage />
             <div className="poster-txt" style={{ marginTop: 0 }}>
               <h3>{cards.length ? 'Nenhuma carta dessa raridade ainda' : 'Teu álbum tá vazio'}</h3>
-              <p>Cada luta que você bate rende um pacote com 3 cartas de tarô. Quanto mais você bate, e se apoiar quem vence, mais chance de vir um Arcano Maior.</p>
+              <p>Cada luta que você bate rende um pacote com 5 cartas de tarô. Quanto mais você bate, e se apoiar quem vence, mais chance de vir um Arcano Maior.</p>
               <Link className="btn3" to="/uft">Ir pro ringue</Link>
             </div>
           </div>
@@ -1285,10 +1292,11 @@ async function autopilot() {
     const { data: live } = await supabase.from('uft_battles').select('id,starts_at,ends_at').eq('status', 'live').gte('ends_at', new Date(t - GAP_SEC * 1000).toISOString());
     // luta rolando, contagem perto ou intervalo depois de uma luta: espera
     if ((live || []).some(x => new Date(x.starts_at) - t < 3 * 60000)) return;
-    const { data: q } = await supabase.from('uft_battles').select('id,duration_sec').eq('status', 'ready').not('a_photo', 'is', null).not('b_photo', 'is', null).order('created_at', { ascending: true }).limit(1);
-    const nx = q?.[0]; if (!nx) return;
+    // solta TODAS as lutas prontas juntas: se tiver 3 na fila, as 3 vão ao vivo ao mesmo tempo
+    const { data: q } = await supabase.from('uft_battles').select('id,duration_sec').eq('status', 'ready').not('a_photo', 'is', null).not('b_photo', 'is', null).order('created_at', { ascending: true }).limit(12);
+    if (!q || !q.length) return;
     const st = new Date(t + COUNTDOWN_SEC * 1000);
-    await supabase.from('uft_battles').update({ status: 'live', starts_at: st.toISOString(), ends_at: new Date(st.getTime() + (nx.duration_sec || 60) * 1000).toISOString() }).eq('id', nx.id).eq('status', 'ready');
+    await Promise.all(q.map(nx => supabase.from('uft_battles').update({ status: 'live', starts_at: st.toISOString(), ends_at: new Date(st.getTime() + (nx.duration_sec || 60) * 1000).toISOString() }).eq('id', nx.id).eq('status', 'ready')));
   } catch { /* tenta de novo no próximo ciclo */ } finally { autoBusy = false; }
 }
 
@@ -1439,7 +1447,11 @@ export function UFTStudio({ Header }) {
   const [err, setErr] = useState('');
   const conn = useRef(null); const lastFeed = useRef(null); const wake = useRef(null);
   const demo = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('demo');
-  const cur = demo ? st.current.b : pickCurrent(list);
+  const [rot, setRot] = useState(0);
+  useEffect(() => { const t = setInterval(() => setRot(r => r + 1), 18000); return () => clearInterval(t); }, []);
+  // se tiver mais de uma luta ao vivo ao mesmo tempo, o estúdio reveza entre todas
+  const liveOnAir = (list || []).filter(b => b.status === 'live' && ['fight', 'countdown'].includes(phaseOf(b))).sort((x, y) => (new Date(x.starts_at) - new Date(y.starts_at)) || String(x.id).localeCompare(String(y.id)));
+  const cur = demo ? st.current.b : (liveOnAir.length > 1 ? liveOnAir[rot % liveOnAir.length] : pickCurrent(list));
   const curId = demo ? 'demo' : cur?.id || null;
   st.current.queue = (list || []).filter(x => x.status === 'ready');
   if (!curId) st.current.b = null;
@@ -1492,6 +1504,16 @@ export function UFTStudio({ Header }) {
   };
   const stop = async () => { const c = conn.current; conn.current = null; await c?.stop(); setLive(false); setState('parado'); wake.current?.release?.(); };
   useEffect(() => () => { conn.current?.stop(); }, []);
+  // liga sozinho ao abrir a página (se já tiver URL WHIP salva)
+  const [auto, setAuto] = useState(() => { try { return localStorage.getItem('uft_auto') !== '0'; } catch { return true; } });
+  const autoRef = useRef(false);
+  useEffect(() => {
+    if (autoRef.current || !auto || live || !/^https?:\/\//.test(url)) return;
+    autoRef.current = true;
+    const t = setTimeout(() => { if (!conn.current) start(); }, 1200);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auto, url, live]);
 
   return (
     <Shell Header={Header}>
@@ -1506,6 +1528,12 @@ export function UFTStudio({ Header }) {
             style={{ flex: '1 1 340px', padding: '.8rem 1rem', borderRadius: 10, border: '1px solid rgba(255,255,255,.2)', background: '#0d0d0d', color: '#fff' }} />
           {!live ? <button className="btn3" onClick={start}>📡 Começar a live</button> : <button className="btn3 ghost" onClick={stop}>■ Parar</button>}
           <span style={{ fontWeight: 800, color: live && state === 'connected' ? '#22c55e' : '#ffcc0d' }}>{live && state === 'connected' ? '● NO AR' : state}</span>
+        </div>
+        <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center', marginTop: '.7rem' }}>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '.4rem', fontSize: '.78rem', fontWeight: 800, color: 'rgba(255,255,255,.75)', cursor: 'pointer' }}>
+            <input type="checkbox" checked={auto} onChange={e => { const v = e.target.checked; setAuto(v); try { localStorage.setItem('uft_auto', v ? '1' : '0'); } catch { /* ok */ } }} /> Iniciar sozinho ao abrir
+          </label>
+          <span className="uft-muted" style={{ fontSize: '.76rem' }}>{liveOnAir.length > 1 ? `● ${liveOnAir.length} lutas ao vivo — o estúdio reveza entre elas a cada 18s` : 'As lutas entram sozinhas no ar, uma atrás da outra (ou várias juntas).'}</span>
         </div>
         {err && <p style={{ color: '#ff6b6b', fontWeight: 700 }}>{err}</p>}
         <div className="uft-note" style={{ marginTop: '1.5rem', lineHeight: 1.7 }}>
@@ -1552,6 +1580,358 @@ export function UFTLiveBadge() {
       </Link>
     </>
   );
+}
+
+// ============ PAINEL DO JOGADOR (logado) ============
+const scrollToSec = (id) => { try { document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch { /* ok */ } };
+const fmtDate = (d) => { try { return new Date(d).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }); } catch { return ''; } };
+
+const DashTile = ({ ic, label, value, sub, onClick }) => (
+  <div className="uft-card" onClick={onClick} style={{ padding: '.9rem 1rem', display: 'flex', alignItems: 'center', gap: '.75rem', cursor: onClick ? 'pointer' : 'default', borderColor: 'rgba(255,204,13,.16)' }}>
+    <span style={{ fontSize: '1.55rem', lineHeight: 1 }}>{ic}</span>
+    <span style={{ minWidth: 0 }}>
+      <small style={{ display: 'block', color: 'rgba(255,255,255,.55)', fontWeight: 800, fontSize: '.64rem', letterSpacing: '.12em', textTransform: 'uppercase' }}>{label}</small>
+      <b style={{ fontFamily: 'Anton,Impact,sans-serif', fontSize: '1.35rem', letterSpacing: '.02em', lineHeight: 1.15 }}>{value}</b>
+      {sub && <span style={{ display: 'block', color: 'rgba(255,255,255,.55)', fontSize: '.7rem' }}>{sub}</span>}
+    </span>
+  </div>
+);
+
+const DashHead = ({ kicker, title, action }) => (
+  <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap', margin: '0 0 1rem' }}>
+    <div>
+      <small style={{ color: '#ffcc0d', fontWeight: 900, letterSpacing: '.22em', fontSize: '.66rem', textTransform: 'uppercase' }}>{kicker}</small>
+      <h2 style={{ fontFamily: 'Anton,Impact,sans-serif', fontSize: 'clamp(1.6rem,3.4vw,2.5rem)', margin: '.2rem 0 0', textTransform: 'uppercase', lineHeight: 1 }}>{title}</h2>
+    </div>
+    {action}
+  </div>
+);
+
+export function UFTDashboard({ Header }) {
+  const { user } = useUser();
+  const navigate = useNavigate();
+  const { list, scores, off } = useBattles();
+  useTick(1000);
+  const [bal, setBal] = useState(null);
+  const [walOk, setWalOk] = useState(true);
+  const [walOpen, setWalOpen] = useState(false);
+  const [cards, setCards] = useState(null);
+  const [listings, setListings] = useState([]);
+  const [mktReady, setMktReady] = useState(true);
+  const [myBattles, setMyBattles] = useState([]);
+  const [myScores, setMyScores] = useState({});
+  const [fighters, setFighters] = useState([]);
+
+  useEffect(() => { autopilot(); const t = setInterval(autopilot, 8000); return () => clearInterval(t); }, []);
+
+  const loadWallet = useCallback(() => {
+    payApi(`?wallet=${encodeURIComponent(walletToken())}`)
+      .then(j => { if (j.balance != null) { setBal(j.balance); setWalOk(true); } })
+      .catch(() => setWalOk(false));
+  }, []);
+  useEffect(() => { loadWallet(); }, [loadWallet]);
+
+  useEffect(() => {
+    let alive = true;
+    const d = demoCards();
+    cardsOn().then(async (o) => {
+      if (!alive) return;
+      if (!o) { setCards(d); return; }
+      try {
+        const j = await cardsApi(`?wallet=${encodeURIComponent(walletToken())}`);
+        if (alive) setCards([...(j.cards || []), ...d]);
+      } catch { if (alive) setCards(d); }
+    });
+    return () => { alive = false; };
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    fetch('/api/uft-market?list=1').then(r => r.json()).then(j => {
+      if (!alive) return;
+      setListings(j.listings || []);
+      setMktReady(j.ready !== false);
+    }).catch(() => { if (alive) setMktReady(false); });
+    return () => { alive = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!user?.id) return undefined;
+    let alive = true;
+    supabase.from('uft_battles').select('*').or(`created_by.eq.${user.id},accepted_by.eq.${user.id}`).order('created_at', { ascending: false }).limit(30).then(async ({ data }) => {
+      if (!alive) return;
+      const rows = data || []; setMyBattles(rows);
+      const ids = rows.map(r => r.id);
+      if (!ids.length) { setMyScores({}); return; }
+      const s = await supabase.from('uft_score').select('*').in('battle_id', ids);
+      if (alive) setMyScores(Object.fromEntries((s.data || []).map(x => [x.battle_id, x])));
+    });
+    return () => { alive = false; };
+  }, [user?.id]);
+
+  useEffect(() => { supabase.from('uft_fighters').select('*').order('wins', { ascending: false }).order('taps', { ascending: false }).limit(5).then(({ data }) => setFighters(data || [])); }, []);
+
+  const live = (list || []).filter(b => b.status === 'live');
+  const current = pickCurrent(list);
+  const liveNow = live.filter(b => phaseOf(b) !== 'over').sort((x, y) => new Date(x.starts_at) - new Date(y.starts_at));
+  const otherLive = liveNow.filter(b => b.id !== current?.id);
+  const queue = (list || []).filter(b => b.status === 'ready' && b.b_photo).sort((x, y) => new Date(x.created_at) - new Date(y.created_at));
+  const scheduled = live.filter(b => phaseOf(b) === 'countdown' && b.id !== current?.id);
+  const open = (list || []).filter(b => b.status === 'open');
+  const finished = myBattles.filter(b => phaseOf(b) === 'over');
+  let wins = 0, draws = 0;
+  for (const b of finished) {
+    const s = myScores[b.id]; if (!s) continue;
+    if (s.a === s.b) { draws++; continue; }
+    const side = b.created_by === user?.id ? 'a' : 'b';
+    if ((side === 'a' && s.a > s.b) || (side === 'b' && s.b > s.a)) wins++;
+  }
+  const losses = Math.max(0, finished.length - wins - draws);
+  const pct = finished.length ? Math.round((wins / finished.length) * 100) + '%' : '—';
+  const nome = user?.firstName || (user?.fullName || '').split(' ')[0] || 'Tatuador';
+  const email = user?.primaryEmailAddress?.emailAddress || '';
+  const isAdmin = ADMIN_EMAILS.includes(email);
+  const cardList = cards || [];
+  const cntRar = (r) => cardList.filter(c => c.rarity === r).length;
+  const topCards = [...cardList].sort((x, y) => RAR_ORDER.indexOf(x.rarity) - RAR_ORDER.indexOf(y.rarity)).slice(0, 6);
+  const pills = [
+    ['d-live', '🔴 Ao vivo'], ['d-ring', '🥊 Entrar na luta'], ['d-market', '💰 Mercado'], ['d-wallet', '🖋️ Carteira'],
+    ['d-cards', '🎴 Minhas cartas'], ['d-profile', '👤 Perfil'], ['d-score', '📊 Placar'],
+  ];
+
+  return (
+    <Shell Header={Header}>
+      <section className="uft-hero" style={{ paddingBottom: '1.4rem' }}>
+        <div className="uft-wrap" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1.2rem', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+            {user?.imageUrl
+              ? <img src={user.imageUrl} alt="" style={{ width: 72, height: 72, borderRadius: '50%', objectFit: 'cover', border: '2px solid #ffcc0d', boxShadow: '0 0 24px rgba(255,204,13,.35)' }} />
+              : <span style={{ width: 72, height: 72, borderRadius: '50%', display: 'grid', placeItems: 'center', background: '#ffcc0d', color: '#000', fontFamily: 'Anton,Impact,sans-serif', fontSize: '2rem' }}>{nome[0]?.toUpperCase()}</span>}
+            <div>
+              <span className="uft-kick">Painel do jogador · UFT</span>
+              <h1 className="uft-logo" style={{ fontSize: 'clamp(2rem,5.5vw,3.6rem)', margin: '.15rem 0 .1rem' }}>E AÍ, <span className="r">{nome.toUpperCase()}</span></h1>
+              <p className="uft-muted" style={{ margin: 0, fontSize: '.9rem' }}>Tuas lutas, tuas cartas, tua carteira e o ringue 24h em um lugar só.</p>
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap' }}>
+            <button className="uft-btn red" onClick={() => navigate('/uft/desafio')}><Swords size={15} /> Lançar desafio</button>
+            <Link className="uft-btn ghost" to="/uft/album">🎴 Álbum</Link>
+            <Link className="uft-btn ghost" to="/uft/market">💰 Mercado</Link>
+            {isAdmin && <Link className="uft-btn ghost" to="/uft/live">📡 Estúdio</Link>}
+          </div>
+        </div>
+        <div className="uft-wrap" style={{ display: 'flex', gap: '.4rem', flexWrap: 'wrap', marginTop: '1.3rem' }}>
+          {pills.map(([id, lb]) => (
+            <a key={id} href={'#' + id} onClick={(e) => { e.preventDefault(); scrollToSec(id); }}
+              style={{ padding: '.42rem .85rem', borderRadius: 999, fontWeight: 900, fontSize: '.74rem', textDecoration: 'none', color: 'rgba(255,255,255,.85)', border: '1px solid rgba(255,255,255,.18)', background: 'rgba(0,0,0,.35)' }}>{lb}</a>
+          ))}
+        </div>
+      </section>
+
+      <div className="uft-wrap" style={{ paddingBottom: '5rem' }}>
+        {off && <div className="uft-note" style={{ marginBottom: '1rem' }}>O UFT está com dificuldade de conectar no banco agora. Tenta recarregar em instantes.</div>}
+
+        <div id="d-live" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(170px,1fr))', gap: '.7rem', margin: '1rem 0 2.6rem', scrollMarginTop: '6.5rem' }}>
+          <DashTile ic="🖋️" label="Carteira" value={bal == null ? (walOk ? '...' : 'off') : brl(bal)} sub="em Tinta" onClick={() => scrollToSec('d-wallet')} />
+          <DashTile ic="🎴" label="Cartas" value={cards === null ? '...' : cardList.length} sub={`${cntRar('lendaria') + cntRar('ultra')} lendária+`} onClick={() => scrollToSec('d-cards')} />
+          <DashTile ic="🥊" label="Minhas lutas" value={myBattles.length} sub={`${finished.length} encerradas`} onClick={() => scrollToSec('d-score')} />
+          <DashTile ic="🏆" label="Vitórias" value={wins} sub={finished.length ? `${pct} de aproveitamento` : 'bora pra primeira'} onClick={() => scrollToSec('d-score')} />
+          <DashTile ic="🔴" label="Ao vivo agora" value={liveNow.length} sub={liveNow.length === 1 ? 'luta rolando' : 'lutas rolando'} onClick={() => scrollToSec('d-live')} />
+        </div>
+
+        {/* AO VIVO */}
+        <section className="uft-sec" style={{ marginTop: 0 }}>
+          <DashHead kicker="Transmissão 24h" title="Ao vivo agora" action={liveNow.length > 0 ? <span style={{ fontWeight: 900, color: '#ff6b6b', fontSize: '.85rem' }}>● {liveNow.length} luta{liveNow.length > 1 ? 's' : ''} no ar</span> : null} />
+          {current ? <Arena id={current.id} />
+            : list && (
+              <div className="uft-card" style={{ textAlign: 'center', padding: '2.4rem 1.2rem' }}>
+                <div style={{ fontSize: '2.6rem' }}>🥊</div>
+                <h3 style={{ fontFamily: 'Anton,Impact,sans-serif', fontSize: '1.6rem', margin: '.4rem 0' }}>Ringue vazio por enquanto</h3>
+                <p className="uft-muted" style={{ maxWidth: 460, margin: '0 auto 1rem' }}>{queue.length ? `Tem ${queue.length} luta${queue.length > 1 ? 's' : ''} na fila. A próxima entra no ar em segundos — fica aqui.` : 'Chama um tatuador pro desafio e coloca a próxima luta no ar.'}</p>
+                <button className="uft-btn red" onClick={() => navigate('/uft/desafio')}><Swords size={15} /> Lançar desafio</button>
+              </div>
+            )}
+          {otherLive.length > 0 && (
+            <>
+              <p className="uft-muted" style={{ margin: '1.2rem 0 .6rem', fontWeight: 800, fontSize: '.82rem' }}>Outras lutas ao vivo agora — toca pra entrar e bater:</p>
+              <div className="uft-list">{otherLive.map(b => <MiniBattle key={b.id} b={b} score={scores[b.id]} />)}</div>
+            </>
+          )}
+        </section>
+
+        {/* ENTRAR NA LUTA */}
+        <section className="uft-sec" id="d-ring" style={{ scrollMarginTop: '6.5rem' }}>
+          <DashHead kicker="Ringue" title="Entrar na luta" action={<button className="uft-btn red sm" onClick={() => navigate('/uft/desafio')}><Swords size={13} /> Lançar meu desafio</button>} />
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))', gap: '1rem' }}>
+            <div className="uft-card">
+              <h3 style={{ fontFamily: 'Anton,Impact,sans-serif', fontSize: '1.25rem', margin: '0 0 .7rem', letterSpacing: '.03em' }}>Na fila do ringue</h3>
+              {(scheduled.length + queue.length) === 0
+                ? <p className="uft-muted" style={{ margin: 0, fontSize: '.86rem' }}>Nenhuma luta na fila agora. Lança um desafio ou aceita um dos desafios abertos ao lado.</p>
+                : <div className="uft-list">{[...scheduled, ...queue].slice(0, 6).map(b => <MiniBattle key={b.id} b={b} score={scores[b.id]} />)}</div>}
+            </div>
+            <div className="uft-card">
+              <h3 style={{ fontFamily: 'Anton,Impact,sans-serif', fontSize: '1.25rem', margin: '0 0 .7rem', letterSpacing: '.03em' }}>Desafios pra aceitar</h3>
+              {open.length === 0
+                ? <p className="uft-muted" style={{ margin: 0, fontSize: '.86rem' }}>Nenhum desafio aberto esperando adversário. Chama alguém no Instagram e manda teu link de desafio.</p>
+                : <div style={{ display: 'grid', gap: '.6rem' }}>
+                  {open.slice(0, 6).map(b => (
+                    <div key={b.id} style={{ display: 'flex', alignItems: 'center', gap: '.75rem', flexWrap: 'wrap', background: '#08080b', border: '1px solid rgba(255,255,255,.08)', borderRadius: 12, padding: '.6rem .7rem' }}>
+                      <span style={{ width: 46, height: 46, borderRadius: 10, flex: '0 0 auto', border: '1px solid rgba(255,204,13,.5)', background: `#2a1000 center/cover url("${b.a_photo || ''}")` }} />
+                      <span style={{ flex: '1 1 140px', minWidth: 0 }}>
+                        <b style={{ display: 'block', fontFamily: 'Anton,Impact,sans-serif', letterSpacing: '.03em' }}>{b.theme}</b>
+                        <small style={{ color: 'rgba(255,255,255,.6)' }}>{b.a_name}{b.a_ig ? ' · @' + b.a_ig : ''}{b.b_ig ? ` desafiou @${b.b_ig}` : ''}</small>
+                      </span>
+                      {b.created_by === user?.id
+                        ? <span style={{ color: '#ffcc0d', fontWeight: 800, fontSize: '.76rem' }}>Teu desafio · aguardando aceite</span>
+                        : <Link className="uft-btn red sm" to={`/uft/aceitar/${b.id}`}><Swords size={13} /> Aceitar</Link>}
+                    </div>
+                  ))}
+                </div>}
+            </div>
+          </div>
+        </section>
+
+        {/* MERCADO */}
+        <section className="uft-sec" id="d-market" style={{ scrollMarginTop: '6.5rem' }}>
+          <DashHead kicker="Cartas dos jogadores" title="Mercado" action={<div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap' }}><Link className="uft-btn sm" to="/uft/market">Abrir mercado</Link><Link className="uft-btn ghost sm" to="/uft/market">Vender cartas</Link></div>} />
+          {!mktReady && <div className="uft-note" style={{ marginBottom: '1rem' }}>O mercado está temporariamente desligado. Tenta de novo em instantes.</div>}
+          {listings.length === 0 ? (
+            <div className="uft-card" style={{ textAlign: 'center', padding: '1.8rem 1.2rem' }}>
+              <p className="uft-muted" style={{ margin: '0 0 .9rem' }}>Nenhuma carta à venda agora. Abre teu pacote no fim da luta e sê o primeiro a anunciar.</p>
+              <Link className="uft-btn ghost sm" to="/uft/market">Ver o mercado</Link>
+            </div>
+          ) : (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(140px,1fr))', gap: '1.1rem' }}>
+              {listings.slice(0, 8).map(l => {
+                const primeira = (l.cards && l.cards[0]) || {};
+                const qtd = l.cards_count || (l.cards ? l.cards.length : 1) || 1;
+                return (
+                  <Link key={l.id} to="/uft/market" style={{ textDecoration: 'none', color: '#fff' }}>
+                    <div style={{ maxWidth: 180, margin: '0 auto', position: 'relative' }}>
+                      <TarotCard o={{ card_key: primeira.card_key || l.card_key, rarity: l.rarity, power: primeira.power || 0, id: primeira.id || ('dl' + l.id) }} small />
+                      <div style={{ marginTop: 6, textAlign: 'center', background: '#0b0b0f', border: '1px solid rgba(255,204,13,.35)', borderRadius: 6, padding: '.22rem', fontWeight: 900, color: '#ffcc0d', fontFamily: 'Anton,Impact,sans-serif' }}>{brl(l.price_brl_cents)}</div>
+                      {qtd > 1 && <span style={{ position: 'absolute', top: 6, left: 6, background: '#ffcc0d', color: '#000', borderRadius: 4, padding: '.1rem .35rem', fontSize: '.55rem', fontWeight: 900 }}>lote de {qtd}</span>}
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        {/* CARTEIRA */}
+        <section className="uft-sec" id="d-wallet" style={{ scrollMarginTop: '6.5rem' }}>
+          <DashHead kicker="Tinta" title="Carteira" />
+          <div className="uft-card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap', borderColor: 'rgba(255,204,13,.3)', background: 'linear-gradient(135deg,rgba(255,204,13,.08),#0b0b0f 55%)' }}>
+            <div>
+              <small style={{ color: 'rgba(255,255,255,.55)', fontWeight: 800, letterSpacing: '.14em', fontSize: '.66rem', textTransform: 'uppercase' }}>Saldo em Tinta</small>
+              <div style={{ fontFamily: 'Anton,Impact,sans-serif', fontSize: 'clamp(2rem,5vw,3rem)', color: '#ffcc0d', lineHeight: 1.05 }}>{!walOk ? 'indisponível' : bal == null ? '...' : brl(bal)}</div>
+              <small style={{ color: 'rgba(255,255,255,.6)', fontSize: '.78rem' }}>1 Tinta = R$ 0,01 · 70% de cada venda no mercado cai aqui · usa pra soltar golpes especiais nas lutas</small>
+            </div>
+            <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap' }}>
+              <button className="uft-btn" onClick={() => setWalOpen(true)}>🖋️ Recarregar com PIX</button>
+              <Link className="uft-btn ghost" to="/uft/market">💰 Ver mercado</Link>
+            </div>
+          </div>
+        </section>
+
+        {/* MINHAS CARTAS */}
+        <section className="uft-sec" id="d-cards" style={{ scrollMarginTop: '6.5rem' }}>
+          <DashHead kicker="Arcanos da Tinta" title="Minhas cartas" action={<div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap' }}><Link className="uft-btn sm" to="/uft/album">Ver álbum</Link><Link className="uft-btn ghost sm" to="/uft/market">Vender cartas</Link></div>} />
+          <div style={{ display: 'flex', gap: '.45rem', flexWrap: 'wrap', marginBottom: '1.1rem' }}>
+            {RAR_ORDER.map(r => (
+              <span key={r} style={{ padding: '.3rem .7rem', borderRadius: 999, fontWeight: 900, fontSize: '.72rem', border: '1px solid rgba(255,255,255,.15)', background: 'rgba(0,0,0,.35)', color: r === 'lendaria' || r === 'ultra' ? '#ffcc0d' : 'rgba(255,255,255,.8)' }}>
+                {RARITY[r].label} <b>{cards === null ? '…' : cntRar(r)}</b>
+              </span>
+            ))}
+          </div>
+          {cards === null ? <p className="uft-muted">Carregando cartas...</p>
+            : topCards.length === 0 ? (
+              <div className="uft-card" style={{ textAlign: 'center', padding: '1.8rem 1.2rem' }}>
+                <p className="uft-muted" style={{ margin: '0 0 .9rem' }}>Tu ainda não tem cartas. Entra numa luta ao vivo, bate no teu lado e abre o pacote de 5 cartas no fim — ou treina no ringue de treino.</p>
+                <button className="uft-btn red sm" onClick={() => scrollToSec('d-live')}>Ir pro ringue</button>
+              </div>
+            ) : (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(135px,1fr))', gap: '1rem' }}>
+                {topCards.map(c => (
+                  <Link key={c.id} to="/uft/album" style={{ textDecoration: 'none', color: '#fff', maxWidth: 170, width: '100%', margin: '0 auto', display: 'block' }}>
+                    <TarotCard o={c} small />
+                  </Link>
+                ))}
+              </div>
+            )}
+        </section>
+
+        {/* PERFIL */}
+        <section className="uft-sec" id="d-profile" style={{ scrollMarginTop: '6.5rem' }}>
+          <DashHead kicker="Conta" title="Meu perfil" />
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', gap: '1rem' }}>
+            <div className="uft-card" style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+              {user?.imageUrl
+                ? <img src={user.imageUrl} alt="" style={{ width: 64, height: 64, borderRadius: '50%', objectFit: 'cover', border: '2px solid #ffcc0d', flex: '0 0 auto' }} />
+                : <span style={{ width: 64, height: 64, borderRadius: '50%', display: 'grid', placeItems: 'center', background: '#ffcc0d', color: '#000', fontFamily: 'Anton,Impact,sans-serif', fontSize: '1.8rem', flex: '0 0 auto' }}>{nome[0]?.toUpperCase()}</span>}
+              <div style={{ minWidth: 0 }}>
+                <b style={{ display: 'block', fontFamily: 'Anton,Impact,sans-serif', fontSize: '1.3rem', letterSpacing: '.03em' }}>{user?.fullName || nome}</b>
+                {email && <span style={{ display: 'block', color: 'rgba(255,255,255,.6)', fontSize: '.82rem', wordBreak: 'break-all' }}>{email}</span>}
+                <small style={{ color: 'rgba(255,255,255,.45)', fontSize: '.74rem' }}>No UFT desde {fmtDate(user?.createdAt)}</small>
+              </div>
+            </div>
+            <div className="uft-card">
+              <b style={{ display: 'block', fontFamily: 'Anton,Impact,sans-serif', fontSize: '1.05rem', letterSpacing: '.04em', marginBottom: '.55rem' }}>Atalhos</b>
+              <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap' }}>
+                <button className="uft-btn red sm" onClick={() => navigate('/uft/desafio')}><Swords size={13} /> Desafiar</button>
+                <Link className="uft-btn ghost sm" to="/uft/album">🎴 Álbum</Link>
+                <Link className="uft-btn ghost sm" to="/uft/market">💰 Mercado</Link>
+                {isAdmin && <Link className="uft-btn ghost sm" to="/uft/live">📡 Estúdio da live</Link>}
+              </div>
+            </div>
+          </div>
+          {myBattles.length > 0 && (
+            <>
+              <p className="uft-muted" style={{ margin: '1.2rem 0 .6rem', fontWeight: 800, fontSize: '.82rem' }}>Minhas últimas lutas</p>
+              <div className="uft-list">{myBattles.slice(0, 6).map(b => <MiniBattle key={b.id} b={b} score={myScores[b.id] || scores[b.id]} />)}</div>
+            </>
+          )}
+        </section>
+
+        {/* PLACAR */}
+        <section className="uft-sec" id="d-score" style={{ scrollMarginTop: '6.5rem' }}>
+          <DashHead kicker="Desempenho" title="Meu placar" />
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(140px,1fr))', gap: '.7rem', marginBottom: '1.4rem' }}>
+            <DashTile ic="🥊" label="Lutas" value={myBattles.length} />
+            <DashTile ic="🏆" label="Vitórias" value={wins} />
+            <DashTile ic="💀" label="Derrotas" value={losses} />
+            <DashTile ic="🤝" label="Empates" value={draws} />
+            <DashTile ic="📈" label="Aproveitamento" value={pct} />
+            <DashTile ic="🎴" label="Cartas" value={cards === null ? '...' : cardList.length} />
+          </div>
+          <div className="uft-card">
+            <b style={{ display: 'block', fontFamily: 'Anton,Impact,sans-serif', fontSize: '1.2rem', letterSpacing: '.04em', marginBottom: '.8rem' }}><Crown size={20} style={{ verticalAlign: -3, color: '#ffcc0d' }} /> Cinturão UFT</b>
+            {fighters.length === 0 ? <p className="uft-muted" style={{ margin: 0 }}>O ranking aparece depois da primeira luta.</p> : (
+              <div className="ux-champs">
+                {fighters.map((f, i) => (
+                  <div key={f.ig} className={`ux-ch ${i === 0 ? 'top' : ''}`}>
+                    <span className="n">{i === 0 ? '👑' : `${i + 1}º`}</span>
+                    <span className="av" style={{ backgroundImage: `url("${f.photo || ''}")` }} />
+                    <span><b style={{ fontFamily: 'Anton,Impact', fontSize: '1.1rem', letterSpacing: '.03em' }}>{f.name}</b><br /><a href={`https://instagram.com/${f.ig}`} target="_blank" rel="noreferrer" style={{ color: '#ffcc0d', fontSize: '.8rem' }}>@{f.ig}</a></span>
+                    <span className="rec">{f.wins}V · {f.losses}D<small>{(f.taps || 0).toLocaleString('pt-BR')} golpes</small></span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+      </div>
+      {walOpen && <WalletModal need={null} bal={bal} onBal={setBal} onClose={() => setWalOpen(false)} onReady={() => setWalOpen(false)} />}
+    </Shell>
+  );
+}
+
+// rota /uft: logado entra no painel; deslogado vê a home normal do UFT
+export function UFTRoot({ Header }) {
+  const { isLoaded, isSignedIn } = useUser();
+  if (!isLoaded) return <Shell Header={Header}><div className="uft-wrap" style={{ padding: '10rem 1.2rem', textAlign: 'center' }}><p className="uft-muted">Carregando o ringue...</p></div></Shell>;
+  return isSignedIn ? <UFTDashboard Header={Header} /> : <UFTHome Header={Header} />;
 }
 
 // ============ PÁGINA PRINCIPAL ============
