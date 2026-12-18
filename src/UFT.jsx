@@ -788,6 +788,10 @@ const CSS = `
 .uft .inv-st b{background:none;padding:0;border-radius:0;font-weight:400;color:var(--br-hi);text-shadow:0 0 18px rgba(214,169,76,.35)}
 .uft .inv-st small,.uft .inv-st span{font-family:Oswald,sans-serif;font-weight:500;letter-spacing:.18em}
 
+.uft .d-price{margin-top:6px;text-align:center;padding:.3rem;border-radius:6px;font-family:Anton,Impact,sans-serif;font-size:1.05rem;letter-spacing:.03em;color:#1b1103;background:linear-gradient(180deg,#ffeab0,#e9b743 55%,#b9851c);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 0 rgba(95,58,0,.5)}
+.uft .d-chip{display:inline-flex;align-items:center;gap:.45rem;padding:.32rem .75rem;border-radius:999px;font-family:Oswald,sans-serif;font-weight:500;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:rgba(244,234,212,.8);border:1px solid var(--line);background:rgba(10,8,12,.6)}
+.uft .d-chip b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:.9rem;letter-spacing:.02em;color:#fff}
+.uft .d-chip.hi{color:var(--br-hi);border-color:rgba(214,169,76,.5);background:rgba(214,169,76,.08)}.uft .d-chip.hi b{color:var(--br-hi)}
 @media (prefers-reduced-motion:reduce){.uft .dot-live{animation:none}.uft .uft-btn,.uft .d-tile{transition:none}}
 `;
 const BADGE_CSS = `@keyframes uft-bl{50%{opacity:.2}}
@@ -3123,7 +3127,7 @@ export function UFTDashboard({ Header }) {
                   <Link key={l.id} to="/uft/market" style={{ textDecoration: 'none', color: '#fff' }}>
                     <div style={{ maxWidth: 180, margin: '0 auto', position: 'relative' }}>
                       <TarotCard o={{ card_key: primeira.card_key || l.card_key, rarity: l.rarity, power: primeira.power || 0, id: primeira.id || ('dl' + l.id) }} small />
-                      <div style={{ marginTop: 6, textAlign: 'center', background: '#0b0b0f', border: '1px solid rgba(255,204,13,.35)', borderRadius: 6, padding: '.22rem', fontWeight: 900, color: '#ffcc0d', fontFamily: 'Anton,Impact,sans-serif' }}>{brl(l.price_brl_cents)}</div>
+                      <div className="d-price">{brl(l.price_brl_cents)}</div>
                       {qtd > 1 && <span style={{ position: 'absolute', top: 6, left: 6, background: '#ffcc0d', color: '#000', borderRadius: 4, padding: '.1rem .35rem', fontSize: '.55rem', fontWeight: 900 }}>lote de {qtd}</span>}
                     </div>
                   </Link>
@@ -3161,7 +3165,7 @@ export function UFTDashboard({ Header }) {
           <DashHead kicker="Arcanos da Tinta" title="Minhas cartas" action={<div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap' }}><Link className="uft-btn sm" to="/uft/album">Ver álbum</Link><Link className="uft-btn ghost sm" to="/uft/market">Vender cartas</Link></div>} />
           <div style={{ display: 'flex', gap: '.45rem', flexWrap: 'wrap', marginBottom: '1.1rem' }}>
             {RAR_ORDER.map(r => (
-              <span key={r} style={{ padding: '.3rem .7rem', borderRadius: 999, fontWeight: 900, fontSize: '.72rem', border: '1px solid rgba(255,255,255,.15)', background: 'rgba(0,0,0,.35)', color: r === 'lendaria' || r === 'ultra' ? '#ffcc0d' : 'rgba(255,255,255,.8)' }}>
+              <span key={r} className={'d-chip' + (r === 'lendaria' || r === 'ultra' ? ' hi' : '')}>
                 {RARITY[r].label} <b>{cards === null ? '…' : cntRar(r)}</b>
               </span>
             ))}
