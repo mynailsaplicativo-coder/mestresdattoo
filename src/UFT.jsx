@@ -3,7 +3,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { Link, useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useUser } from '@clerk/clerk-react';
 import { SignInButton } from './AuthPage';
-import { Swords, Share2, Upload, Clock, Play, Trash2, X, Users, Crown } from 'lucide-react';
+import { Swords, Share2, Upload, Clock, Play, Trash2, X, Users, Crown, Tv, Radio, User, BarChart3, Ticket, ScrollText, Lock, Skull, Handshake, TrendingUp, FlaskConical, Volume2, VolumeX } from 'lucide-react';
 import { supabase } from './supabaseClient';
 import { uploadMedia } from './tattooweek/twData';
 import { trackAction } from './analytics';
@@ -242,7 +242,6 @@ const CSS = `
 .xpb span{position:relative;display:block;text-align:center;font-family:Oswald,sans-serif;font-size:.6rem;font-weight:700;line-height:12px;color:#fff;text-shadow:0 1px 2px #000}
 .alb-val{text-align:center;font-family:Oswald,sans-serif;font-size:.72rem;color:#9dffb0;margin-top:3px}
 
-@import url('https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Cinzel:wght@700&family=Oswald:wght@300;500;700&display=swap');
 .uft{background:#030305;color:#fff;min-height:100vh;overflow-x:hidden}
 .uft-wrap{max-width:1240px;margin:0 auto;padding:0 1.2rem}
 .uic.md2{filter:grayscale(1) brightness(1.25) drop-shadow(0 2px 3px rgba(0,0,0,.6))}.uic.md3{filter:sepia(.6) hue-rotate(-18deg) saturate(1.4) brightness(.85) drop-shadow(0 2px 3px rgba(0,0,0,.6))}
@@ -709,6 +708,87 @@ const CSS = `
 .ux-ch .av{width:56px;height:56px;border-radius:50%;background:#222 center/cover;border:2px solid rgba(255,255,255,.2)}
 .ux-ch .rec{font-family:Anton,Impact,sans-serif;font-size:1.3rem;text-align:right}.ux-ch .rec small{display:block;font-family:inherit;font-size:.75rem;color:rgba(255,255,255,.55)}
 .uft-adm table{width:100%;border-collapse:collapse;font-size:.85rem}.uft-adm td{padding:.55rem .4rem;border-bottom:1px solid rgba(255,255,255,.07);vertical-align:middle}
+/* ===== ACABAMENTO · latão, rebite e tinta ===== */
+.uft{--br:#d6a94c;--br-hi:#ffe7a3;--br-lo:#7a5718;--line:rgba(214,169,76,.22);--plate:#121015;--txt:#f4ead4;--mut:rgba(236,224,200,.62);
+  background:radial-gradient(ellipse 90% 40% at 50% -5%,rgba(214,169,76,.08),transparent 70%),#050407;color:var(--txt);font-family:Roboto,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.uft::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.07;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.uft>*{position:relative;z-index:1}
+.uft .uft-muted{color:var(--mut)}
+.uft ::selection{background:var(--br);color:#140c00}
+
+/* títulos */
+.uft .uft-kick,.uft .sx small,.uft .dh small{font-family:Oswald,sans-serif;font-weight:500;font-size:.7rem;letter-spacing:.34em;color:var(--br);text-transform:uppercase;display:inline-flex;align-items:center;gap:.7em}
+.uft .uft-kick::before,.uft .sx small::before,.uft .dh small::before{content:'';width:1.6em;height:1px;background:linear-gradient(90deg,transparent,var(--br))}
+.uft .dh{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin:0 0 1.3rem;padding-bottom:.9rem;position:relative}
+.uft .dh::after,.uft .sx::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,var(--br) 0,rgba(214,169,76,.35) 30%,transparent 85%)}
+.uft .sx{position:relative;border-bottom:0}
+.uft .dh h2,.uft .sx h2,.uft .uft-h2{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:clamp(1.9rem,4vw,3rem);letter-spacing:.025em;line-height:.95;margin:.35rem 0 0;text-transform:uppercase;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.6)}
+.uft .uft-logo{font-weight:400;letter-spacing:.01em}
+.uft .c-t,.uft .c-h,.uft .inv-h>div>b,.uft .tr-box h3{display:flex;align-items:center;gap:.55rem;font-family:Oswald,sans-serif;font-weight:600;font-size:1.02rem;letter-spacing:.09em;text-transform:uppercase;color:var(--txt);margin:0 0 .9rem}
+.uft .c-h svg,.uft .c-h .uic{color:var(--br);flex-shrink:0}
+.uft .c-h em{font-style:normal;margin-left:auto;font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:.03em;font-size:1.25rem;color:var(--br-hi)}
+.uft .inv-h>div>b{font-size:1.2rem;margin:0 0 .25rem}
+.uft .c-big{font-family:Oswald,sans-serif;font-weight:600;font-size:1.35rem;letter-spacing:.08em;text-transform:uppercase;margin:.6rem 0 .4rem}
+
+/* placas (cards) com rebite */
+.uft .uft-card{position:relative;border-radius:10px;border:1px solid var(--line);
+  background:radial-gradient(circle at 10px 10px,#e2b960 0 1.4px,#3b2a0e 1.9px,transparent 2.6px),radial-gradient(circle at calc(100% - 10px) 10px,#e2b960 0 1.4px,#3b2a0e 1.9px,transparent 2.6px),radial-gradient(circle at 10px calc(100% - 10px),#e2b960 0 1.4px,#3b2a0e 1.9px,transparent 2.6px),radial-gradient(circle at calc(100% - 10px) calc(100% - 10px),#e2b960 0 1.4px,#3b2a0e 1.9px,transparent 2.6px),linear-gradient(180deg,#151218 0%,#0b0a0d 100%);
+  box-shadow:inset 0 1px 0 rgba(255,231,163,.07),inset 0 0 0 1px rgba(0,0,0,.55),0 22px 44px -26px rgba(0,0,0,.95);padding:1.35rem 1.4rem}
+.uft .uft-note{border-radius:8px}
+
+/* tiles de número */
+.uft .d-tile{display:flex;align-items:center;gap:.85rem;padding:.95rem 1.05rem;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.uft .d-tile.click{cursor:pointer}
+.uft .d-tile.click:hover,.uft .d-tile.click:focus-visible{transform:translateY(-2px);border-color:rgba(214,169,76,.55);outline:none;box-shadow:inset 0 1px 0 rgba(255,231,163,.1),0 0 0 1px rgba(214,169,76,.25),0 18px 40px -20px rgba(214,169,76,.35)}
+.uft .d-tile .so,.uft .so-big{flex-shrink:0;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:var(--br-hi);font-size:1.4rem;background:radial-gradient(circle at 35% 30%,#2d2416,#0b0907 72%);box-shadow:inset 0 0 0 1.5px rgba(214,169,76,.6),inset 0 3px 8px rgba(0,0,0,.85),0 0 0 3px rgba(0,0,0,.5)}
+.uft .so-big{width:64px;height:64px;margin:0 auto .6rem}
+.uft .d-tile .so .uic{width:1.35em;height:1.35em}
+.uft .d-tile .tx{min-width:0;display:grid}
+.uft .d-tile small{font-family:Oswald,sans-serif;font-weight:500;font-size:.66rem;letter-spacing:.2em;text-transform:uppercase;color:var(--mut)}
+.uft .d-tile b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:1.6rem;line-height:1.05;letter-spacing:.02em;color:#fff}
+.uft .d-tile .tx>span{font-size:.72rem;color:var(--mut)}
+
+/* atalhos do painel */
+.uft .d-pill{display:inline-flex;align-items:center;gap:.4rem;padding:.45rem .9rem;border-radius:999px;text-decoration:none;font-family:Oswald,sans-serif;font-weight:500;font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;color:rgba(244,234,212,.82);border:1px solid var(--line);background:rgba(10,8,12,.6);transition:color .15s,border-color .15s,background .15s}
+.uft .d-pill:hover{color:#160d00;background:linear-gradient(180deg,var(--br-hi),var(--br));border-color:var(--br)}
+.uft .dot-live{display:inline-block;width:.55rem;height:.55rem;border-radius:50%;background:#ff3b3b;box-shadow:0 0 0 0 rgba(255,59,59,.6);animation:dotLive 1.8s ease-out infinite}
+.uft .dot-live.big{width:.8rem;height:.8rem}
+@keyframes dotLive{0%{box-shadow:0 0 0 0 rgba(255,59,59,.6)}80%,100%{box-shadow:0 0 0 .6rem rgba(255,59,59,0)}}
+
+/* botões de latão */
+.uft .uft-btn{font-family:Oswald,sans-serif;font-weight:600;font-size:.8rem;letter-spacing:.1em;text-transform:uppercase;border-radius:6px;padding:.78rem 1.2rem;color:#1b1103;
+  background:linear-gradient(180deg,#ffeab0 0%,#f2c24c 40%,#c38c1e 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -2px 0 rgba(95,58,0,.55),0 8px 20px -10px rgba(255,190,40,.6);transition:transform .15s ease,filter .15s ease,box-shadow .15s ease}
+.uft .uft-btn:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.07)}
+.uft .uft-btn:active:not(:disabled){transform:translateY(1px);filter:brightness(.95)}
+.uft .uft-btn:focus-visible{outline:2px solid var(--br-hi);outline-offset:2px}
+.uft .uft-btn.red{color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.35);background:linear-gradient(180deg,#ffb067 0%,#ff6a00 45%,#b53b00 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 0 rgba(90,25,0,.6),0 8px 22px -10px rgba(255,106,0,.7)}
+.uft .uft-btn.blue{color:#fff;background:linear-gradient(180deg,#c68bff 0%,#9333ea 45%,#5b1a9e 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -2px 0 rgba(40,0,80,.6),0 8px 22px -10px rgba(147,51,234,.7)}
+.uft .uft-btn.ghost{color:var(--txt);background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.015));box-shadow:inset 0 0 0 1px rgba(214,169,76,.38);backdrop-filter:blur(6px)}
+.uft .uft-btn.ghost:hover:not(:disabled){filter:none;background:rgba(214,169,76,.1);box-shadow:inset 0 0 0 1px rgba(214,169,76,.8)}
+.uft .uft-btn.sm{font-size:.7rem;padding:.5rem .8rem;letter-spacing:.09em}
+.uft .uft-btn.mega{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:1.25rem;letter-spacing:.08em;border-radius:4px}
+.uft .uft-btn svg,.uft .uft-btn .uic{flex-shrink:0}
+
+/* campos */
+.uft .uft-lab{font-family:Oswald,sans-serif;font-weight:500;font-size:.68rem;letter-spacing:.2em;color:var(--br)}
+.uft .uft-in{border-radius:6px;border:1px solid rgba(214,169,76,.22);background:#09080b;color:var(--txt);font-family:Roboto,sans-serif;letter-spacing:0;transition:border-color .15s,box-shadow .15s}
+.uft .uft-in::placeholder{color:rgba(236,224,200,.32)}
+.uft .uft-in:focus{outline:none;border-color:var(--br);box-shadow:0 0 0 3px rgba(214,169,76,.18)}
+
+/* temporada */
+.uft .ss-rules{list-style:none;padding:0;gap:.7rem}
+.uft .ss-rules li{position:relative;padding-left:1.4rem;color:rgba(244,234,212,.85)}
+.uft .ss-rules li::before{content:'';position:absolute;left:.15rem;top:.55em;width:6px;height:6px;background:var(--br);transform:rotate(45deg);box-shadow:0 0 8px rgba(214,169,76,.6)}
+.uft .ss-rules b{color:#fff}
+.uft .ss-founder{border-radius:8px;background:linear-gradient(90deg,rgba(214,169,76,.14),rgba(214,169,76,.03));border:1px solid rgba(214,169,76,.35)}
+.uft .ss-pl,.uft .ss-x{border-radius:10px}
+
+/* convite */
+.uft .inv-st div{border-radius:8px;background:rgba(0,0,0,.35);box-shadow:inset 0 0 0 1px rgba(214,169,76,.14)}
+.uft .inv-st b{background:none;padding:0;border-radius:0;font-weight:400;color:var(--br-hi);text-shadow:0 0 18px rgba(214,169,76,.35)}
+.uft .inv-st small,.uft .inv-st span{font-family:Oswald,sans-serif;font-weight:500;letter-spacing:.18em}
+
+@media (prefers-reduced-motion:reduce){.uft .dot-live{animation:none}.uft .uft-btn,.uft .d-tile{transition:none}}
 `;
 const BADGE_CSS = `@keyframes uft-bl{50%{opacity:.2}}
 /* ---------- SELO AO VIVO (site inteiro) ---------- */
@@ -1280,7 +1360,7 @@ export function Arena({ id, compact }) {
           <div className="ar-me">
             <span>Teu nome na luta:</span><input value={nick} maxLength={24} placeholder={user?.firstName || 'Anônimo'} onChange={e => setNick(e.target.value)} />
             <button className="uft-btn ghost sm" onClick={share}><Share2 size={13} /> Chamar a galera</button>
-            <button className="uft-btn ghost sm" onClick={toggleMute}>{mute ? '🔇 Som off' : '🔊 Som on'}</button>
+            <button className="uft-btn ghost sm" onClick={toggleMute}>{mute ? <><VolumeX size={14} /> Som off</> : <><Volume2 size={14} /> Som on</>}</button>
             {err && <span style={{ color: '#ffc08a' }}>{err}</span>}
           </div>
           <div className="ar-feed">
@@ -2659,8 +2739,8 @@ export function UFTLive({ Header }) {
               <i style={{ width: 9, height: 9, borderRadius: '50%', background: onAir.length ? '#ff3b30' : '#666', display: 'inline-block', boxShadow: onAir.length ? '0 0 0 4px rgba(255,59,48,.2)' : 'none' }} />
               {onAir.length ? `${onAir.length} luta${onAir.length > 1 ? 's' : ''} ao vivo agora` : 'Aguardando a próxima luta'}
             </span>
-            {isAdmin && <Link className="uft-btn ghost sm" to="/uft/estudio">📡 Estúdio</Link>}
-            {isAdmin && <Link className="uft-btn ghost sm" to="/uft/b/demo">🧪 Testar todas as cartas</Link>}
+            {isAdmin && <Link className="uft-btn ghost sm" to="/uft/estudio"><Radio size={13} /> Estúdio</Link>}
+            {isAdmin && <Link className="uft-btn ghost sm" to="/uft/b/demo"><FlaskConical size={13} /> Testar todas as cartas</Link>}
           </div>
         </div>
       </section>
@@ -2680,7 +2760,7 @@ export function UFTLive({ Header }) {
             <div style={{ display: 'flex', gap: '.55rem', flexWrap: 'wrap', alignItems: 'center', marginTop: '.9rem' }}>
               {current && <Link className="uft-btn red" to={`/uft/b/${current.id}`}><Swords size={15} /> Entrar na luta e bater</Link>}
               <a className="uft-btn ghost" href={YT_LIVE_PAGE} target="_blank" rel="noreferrer">▶ Abrir no YouTube</a>
-              <Link className="uft-btn ghost" to="/uft">🏟️ Ver o ringue</Link>
+              <Link className="uft-btn ghost" to="/uft"><Swords size={15} /> Ver o ringue</Link>
             </div>
             <p className="uft-muted" style={{ fontSize: '.78rem', margin: '.7rem 0 0' }}>
               O player mostra a transmissão ao vivo do canal. Quando não tem luta rolando, a transmissão passa as reprises das batalhas que já aconteceram. Se aparecer que a live está offline, o ringue entra no ar de novo em instantes — deixa essa página aberta.
@@ -2767,10 +2847,10 @@ export function UFTStudio({ Header }) {
       <Shell Header={Header}>
         <div className="uft-wrap" style={{ maxWidth: 560, margin: '0 auto', padding: '8rem 1.2rem 5rem', textAlign: 'center' }}>
           <div className="uft-card">
-            <div style={{ fontSize: '2.6rem' }}>🔒</div>
+            <div className="so-big"><Lock size={30} /></div>
             <h1 style={{ fontFamily: 'Anton,Impact,sans-serif', fontSize: '2rem', margin: '.5rem 0' }}>ESTÚDIO RESTRITO</h1>
             <p className="uft-muted">O estúdio é só do operador da live. Pra assistir à transmissão, abre a página ao vivo.</p>
-            <Link className="uft-btn red" to="/uft/live">📺 Assistir ao vivo</Link>
+            <Link className="uft-btn red" to="/uft/live"><Tv size={15} /> Assistir ao vivo</Link>
           </div>
         </div>
       </Shell>
@@ -2818,21 +2898,21 @@ const scrollToSec = (id) => { try { document.getElementById(id)?.scrollIntoView(
 const fmtDate = (d) => { try { return new Date(d).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }); } catch { return ''; } };
 
 const DashTile = ({ ic, label, value, sub, onClick }) => (
-  <div className="uft-card" onClick={onClick} style={{ padding: '.9rem 1rem', display: 'flex', alignItems: 'center', gap: '.75rem', cursor: onClick ? 'pointer' : 'default', borderColor: 'rgba(255,204,13,.16)' }}>
-    <span style={{ fontSize: '1.55rem', lineHeight: 1 }}>{ic}</span>
-    <span style={{ minWidth: 0 }}>
-      <small style={{ display: 'block', color: 'rgba(255,255,255,.55)', fontWeight: 800, fontSize: '.64rem', letterSpacing: '.12em', textTransform: 'uppercase' }}>{label}</small>
-      <b style={{ fontFamily: 'Anton,Impact,sans-serif', fontSize: '1.35rem', letterSpacing: '.02em', lineHeight: 1.15 }}>{value}</b>
-      {sub && <span style={{ display: 'block', color: 'rgba(255,255,255,.55)', fontSize: '.7rem' }}>{sub}</span>}
+  <div className={'uft-card d-tile' + (onClick ? ' click' : '')} onClick={onClick} role={onClick ? 'button' : undefined} tabIndex={onClick ? 0 : undefined} onKeyDown={onClick ? (e) => { if (e.key === 'Enter') onClick(); } : undefined}>
+    <span className="so">{ic}</span>
+    <span className="tx">
+      <small>{label}</small>
+      <b>{value}</b>
+      {sub && <span>{sub}</span>}
     </span>
   </div>
 );
 
 const DashHead = ({ kicker, title, action }) => (
-  <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap', margin: '0 0 1rem' }}>
+  <div className="dh">
     <div>
-      <small style={{ color: '#ffcc0d', fontWeight: 900, letterSpacing: '.22em', fontSize: '.66rem', textTransform: 'uppercase' }}>{kicker}</small>
-      <h2 style={{ fontFamily: 'Anton,Impact,sans-serif', fontSize: 'clamp(1.6rem,3.4vw,2.5rem)', margin: '.2rem 0 0', textTransform: 'uppercase', lineHeight: 1 }}>{title}</h2>
+      <small>{kicker}</small>
+      <h2>{title}</h2>
     </div>
     {action}
   </div>
@@ -2927,8 +3007,8 @@ export function UFTDashboard({ Header }) {
   const cntRar = (r) => cardList.filter(c => c.rarity === r).length;
   const topCards = [...cardList].sort((x, y) => RAR_ORDER.indexOf(x.rarity) - RAR_ORDER.indexOf(y.rarity)).slice(0, 6);
   const pills = [
-    ['d-live', '🔴 Ao vivo'], ['d-ring', 'Entrar na luta', 'luva'], ['d-market', 'Mercado', 'moedas'], ['d-wallet', 'Carteira', 'tinta'], ['d-invite', 'Convidar', 'medalha'],
-    ['d-cards', 'Minhas cartas', 'cartas'], ['d-profile', '👤 Perfil'], ['d-score', '📊 Placar'],
+    ['d-live', 'Ao vivo', 'live'], ['d-ring', 'Entrar na luta', 'luva'], ['d-market', 'Mercado', 'moedas'], ['d-wallet', 'Carteira', 'tinta'], ['d-invite', 'Convidar', 'medalha'],
+    ['d-cards', 'Minhas cartas', 'cartas'], ['d-profile', 'Perfil', <User key="u" size={13} />], ['d-score', 'Placar', <BarChart3 key="p" size={13} />],
   ];
 
   return (
@@ -2950,14 +3030,14 @@ export function UFTDashboard({ Header }) {
             <Link className="uft-btn" to="/uft/temporada"><Ic n="trofeu" /> Temporada 1</Link>
             <Link className="uft-btn ghost" to="/uft/album"><Ic n="cartas" /> Álbum</Link>
             <Link className="uft-btn ghost" to="/uft/market"><Ic n="moedas" /> Mercado</Link>
-            <Link className="uft-btn ghost" to="/uft/live">📺 Live 24h</Link>
-            {isAdmin && <Link className="uft-btn ghost" to="/uft/estudio">📡 Estúdio</Link>}
+            <Link className="uft-btn ghost" to="/uft/live"><Tv size={15} /> Live 24h</Link>
+            {isAdmin && <Link className="uft-btn ghost" to="/uft/estudio"><Radio size={15} /> Estúdio</Link>}
           </div>
         </div>
         <div className="uft-wrap" style={{ display: 'flex', gap: '.4rem', flexWrap: 'wrap', marginTop: '1.3rem' }}>
           {pills.map(([id, lb, ic]) => (
             <a key={id} href={'#' + id} onClick={(e) => { e.preventDefault(); scrollToSec(id); }}
-              style={{ padding: '.42rem .85rem', borderRadius: 999, fontWeight: 900, fontSize: '.74rem', textDecoration: 'none', color: 'rgba(255,255,255,.85)', border: '1px solid rgba(255,255,255,.18)', background: 'rgba(0,0,0,.35)' }}>{ic && <Ic n={ic} />} {lb}</a>
+              className="d-pill">{ic === 'live' ? <i className="dot-live" /> : typeof ic === 'string' ? <Ic n={ic} /> : ic} {lb}</a>
           ))}
         </div>
       </section>
@@ -2970,7 +3050,7 @@ export function UFTDashboard({ Header }) {
           <DashTile ic={<Ic n="cartas" />} label="Cartas" value={cards === null ? '...' : cardList.length} sub={`${cntRar('lendaria') + cntRar('ultra')} lendária+`} onClick={() => scrollToSec('d-cards')} />
           <DashTile ic={<Ic n="luva" />} label="Minhas lutas" value={myBattles.length} sub={`${finished.length} encerradas`} onClick={() => scrollToSec('d-score')} />
           <DashTile ic={<Ic n="trofeu" />} label="Vitórias" value={wins} sub={finished.length ? `${pct} de aproveitamento` : 'bora pra primeira'} onClick={() => scrollToSec('d-score')} />
-          <DashTile ic="🔴" label="Ao vivo agora" value={liveNow.length} sub={liveNow.length === 1 ? 'luta rolando' : 'lutas rolando'} onClick={() => scrollToSec('d-live')} />
+          <DashTile ic={<i className="dot-live big" />} label="Ao vivo agora" value={liveNow.length} sub={liveNow.length === 1 ? 'luta rolando' : 'lutas rolando'} onClick={() => scrollToSec('d-live')} />
         </div>
 
         {/* AO VIVO */}
@@ -2980,7 +3060,7 @@ export function UFTDashboard({ Header }) {
             : list && (
               <div className="uft-card" style={{ textAlign: 'center', padding: '2.4rem 1.2rem' }}>
                 <div style={{ fontSize: '2.6rem' }}><Ic n="luva" size="1.3em" /></div>
-                <h3 style={{ fontFamily: 'Anton,Impact,sans-serif', fontSize: '1.6rem', margin: '.4rem 0' }}>Ringue vazio por enquanto</h3>
+                <h3 className="c-big">Ringue vazio por enquanto</h3>
                 <p className="uft-muted" style={{ maxWidth: 460, margin: '0 auto 1rem' }}>{queue.length ? `Tem ${queue.length} luta${queue.length > 1 ? 's' : ''} na fila. A próxima entra no ar em segundos — fica aqui.` : 'Chama um tatuador pro desafio e coloca a próxima luta no ar.'}</p>
                 <button className="uft-btn red" onClick={() => navigate('/uft/desafio')}><Swords size={15} /> Lançar desafio</button>
               </div>
@@ -3118,13 +3198,13 @@ export function UFTDashboard({ Header }) {
               </div>
             </div>
             <div className="uft-card">
-              <b style={{ display: 'block', fontFamily: 'Anton,Impact,sans-serif', fontSize: '1.05rem', letterSpacing: '.04em', marginBottom: '.55rem' }}>Atalhos</b>
+              <b className="c-t">Atalhos</b>
               <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap' }}>
                 <button className="uft-btn red sm" onClick={() => navigate('/uft/desafio')}><Swords size={13} /> Desafiar</button>
                 <Link className="uft-btn ghost sm" to="/uft/album"><Ic n="cartas" /> Álbum</Link>
                 <Link className="uft-btn ghost sm" to="/uft/market"><Ic n="moedas" /> Mercado</Link>
-                <Link className="uft-btn ghost sm" to="/uft/live">📺 Página da live</Link>
-                {isAdmin && <Link className="uft-btn ghost sm" to="/uft/estudio">📡 Estúdio da live</Link>}
+                <Link className="uft-btn ghost sm" to="/uft/live"><Tv size={13} /> Página da live</Link>
+                {isAdmin && <Link className="uft-btn ghost sm" to="/uft/estudio"><Radio size={13} /> Estúdio da live</Link>}
               </div>
             </div>
           </div>
@@ -3142,9 +3222,9 @@ export function UFTDashboard({ Header }) {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(140px,1fr))', gap: '.7rem', marginBottom: '1.4rem' }}>
             <DashTile ic={<Ic n="luva" />} label="Lutas" value={myBattles.length} />
             <DashTile ic={<Ic n="trofeu" />} label="Vitórias" value={wins} />
-            <DashTile ic="💀" label="Derrotas" value={losses} />
-            <DashTile ic="🤝" label="Empates" value={draws} />
-            <DashTile ic="📈" label="Aproveitamento" value={pct} />
+            <DashTile ic={<Skull size={20} />} label="Derrotas" value={losses} />
+            <DashTile ic={<Handshake size={20} />} label="Empates" value={draws} />
+            <DashTile ic={<TrendingUp size={20} />} label="Aproveitamento" value={pct} />
             <DashTile ic={<Ic n="cartas" />} label="Cartas" value={cards === null ? '...' : cardList.length} />
           </div>
           <div className="uft-card">
@@ -3619,8 +3699,8 @@ export function UFTSeason({ Header }) {
       </section>
       <div className="uft-wrap" style={{ maxWidth: 1100, margin: '0 auto', padding: '0 1rem 4rem', display: 'grid', gap: '1.5rem' }}>
         <div className="uft-card ss-box">
-          <h3 style={{ marginTop: 0 }}>🎟️ Inscrição de tatuador · {brlC(SEASON_ENTRY_CENTS_UI)}</h3>
-          <p className="ss-founder"><Ic n="coroa" /> Os <b>100 primeiros inscritos</b> ganham a carta <b>Fundador da Temporada 1</b>, numerada, que nunca mais sai em pacote.</p>
+          <h3 className="c-h"><Ticket size={18} /> Inscrição de tatuador <em>{brlC(SEASON_ENTRY_CENTS_UI)}</em></h3>
+          <p className="ss-founder"><Ic n="coroa" /><span>Os <b>100 primeiros inscritos</b> ganham a carta <b>Fundador da Temporada 1</b>, numerada, que nunca mais sai em pacote.</span></p>
           {off ? <p className="uft-muted">A temporada abre assim que o banco e o PIX estiverem ligados.</p>
             : paid ? <p style={{ color: '#22c55e', fontWeight: 800 }}>✔ Tu tá inscrito na Temporada 1 como @{info.entry.ig || info.entry.nick}. Agora é bater: cada luta conta ponto no ranking.</p>
               : pix ? (
@@ -3642,7 +3722,7 @@ export function UFTSeason({ Header }) {
               )}
         </div>
         <div className="uft-card">
-          <h3 style={{ marginTop: 0 }}>📜 Como funciona</h3>
+          <h3 className="c-h"><ScrollText size={18} /> Como funciona</h3>
           <ul className="ss-rules">
             <li><b>Quem luta:</b> tatuadores inscritos. Cada luta tem <b>3 rounds</b> e o público decide no tap.</li>
             <li><b>Pontos:</b> vitória <b>3</b> · empate <b>1</b> · cada round vencido <b>+1</b>. Desempate por vitórias e depois rounds.</li>
@@ -3652,7 +3732,7 @@ export function UFTSeason({ Header }) {
           </ul>
         </div>
         <div className="uft-card">
-          <h3 style={{ marginTop: 0 }}><Ic n="trofeu" /> Ranking</h3>
+          <h3 className="c-h"><Ic n="trofeu" /> Ranking</h3>
           {!info?.ranking?.length ? <p className="uft-muted">O ranking aparece quando os primeiros inscritos lutarem.</p> : (
             <div className="ss-rank">
               <div className="hd"><span>#</span><span>Tatuador</span><span>Lutas</span><span>V-E-D</span><span>Rounds</span><span>Pts</span></div>
