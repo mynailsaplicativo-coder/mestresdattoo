@@ -1,6 +1,6 @@
 import { randomInt } from 'node:crypto';
 import { hasDb, hashToken, sb, rpc } from './_uft.js';
-import { BY_RARITY, LEGENDS_BY_RARITY, POWER } from '../src/uftDeck.js';
+import { BY_RARITY, LEGENDS_BY_RARITY, LEGEND_CHANCE, POWER } from '../src/uftDeck.js';
 import { XP_PER_USE } from '../src/uftRules.js';
 
 // Raridades: chance base (em 1000) e força do golpe que a carta solta na luta
@@ -25,7 +25,7 @@ const roll = (luck = 0, bump = false) => {
 // O token_hash nunca volta pro navegador.
 const clean = (rows) => (rows || []).map(({ token_hash, ...r }) => r);
 const owned = async (query) => clean(await sb(`uft_owned?${query}&select=*`));
-const pickKey = (r) => { const L = LEGENDS_BY_RARITY[r]; const k = L?.length && randomInt(0, 2) === 0 ? L : BY_RARITY[r]; return k[randomInt(0, k.length)]; };
+const pickKey = (r) => { const L = LEGENDS_BY_RARITY[r]; const k = L?.length && randomInt(0, 100) < (LEGEND_CHANCE[r] || 0) ? L : BY_RARITY[r]; return k[randomInt(0, k.length)]; };
 const missingFn = (e) => /PGRST202|Could not find the function|function .* does not exist|schema cache/i.test(String(e?.message || e));
 
 export default async function handler(req, res) {

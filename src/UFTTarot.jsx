@@ -1,6 +1,6 @@
 // Arte das cartas ARCANOS DA TINTA (tudo vetorial, sem foto) + revelação dos Arcanos Maiores
 import { useEffect, useRef, useState } from 'react';
-import { DECK, SUITS } from './uftDeck';
+import { DECK, SUITS, LEGEND_TIER_LABEL } from './uftDeck';
 import { cardLevel, cardPower, cardValue, skillInfo } from './uftRules';
 
 const brl = (cents) => (Number(cents || 0) / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -166,7 +166,6 @@ export function TarotArt({ card, id }) {
   if (c.legend && c.photo) return (
     <>
       <img className="tt-img" src={c.photo} alt={c.name} loading="lazy" draggable="false" />
-      <span className="tt-rank tt-legend" style={{ '--sc': '#ffcc0d', top: '8%', left: '7%', right: 'auto', bottom: 'auto', fontSize: '.62em', padding: '.2em .55em' }}>★ LENDA</span>
     </>
   );
   const own = ART_IMG.has(card);
@@ -223,9 +222,11 @@ export const FINISH = {
   prisma: { label: 'Prisma' },
   dourada: { label: 'Dourada' },
   rara: { label: 'Ilustração Rara' },
+  divina: { label: 'Divina' },
 };
 export const finishOf = (o) => {
   if (o.finish) return o.finish;
+  if (DECK[o.card_key]?.legend) return 'divina';
   const h = hashOf(o.id ?? o.card_key) % 100;
   if (o.rarity === 'ultra') return 'rara';
   if (o.rarity === 'lendaria') return h < 30 ? 'rara' : 'dourada';
@@ -241,7 +242,8 @@ export function TarotCard({ o, small, dim, onClick, idle, showValue }) {
   if (!c) return null;
   const R = RARITY[o.rarity] || RARITY.comum;
   const fin = finishOf(o);
-  const full = fin === 'rara';
+  const legend = !!c.legend;
+  const full = fin === 'rara' || legend;
   const lvl = cardLevel(o);
   const pw = cardPower(o);
   const sk = skillInfo(o);
@@ -257,11 +259,13 @@ export function TarotCard({ o, small, dim, onClick, idle, showValue }) {
   const move = (e) => { const r = ref.current.getBoundingClientRect(); set((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, true); };
   const suit = (c.major || c.exp) ? null : SUITS[c.suit];
   return (
-    <div ref={ref} className={`tt r-${o.rarity} f-${fin} ${full ? 'full' : ''} ${c.major ? 'major' : ''} ${small ? 'sm' : ''} ${dim ? 'dim' : ''} ${idle ? 'idle' : ''}`}
+    <div ref={ref} className={`tt r-${o.rarity} f-${fin} ${legend ? 'legend dv-' + o.rarity : ''} ${full ? 'full' : ''} ${c.major ? 'major' : ''} ${small ? 'sm' : ''} ${dim ? 'dim' : ''} ${idle ? 'idle' : ''}`}
       onPointerMove={move} onPointerLeave={() => set(.5, .5, false)} onClick={onClick}>
       <div className="tt-in">
         <div className="tt-edge" />
+        {legend && <i className="dv-rays" />}
         {full && <div className="tt-fullart"><TarotArt card={o.card_key} id={o.id} /></div>}
+        {legend && <><i className="dv-halo" /><i className="dv-motes" /><i className="dv-frame" /></>}
         {!small && !full && ['tl', 'tr', 'bl', 'br'].map(p => <CornerGear key={p} pos={p} />)}
         <div className="tt-num">{c.major || c.exp || c.legend ? c.num : (suit?.name || '✦').toUpperCase()}</div>
         {!full ? <div className="tt-art"><div className="tt-par"><TarotArt card={o.card_key} id={o.id} /></div></div> : <div className="tt-spacer" />}
@@ -271,7 +275,8 @@ export function TarotCard({ o, small, dim, onClick, idle, showValue }) {
         {sk && <div className="tt-skill" title={sk.desc}>{sk.icon} {sk.short} · {sk.durationSec}s</div>}
         {showValue && <div className="tt-value">{brl(val)}</div>}
         <div className="tt-foot"><span>{[c.sub || suit?.name || R.label, suit?.el].filter(Boolean).join(' · ')}</span><span>{'✦'.repeat(R.stars)}</span></div>
-        {FINISH[fin].label && !small && <div className="tt-badge">{FINISH[fin].label}</div>}
+        {legend ? <div className="dv-seal"><b>✦ CARTA DIVINA</b><span>{LEGEND_TIER_LABEL[o.rarity] || 'Lendária'}</span></div>
+          : FINISH[fin].label && !small && <div className="tt-badge">{FINISH[fin].label}</div>}
         <i className="tt-foil" /><i className="tt-glare" /><i className="tt-sweep" />
       </div>
     </div>
@@ -578,4 +583,44 @@ export const TAROT_CSS = `
 .hw .tt-msg,.hw .tt-fn,.hw .tt-foot{display:none}
 .hw .tt-name{font-size:clamp(.75rem,2.2vw,1.1rem)}
 @media(max-width:640px){.hw.compact .hw-stage{width:46%;top:33%}.hw.compact .tt-name{display:none}.hw.compact .hw-txt{bottom:4%}.hw.compact .hw-txt small{letter-spacing:.25em;font-size:.6rem}.hw .tt-badge{font-size:.45rem;top:6px;right:6px}.hw-numbg{font-size:60vmin}}
+/* ===== CARTA DIVINA (cartas de artista) ===== */
+@property --dva{syntax:'<angle>';inherits:false;initial-value:0deg}
+.tt.legend{--dv:#e8eef5;--dv2:#9fb3c8;--dvg:rgba(232,238,245,.45)}
+.tt.legend.dv-epica{--dv:#7df9ff;--dv2:#ff7af5;--dvg:rgba(125,249,255,.5)}
+.tt.legend.dv-lendaria{--dv:#ffd76a;--dv2:#ff9a1a;--dvg:rgba(255,204,13,.6)}
+.tt.legend.dv-ultra{--dv:#ff2fd0;--dv2:#38e1ff;--dvg:rgba(255,47,208,.65)}
+.tt.legend .tt-in{box-shadow:0 0 0 1px var(--dv),0 20px 50px rgba(0,0,0,.75),0 0 48px var(--dvg)!important}
+/* moldura de luz girando em volta */
+.dv-frame{position:absolute;inset:0;z-index:6;border-radius:inherit;padding:3px;pointer-events:none;background:conic-gradient(from var(--dva),var(--dv),transparent 22%,var(--dv2) 50%,transparent 72%,var(--dv));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:dv-spin 4s linear infinite}
+@keyframes dv-spin{to{--dva:360deg}}
+/* raios atrás do artista */
+.dv-rays{position:absolute;left:50%;top:36%;width:190%;aspect-ratio:1;z-index:0;transform:translate(-50%,-50%);background:repeating-conic-gradient(from 0deg,var(--dvg) 0 4deg,transparent 4deg 14deg);-webkit-mask:radial-gradient(circle,#000 0 18%,transparent 62%);mask:radial-gradient(circle,#000 0 18%,transparent 62%);animation:dv-rot 22s linear infinite;opacity:.9}
+@keyframes dv-rot{to{transform:translate(-50%,-50%) rotate(360deg)}}
+.tt.legend .tt-fullart{z-index:1}
+.tt.legend .tt-fullart .tt-img{-webkit-mask:linear-gradient(180deg,#000 62%,transparent 100%);mask:linear-gradient(180deg,#000 62%,transparent 100%);filter:contrast(1.08) saturate(1.1)}
+.tt.legend.dv-ultra .tt-fullart .tt-img{filter:contrast(1.12) saturate(1.25)}
+/* auréola sobre a cabeça */
+.dv-halo{position:absolute;left:50%;top:7%;width:46%;aspect-ratio:3/1;z-index:3;transform:translateX(-50%);border-radius:50%;border:2px solid var(--dv);box-shadow:0 0 14px var(--dv),inset 0 0 10px var(--dv);opacity:.85;pointer-events:none;animation:dv-halo 3.4s ease-in-out infinite}
+@keyframes dv-halo{50%{transform:translateX(-50%) translateY(-5px);opacity:1;box-shadow:0 0 26px var(--dv),inset 0 0 14px var(--dv)}}
+.tt.legend.dv-rara .dv-halo{opacity:.55}
+/* partículas subindo */
+.dv-motes{position:absolute;inset:0;z-index:4;pointer-events:none;background-image:radial-gradient(circle,var(--dv) 0 1.4px,transparent 2px),radial-gradient(circle,var(--dv2) 0 1px,transparent 1.6px),radial-gradient(circle,#fff 0 1px,transparent 1.5px);background-size:46px 60px,70px 84px,96px 110px;background-position:0 0,23px 30px,50px 10px;animation:dv-rise 6s linear infinite;opacity:.75;mix-blend-mode:screen}
+@keyframes dv-rise{to{background-position:0 -240px,23px -306px,50px -430px}}
+.tt.legend.dv-rara .dv-motes{opacity:.35}
+/* Shine: arco-íris varrendo */
+.tt.legend.dv-epica .tt-sweep,.tt.legend.dv-ultra .tt-sweep{opacity:1!important;background:linear-gradient(115deg,transparent 30%,rgba(255,0,200,.35) 42%,rgba(0,255,255,.45) 50%,rgba(255,255,0,.35) 58%,transparent 70%)!important;background-size:300% 100%!important;mix-blend-mode:color-dodge!important;animation:tt-sweep 2.6s ease-in-out infinite!important}
+.tt.legend.dv-lendaria .tt-sweep{opacity:1!important;background:linear-gradient(105deg,transparent 35%,rgba(255,215,106,.7) 50%,transparent 65%)!important;background-size:300% 100%!important;mix-blend-mode:overlay!important;animation:tt-sweep 3s ease-in-out infinite!important}
+/* Ultra: aura cósmica pulsando */
+.tt.legend.dv-ultra .dv-rays{background:repeating-conic-gradient(from 0deg,rgba(255,47,208,.55) 0 4deg,transparent 4deg 9deg,rgba(56,225,255,.5) 9deg 13deg,transparent 13deg 18deg);animation-duration:12s}
+/* selo do tipo */
+.dv-seal{position:absolute;left:50%;top:10px;z-index:7;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:1px;padding:.2rem .7rem .25rem;border-radius:999px;background:linear-gradient(180deg,rgba(10,6,14,.9),rgba(10,6,14,.7));border:1px solid var(--dv);box-shadow:0 0 16px var(--dvg);white-space:nowrap;pointer-events:none}
+.dv-seal b{font-family:'Cinzel',serif;font-size:.5rem;letter-spacing:.22em;color:var(--dv)}
+.dv-seal span{font-family:Anton,Impact,sans-serif;font-size:.82rem;letter-spacing:.1em;text-transform:uppercase;background:linear-gradient(90deg,var(--dv),#fff,var(--dv2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.tt.legend .tt-num{display:none}
+.tt.sm.legend .dv-seal{top:5px;padding:.1rem .4rem}.tt.sm.legend .dv-seal b{display:none}.tt.sm.legend .dv-seal span{font-size:.55rem}
+.tt.sm.legend .dv-halo{border-width:1px}
+.tt.sm.legend .dv-rays,.tt.sm.legend .dv-motes{animation:none}
+.tt.legend .tt-name{color:#fff;text-shadow:0 0 12px var(--dv),0 2px 4px #000}
+@media (prefers-reduced-motion: reduce){.dv-frame,.dv-rays,.dv-halo,.dv-motes{animation:none!important}}
+
 `;

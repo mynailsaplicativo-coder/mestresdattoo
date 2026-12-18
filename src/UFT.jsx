@@ -8,10 +8,10 @@ import { supabase } from './supabaseClient';
 import { uploadMedia } from './tattooweek/twData';
 import { trackAction } from './analytics';
 import { TarotCard, CardBack, MajorReveal, RARITY, TAROT_CSS } from './UFTTarot';
-import { DECK, BY_RARITY, LEGENDS_BY_RARITY } from './uftDeck';
+import { DECK, BY_RARITY, LEGENDS_BY_RARITY, LEGEND_CHANCE, rarityLabelOf } from './uftDeck';
 const LEGEND_KEYS = Object.keys(DECK).filter(k => DECK[k].legend);
 const isEpicDraw = (o) => { const c = DECK[o?.card_key]; return !!c && (c.major || c.legend || o.rarity === 'lendaria' || o.rarity === 'ultra'); };
-const poolOf = (r) => (LEGENDS_BY_RARITY[r]?.length && Math.random() < .5 ? LEGENDS_BY_RARITY[r] : BY_RARITY[r]);
+const poolOf = (r) => (LEGENDS_BY_RARITY[r]?.length && Math.random() * 100 < (LEGEND_CHANCE[r] || 0) ? LEGENDS_BY_RARITY[r] : BY_RARITY[r]);
 import { SEASON_ENTRY_CENTS as SEASON_ENTRY_CENTS_UI, roundStateAt, resultOf, effectsAt, tapMultiplier, skillOfCard, skillDurationFor, cardLevel, SKILLS, ROUNDS, XP_PER_USE, xpState, skillEffectLabel, cardValue } from './uftRules';
 
 const ADMIN_EMAILS = ['yurilojavirtual@gmail.com'];
@@ -54,6 +54,46 @@ function useTick(ms) { const [, set] = useState(0); useEffect(() => { const t = 
 
 // ============ ESTILO ============
 const CSS = `
+/* ===== CARD DO LUTADOR — visual de luta ===== */
+@property --fca{syntax:'<angle>';inherits:false;initial-value:0deg}
+.fc-body{padding:4px!important;background:linear-gradient(160deg,#1b1410,#050304 55%,#1b1410)!important;border-radius:14px!important;clip-path:polygon(0 18px,18px 0,calc(100% - 18px) 0,100% 18px,100% calc(100% - 18px),calc(100% - 18px) 100%,18px 100%,0 calc(100% - 18px));box-shadow:0 34px 70px rgba(0,0,0,.8)!important}
+.fc-ring{position:absolute;inset:0;padding:4px;border-radius:inherit;z-index:3;pointer-events:none;background:conic-gradient(from var(--fca),var(--k),#fff3c4 8%,transparent 20%,var(--k2) 45%,transparent 60%,#ffcc0d 78%,var(--k));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:fc-spin 3.5s linear infinite;filter:drop-shadow(0 0 6px var(--k))}
+@keyframes fc-spin{to{--fca:360deg}}
+.fc-img{inset:4px!important;border-radius:10px!important;clip-path:polygon(0 15px,15px 0,calc(100% - 15px) 0,100% 15px,100% calc(100% - 15px),calc(100% - 15px) 100%,15px 100%,0 calc(100% - 15px));box-shadow:inset 0 0 0 1px rgba(255,255,255,.15),inset 0 -160px 90px -30px rgba(0,0,0,.97),inset 0 0 60px rgba(0,0,0,.6)!important;filter:contrast(1.12) saturate(1.15)}
+/* fogo do canto subindo da base */
+.fc-fire{position:absolute;left:4px;right:4px;bottom:4px;height:55%;z-index:1;pointer-events:none;border-radius:0 0 10px 10px;background:radial-gradient(60% 50% at 20% 100%,var(--k),transparent 70%),radial-gradient(50% 60% at 55% 100%,var(--k2),transparent 70%),radial-gradient(55% 45% at 85% 100%,var(--k),transparent 70%);mix-blend-mode:screen;opacity:.55;filter:blur(6px);transform-origin:50% 100%;animation:fc-fire 1.6s ease-in-out infinite alternate}
+@keyframes fc-fire{0%{transform:scaleY(.85) skewX(-3deg);opacity:.45}100%{transform:scaleY(1.12) skewX(3deg);opacity:.7}}
+.fc-embers{position:absolute;inset:4px;z-index:2;pointer-events:none;border-radius:10px;background-image:radial-gradient(circle,var(--k2) 0 1.5px,transparent 2.2px),radial-gradient(circle,#fff 0 1px,transparent 1.6px),radial-gradient(circle,var(--k) 0 2px,transparent 2.6px);background-size:38px 70px,61px 90px,83px 120px;background-position:0 100%,20px 60%,40px 20%;mix-blend-mode:screen;animation:fc-rise 3.2s linear infinite;-webkit-mask:linear-gradient(0deg,#000 30%,transparent 85%);mask:linear-gradient(0deg,#000 30%,transparent 85%)}
+@keyframes fc-rise{to{background-position:0 -180px,20px -210px,40px -340px}}
+/* linhas de velocidade */
+.fc-speed{position:absolute;inset:4px;z-index:2;pointer-events:none;border-radius:10px;opacity:.18;background:repeating-linear-gradient(100deg,transparent 0 18px,rgba(255,255,255,.5) 18px 19px,transparent 19px 46px);mix-blend-mode:overlay;animation:fc-speed .9s linear infinite}
+.fc.b .fc-speed{background:repeating-linear-gradient(80deg,transparent 0 18px,rgba(255,255,255,.5) 18px 19px,transparent 19px 46px)}
+@keyframes fc-speed{to{background-position:92px 0}}
+/* reflexo metálico varrendo */
+.fc-shine{position:absolute;inset:0;z-index:4;pointer-events:none;background:linear-gradient(110deg,transparent 38%,rgba(255,255,255,.35) 48%,rgba(255,255,255,.05) 52%,transparent 60%);background-size:260% 100%;animation:fc-shine 3.8s ease-in-out infinite}
+@keyframes fc-shine{0%,55%{background-position:120% 0}100%{background-position:-40% 0}}
+.fc-holo{inset:4px!important;border-radius:10px!important;z-index:3}
+/* selo do lado */
+.fc-corner{z-index:5;top:12px!important;box-shadow:0 0 18px var(--k);text-shadow:none}
+.fc-crest{position:absolute;right:12px;top:42px;z-index:5;width:38px;height:42px;display:grid;place-items:center;background:linear-gradient(160deg,#fff3c4,#c8961c 40%,#6b4a06);clip-path:polygon(50% 0,100% 22%,100% 70%,50% 100%,0 70%,0 22%);filter:drop-shadow(0 0 8px var(--k))}
+.fc-crest b{font-family:Anton,Impact,sans-serif;font-size:.7rem;letter-spacing:.06em;color:#1a0f02}
+.fc.sm .fc-crest{width:26px;height:29px;top:30px;right:8px}.fc.sm .fc-crest b{font-size:.5rem}
+/* placa do nome */
+.fc-plate{z-index:5;left:4px!important;right:4px!important;bottom:4px!important;padding:.55rem .8rem .9rem!important;background:linear-gradient(180deg,transparent,rgba(0,0,0,.65) 40%)}
+.fc-plate small{display:inline-block!important;margin-bottom:.3rem;padding:.12rem .55rem;border:1px solid var(--k);border-radius:999px;background:rgba(0,0,0,.55);color:var(--k2)!important;box-shadow:0 0 10px color-mix(in srgb,var(--k) 50%,transparent)}
+.fc-plate b{font-size:clamp(1.1rem,2.2vw,1.8rem)!important;color:#fff;text-shadow:0 0 14px var(--k),0 3px 0 #000,0 0 30px var(--k)!important;font-style:italic;transform:skewX(-6deg)}
+.fc-bar{display:block;height:4px;margin:.45rem auto 0;width:70%;border-radius:4px;background:linear-gradient(90deg,transparent,var(--k),#fff3c4,var(--k),transparent);box-shadow:0 0 12px var(--k);animation:fc-bar 2s ease-in-out infinite}
+@keyframes fc-bar{50%{width:92%;opacity:.8}}
+.fc-c{z-index:6;width:26px!important;height:26px!important;border-color:var(--k2)!important;filter:drop-shadow(0 0 6px var(--k))!important}
+.fc-c.tl{top:8px!important;left:8px!important}.fc-c.tr{top:8px!important;right:8px!important}.fc-c.bl{bottom:8px!important;left:8px!important}.fc-c.br{bottom:8px!important;right:8px!important}
+.fc-glow{opacity:.6!important}
+/* na luta: quando apanha pisca branco, quando ataca o fogo sobe */
+.bf-f.atk .fc-fire,.bf-f.rage .fc-fire{opacity:.95;animation-duration:.4s}
+.bf-f.rage .fc-ring{animation-duration:.8s}
+.bf-f.hurt .fc-img{filter:brightness(2.2) saturate(0)}
+.bf-f.won .fc-ring{background:conic-gradient(from var(--fca),#ffcc0d,#fff,transparent 25%,#ffcc0d 50%,#fff 60%,transparent 75%,#ffcc0d)}
+@media (prefers-reduced-motion: reduce){.fc-ring,.fc-fire,.fc-embers,.fc-speed,.fc-shine,.fc-bar{animation:none!important}}
+
 /* ===== ANIMAÇÕES ===== */
 /* pacote: o envelope carrega energia antes de abrir */
 .pk-pack{animation:pk-charge 2.4s ease-in-out infinite}
@@ -781,12 +821,16 @@ function FighterCard({ side, img, name, label, tilt, small }) {
     <div ref={ref} className={`fc ${side} ${small ? 'sm' : ''}`} onPointerMove={move} onPointerLeave={leave}>
       <div className="fc-glow" />
       <div className="fc-body">
+        <i className="fc-ring" />
         <div className="fc-img" style={{ backgroundImage: img ? `url("${img}")` : 'none' }}>{!img && <span className="fc-q">?</span>}</div>
-        <i className="fc-holo" />
+        <i className="fc-fire" /><i className="fc-embers" /><i className="fc-speed" />
+        <i className="fc-holo" /><i className="fc-shine" />
         <span className="fc-corner">{side === 'a' ? 'CANTO LARANJA' : 'CANTO ROXO'}</span>
+        <span className="fc-crest"><b>UFT</b></span>
         <div className="fc-plate">
           {label && <small>{label}</small>}
           <b>{name || 'Desafiante'}</b>
+          <i className="fc-bar" />
         </div>
         <i className="fc-c tl" /><i className="fc-c tr" /><i className="fc-c bl" /><i className="fc-c br" />
       </div>
@@ -1285,7 +1329,7 @@ function PackModal({ battle, demo, onClose }) {
         )}
         {st === 'reveal' && (
           <>
-            <h3 className="pk-h">{shown >= cards.length ? (best ? `${RARITY[best.rarity].label.toUpperCase()}!` : 'Tua carta') : 'Vira a carta'}</h3>
+            <h3 className="pk-h">{shown >= cards.length ? (best ? `${rarityLabelOf(best).toUpperCase()}!` : 'Tua carta') : 'Vira a carta'}</h3>
             {reveal && <MajorReveal o={reveal} onDone={() => setReveal(null)} />}
             <div className="pk-row">
               {cards.map((c, i) => (

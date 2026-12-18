@@ -160,5 +160,14 @@ export const DECK = (() => {
   return d;
 })();
 export const BY_RARITY = Object.values(DECK).filter(c => !c.legend).reduce((a, c) => { (a[c.rarity] ||= []).push(c.key); return a; }, {});
-// Lendas da Tinta ficam num pote separado: quando sai Lendária/Ultra, metade das vezes vem uma Lenda
-export const LEGENDS_BY_RARITY = Object.values(DECK).filter(c => c.legend).reduce((a, c) => { (a[c.rarity] ||= []).push(c.key); return a; }, {});
+// LENDAS DA TINTA (cartas de artista): qualquer artista pode vir em 4 tipos.
+// O tipo é a raridade da cópia: rara = Rara, epica = Shine, lendaria = Lendária, ultra = Ultra.
+export const LEGEND_TIERS = ['rara', 'epica', 'lendaria', 'ultra'];
+export const LEGEND_TIER_LABEL = { rara: 'Rara', epica: 'Shine', lendaria: 'Lendária', ultra: 'Ultra' };
+// chance (em %) de, ao sair essa raridade no pacote, vir uma carta de artista
+export const LEGEND_CHANCE = { rara: 12, epica: 25, lendaria: 45, ultra: 50 };
+const LEGEND_KEYS_ALL = Object.values(DECK).filter(c => c.legend).map(c => c.key);
+export const LEGENDS_BY_RARITY = Object.fromEntries(LEGEND_TIERS.map(t => [t, LEGEND_KEYS_ALL]));
+export const isLegend = (key) => !!DECK[key]?.legend;
+// rótulo da raridade de uma cópia (carta de artista épica aparece como Shine)
+export const rarityLabelOf = (o) => (isLegend(o?.card_key) ? LEGEND_TIER_LABEL[o.rarity] : null) || ({ comum: 'Comum', rara: 'Rara', epica: 'Épica', lendaria: 'Lendária', ultra: 'Ultra' })[o?.rarity] || '';

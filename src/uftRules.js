@@ -17,6 +17,9 @@ export const RARITY_VALUE = {
   ultra: { min: 15000, max: 90000 },
 };
 export const CARD_VALUE = RARITY_VALUE; // compatibilidade com o mercado
+// Carta de artista (Lendas da Tinta) vale 4x a faixa da raridade dela
+export const LEGEND_VALUE_MULT = 4;
+const bandOf = (cardKey, r) => { const f = RARITY_VALUE[r]; return DECK[cardKey]?.legend ? { min: f.min * LEGEND_VALUE_MULT, max: f.max * LEGEND_VALUE_MULT } : f; };
 export const RARITY_LABEL = { comum: 'Comum', rara: 'Rara', epica: 'Épica', lendaria: 'Lendária', ultra: 'Ultra' };
 
 export function hashStr(s) {
@@ -32,7 +35,7 @@ export const round10 = (n) => Math.round(Number(n || 0) / 10) * 10;
 export function cardValue(cardKey, rarity) {
   const c = DECK[cardKey];
   const r = RARITY_VALUE[rarity] ? rarity : (c?.rarity && RARITY_VALUE[c.rarity] ? c.rarity : 'comum');
-  const f = RARITY_VALUE[r];
+  const f = bandOf(cardKey, r);
   const t = (hashStr(`${cardKey || 'x'}|${r}`) % 1000) / 999;
   // curva leve puxando pra baixo: poucas cartas chegam perto do teto
   const v = f.min + Math.pow(t, 1.12) * (f.max - f.min);
@@ -43,7 +46,7 @@ export function cardValue(cardKey, rarity) {
 export function cardValueRange(cardKey, rarity) {
   const c = DECK[cardKey];
   const r = RARITY_VALUE[rarity] ? rarity : (c?.rarity && RARITY_VALUE[c.rarity] ? c.rarity : 'comum');
-  const f = RARITY_VALUE[r];
+  const f = bandOf(cardKey, r);
   const value = cardValue(cardKey, r);
   const min = Math.max(f.min, round10(value * 0.6));
   const max = Math.max(min, Math.min(f.max, round10(value * 1.25)));
