@@ -1342,6 +1342,9 @@ const VFX = { tempo: 'tempo', lock: 'gelo', slow: 'lenta', dobro: 'x2', hit: 'im
 const VFX_N = { impacto: 28 };
 const VFX_IMG = {};
 const vfxImg = (n) => { if (!VFX_IMG[n]) { const im = new Image(); im.decoding = 'async'; im.src = `/assets/vfx/${n}.webp`; VFX_IMG[n] = im; } return VFX_IMG[n]; };
+const ICN_IMG = {};
+const icn = (n) => { if (!ICN_IMG[n]) { const im = new Image(); im.src = `/assets/icons/${n}.webp`; ICN_IMG[n] = im; } return ICN_IMG[n]; };
+const drawIcn = (ctx, n, x, y, sz) => { const im = icn(n); if (im.complete && im.naturalWidth) ctx.drawImage(im, x - sz / 2, y - sz / 2, sz, sz); };
 export const preloadVfx = () => Object.values(VFX).forEach(vfxImg);
 function Vfx({ name, className = '', loop = false, style }) {
   const ref = useRef(null);
@@ -1739,6 +1742,7 @@ function rrect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.
 const nmOf = (b, s) => (b?.[s + '_ig'] ? '@' + b[s + '_ig'] : b?.[s + '_name'] || (s === 'a' ? 'Canto laranja' : 'Canto roxo'));
 
 // desenha um quadro da transmissão
+if (import.meta.env.DEV && typeof window !== 'undefined') setTimeout(() => { window.__uftDraw = drawFrame; window.__uftDemo = DEMO; }, 0);
 function drawFrame(ctx, st) {
   const t = performance.now() / 1000, { feed, queue, fx } = st;
   ctx.setTransform(OUT_SCALE, 0, 0, OUT_SCALE, 0, 0); // renderiza em 1440p
@@ -1823,11 +1827,11 @@ function drawFrame(ctx, st) {
       // habilidade ativa nesse lutador
       if (effx) {
         const nowMs = Date.now(), e = effx[s];
-        const tag = e.lockUntil > nowMs ? ['🧊 CONGELADO', '#7dd3fc', e.lockUntil] : e.slowUntil > nowMs ? ['🐌 CÂMERA LENTA', '#c084fc', e.slowUntil] : e.doubleUntil > nowMs ? ['✖️ GOLPES x2', '#ffcc0d', e.doubleUntil] : null;
+        const tag = e.lockUntil > nowMs ? ['CONGELADO', '#7dd3fc', e.lockUntil, 'gelo'] : e.slowUntil > nowMs ? ['CÂMERA LENTA', '#c084fc', e.slowUntil, 'lenta'] : e.doubleUntil > nowMs ? ['GOLPES x2', '#ffcc0d', e.doubleUntil, 'x2'] : null;
         if (tag) {
           if (tag[0].includes('CONGELADO')) { ctx.fillStyle = 'rgba(125,211,252,.35)'; ctx.fillRect(0, 0, w, h); }
           ctx.fillStyle = 'rgba(0,0,0,.75)'; rrect(ctx, 10, 10, w - 20, 34, 17); ctx.fill();
-          ctx.fillStyle = tag[1]; ctx.font = '700 17px Oswald, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(`${tag[0]} ${Math.ceil((tag[2] - nowMs) / 1000)}s`, w / 2, 33);
+          ctx.fillStyle = tag[1]; ctx.font = '700 17px Oswald, sans-serif'; ctx.textAlign = 'center'; const tt = `${tag[0]} ${Math.ceil((tag[2] - nowMs) / 1000)}s`; ctx.fillText(tt, w / 2 + 14, 33); drawIcn(ctx, tag[3], w / 2 - ctx.measureText(tt).width / 2 - 6, 27, 28);
         }
       }
       ctx.restore();
@@ -1861,10 +1865,12 @@ function drawFrame(ctx, st) {
     const skf = mode === 'live' ? st.fx.skill : null;
     if (skf && t - skf.t < 2.6 && SKILLS[skf.skill]) {
       const S2 = SKILLS[skf.skill], a = Math.min(1, (t - skf.t) * 5) * (1 - Math.max(0, (t - skf.t - 2.1) / .5));
-      ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 0, W, H);
+      ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(0, 0, W, H);
+      { const vi = vfxImg(VFX[skf.skill]); const fr = Math.floor((t - skf.t) * 12); if (vi.complete && vi.naturalWidth && fr < 48) { const sz = H * 1.05; ctx.drawImage(vi, (fr % 8) * 256, Math.floor(fr / 8) * 256, 256, 256, W / 2 - sz / 2, H / 2 - sz / 2, sz, sz); } }
+      drawIcn(ctx, ICON_OF[skf.skill], W / 2, H * .5 - 135, 120);
       ctx.textAlign = 'center'; ctx.shadowColor = S2.color; ctx.shadowBlur = 50; ctx.fillStyle = S2.color; ctx.font = '900 96px Anton, Impact, sans-serif';
       ctx.fillText(S2.name.toUpperCase(), W / 2, H * .5); ctx.shadowBlur = 0; ctx.fillStyle = '#fff'; ctx.font = '700 30px Oswald, sans-serif';
-      ctx.fillText(`${S2.icon} ${skillEffectLabel(skf.skill, skf.skill_ms)} · carta de ${skf.voter || 'Anônimo'}`, W / 2, H * .5 + 50); ctx.restore();
+      ctx.fillText(`${skillEffectLabel(skf.skill, skf.skill_ms)} · carta de ${skf.voter || 'Anônimo'}`, W / 2, H * .5 + 50); ctx.restore();
     }
     ctx.fillStyle = '#fff'; ctx.font = '600 16px Oswald, sans-serif'; ctx.fillText(`${score.voters || 0} NA LUTA · ${mode === 'replay' ? 'REPRISE · ' : ''}${b.theme || ''}`.toUpperCase(), W / 2, 186);
     // centro
@@ -1893,7 +1899,7 @@ function drawFrame(ctx, st) {
     // feed (só na luta ao vivo)
     if (mode === 'live') {
       ctx.textAlign = 'left';
-      feed.slice(0, 6).forEach((f, i) => { ctx.globalAlpha = 1 - i * .14; ctx.fillStyle = f.side === 'a' ? '#ffb347' : '#d29bff'; ctx.font = (f.boost ? '700 ' : '500 ') + '17px Oswald, sans-serif'; ctx.fillText(`${f.boost ? '⚡ ' : ''}${f.voter} +${f.n}`, 476, 580 + i * 22); });
+      feed.slice(0, 6).forEach((f, i) => { ctx.globalAlpha = 1 - i * .14; ctx.fillStyle = f.side === 'a' ? '#ffb347' : '#d29bff'; ctx.font = (f.boost ? '700 ' : '500 ') + '17px Oswald, sans-serif'; if (f.boost) drawIcn(ctx, 'raio', 484, 574 + i * 22, 20); ctx.fillText(`${f.voter} +${f.n}`, f.boost ? 498 : 476, 580 + i * 22); });
       ctx.globalAlpha = 1;
     }
   }
