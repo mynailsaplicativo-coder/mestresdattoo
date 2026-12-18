@@ -29,7 +29,8 @@ import CampaignApp from './tattooweek/TwCampaign';
 import TwHub from './tattooweek/TwHub';
 import TwProfile from './tattooweek/TwProfile';
 import TwAdmin from './tattooweek/TwAdmin';
-import { SignedIn, SignedOut, SignInButton, UserButton, useUser } from '@clerk/clerk-react';
+import { SignedIn, SignedOut, UserButton, useUser } from '@clerk/clerk-react';
+import { SignInButton } from './AuthPage';
 import './App.css';
 
 // --- COMPONENTES AUXILIARES ---

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { SignInButton } from '@clerk/clerk-react';
+import { SignInButton } from '../AuthPage';
 import { AtSign, MapPin, Pencil, Save, X, Lock } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import { TwShell, BadgeGrid } from './TwShell';

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { useUser, SignedIn, SignedOut, SignInButton } from '@clerk/clerk-react';
+import { useUser, SignedIn, SignedOut } from '@clerk/clerk-react';
+import { SignInButton } from './AuthPage';
 import { supabase } from './supabaseClient';
 import { MapPin, Calendar, MessageCircle, User, Briefcase, PlusCircle, Search } from 'lucide-react';
 

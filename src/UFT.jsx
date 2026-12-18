@@ -1,7 +1,8 @@
 // UFT · ULTIMATE FIGHT TATTOO — batalhas de 1 minuto, votação tap-tap ao vivo
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Link, useParams, useNavigate, useLocation } from 'react-router-dom';
-import { useUser, SignInButton } from '@clerk/clerk-react';
+import { useUser } from '@clerk/clerk-react';
+import { SignInButton } from './AuthPage';
 import { Swords, Share2, Upload, Clock, Play, Trash2, X, Users, Crown } from 'lucide-react';
 import { supabase } from './supabaseClient';
 import { uploadMedia } from './tattooweek/twData';
