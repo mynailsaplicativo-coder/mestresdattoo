@@ -236,6 +236,12 @@ export const finishOf = (o) => {
 };
 
 // Carta completa (frente) com 3D real: camadas em profundidade + brilho seguindo o dedo
+// ícones próprios (gerados, fundo transparente) no lugar dos emojis
+export const ICON_OF = { tempo: 'tempo', lock: 'gelo', slow: 'lenta', dobro: 'x2' };
+export function Ic({ n, size, className = '', style }) {
+  return <img className={`uic ${className}`} src={`/assets/icons/${n}.webp`} alt="" aria-hidden="true" draggable="false" style={size ? { width: size, height: size, ...style } : style} />;
+}
+
 export function TarotCard({ o, small, dim, onClick, idle, showValue }) {
   const c = DECK[o.card_key];
   const ref = useRef(null);
@@ -272,7 +278,7 @@ export function TarotCard({ o, small, dim, onClick, idle, showValue }) {
         <div className="tt-name">{c.name}</div>
         {!small && <div className="tt-msg">“{c.msg}”</div>}
         <div className="tt-fn"><b>{c.fn}</b><span>+{pw} golpes{lvl > 1 ? ` · Nv ${lvl}` : ''}</span></div>
-        {sk && <div className="tt-skill" title={sk.desc}>{sk.icon} {sk.short} · {sk.durationSec}s</div>}
+        {sk && <div className="tt-skill" title={sk.desc}><Ic n={ICON_OF[sk.id] || 'raio'} /> {sk.short} · {sk.durationSec}s</div>}
         {showValue && <div className="tt-value">{brl(val)}</div>}
         <div className="tt-foot"><span>{[c.sub || suit?.name || R.label, suit?.el].filter(Boolean).join(' · ')}</span><span>{'✦'.repeat(R.stars)}</span></div>
         {legend ? <div className="dv-seal"><b>✦ CARTA DIVINA</b><span>{LEGEND_TIER_LABEL[o.rarity] || 'Lendária'}</span></div>
@@ -397,6 +403,8 @@ export function MajorReveal({ o, who, onDone, compact }) {
 }
 
 export const TAROT_CSS = `
+.uic{width:1.35em;height:1.35em;object-fit:contain;vertical-align:-.32em;display:inline-block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6));flex:none}
+
 .tt{--c:#c9ccd4;--c2:#5b6270;--glow:rgba(201,204,212,.3);position:relative;width:100%;aspect-ratio:5/8.4;perspective:900px;cursor:pointer;--rx:0deg;--ry:0deg;--mx:50%;--my:50%;user-select:none}
 .tt.r-rara{--c:#5ee7ff;--c2:#0e7490;--glow:rgba(56,225,255,.4)}
 .tt.r-epica{--c:#d29bff;--c2:#6b21a8;--glow:rgba(177,75,255,.5)}
@@ -599,6 +607,17 @@ export const TAROT_CSS = `
 .tt.legend .tt-fullart{z-index:1}
 .tt.legend .tt-fullart .tt-img{-webkit-mask:linear-gradient(180deg,#000 62%,transparent 100%);mask:linear-gradient(180deg,#000 62%,transparent 100%);filter:contrast(1.08) saturate(1.1)}
 .tt.legend.dv-ultra .tt-fullart .tt-img{filter:contrast(1.12) saturate(1.25)}
+/* arte divina ilustrada por raridade + foto real do artista num medalhão */
+.tt.legend .tt-fullart{background:#05040a center/cover no-repeat;background-image:var(--dvbg)}
+.tt.legend.dv-rara{--dvbg:url(/assets/tarot/dv-rara.webp)}.tt.legend.dv-epica{--dvbg:url(/assets/tarot/dv-epica.webp)}
+.tt.legend.dv-lendaria{--dvbg:url(/assets/tarot/dv-lendaria.webp)}.tt.legend.dv-ultra{--dvbg:url(/assets/tarot/dv-ultra.webp)}
+.tt.legend .tt-fullart::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 50%,rgba(0,0,0,.55) 78%,rgba(0,0,0,.85));pointer-events:none}
+.tt.legend .tt-fullart .tt-img{inset:auto;left:50%;top:8%;width:64%;height:auto;aspect-ratio:1;transform:translateX(-50%);border-radius:50%;object-fit:cover;object-position:50% 22%;-webkit-mask:none;mask:none;
+  border:3px solid var(--dv);box-shadow:0 0 0 2px rgba(0,0,0,.6),0 0 0 6px color-mix(in srgb,var(--dv2) 55%,transparent),0 0 30px var(--dvg),0 0 70px var(--dvg)}
+.tt.legend:hover .tt-fullart .tt-img{transform:translateX(-50%) scale(1.04)}
+.tt.legend .dv-rays{opacity:.45;mix-blend-mode:screen;z-index:2}
+.tt.legend .dv-halo{top:3%;width:40%;z-index:3}
+.tt.sm.legend .tt-fullart .tt-img{border-width:2px;box-shadow:0 0 0 1px rgba(0,0,0,.6),0 0 0 3px color-mix(in srgb,var(--dv2) 55%,transparent),0 0 14px var(--dvg)}
 /* auréola sobre a cabeça */
 .dv-halo{position:absolute;left:50%;top:7%;width:46%;aspect-ratio:3/1;z-index:3;transform:translateX(-50%);border-radius:50%;border:2px solid var(--dv);box-shadow:0 0 14px var(--dv),inset 0 0 10px var(--dv);opacity:.85;pointer-events:none;animation:dv-halo 3.4s ease-in-out infinite}
 @keyframes dv-halo{50%{transform:translateX(-50%) translateY(-5px);opacity:1;box-shadow:0 0 26px var(--dv),inset 0 0 14px var(--dv)}}

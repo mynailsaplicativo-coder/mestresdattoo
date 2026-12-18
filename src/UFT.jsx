@@ -7,7 +7,7 @@ import { Swords, Share2, Upload, Clock, Play, Trash2, X, Users, Crown } from 'lu
 import { supabase } from './supabaseClient';
 import { uploadMedia } from './tattooweek/twData';
 import { trackAction } from './analytics';
-import { TarotCard, CardBack, MajorReveal, RARITY, TAROT_CSS } from './UFTTarot';
+import { Ic, ICON_OF, TarotCard, CardBack, MajorReveal, RARITY, TAROT_CSS } from './UFTTarot';
 import { DECK, BY_RARITY, LEGENDS_BY_RARITY, LEGEND_CHANCE, rarityLabelOf } from './uftDeck';
 const LEGEND_KEYS = Object.keys(DECK).filter(k => DECK[k].legend);
 const isEpicDraw = (o) => { const c = DECK[o?.card_key]; return !!c && (c.major || c.legend || o.rarity === 'lendaria' || o.rarity === 'ultra'); };
@@ -21,9 +21,9 @@ const MAX_TAPS_PER_SEC = 14;       // limite humano de taps por segundo
 const SQL_MSG = 'O UFT ainda não foi ativado no banco. Rode o arquivo uft.sql no Supabase.';
 // Upgrades pagos: estrutura pronta, liga quando o meio de pagamento estiver configurado
 const BOOSTS = [
-  { n: 25, cost: 50, price: 'R$ 0,50', name: 'SOCO TURBO', icon: '🔥' },
-  { n: 60, cost: 100, price: 'R$ 1,00', name: 'SUPER GOLPE', icon: '⚡' },
-  { n: 150, cost: 200, price: 'R$ 2,00', name: 'GOLPE FINAL', icon: '💀' },
+  { n: 25, cost: 50, price: 'R$ 0,50', name: 'SOCO TURBO', icon: '🔥', img: 'luva' },
+  { n: 60, cost: 100, price: 'R$ 1,00', name: 'SUPER GOLPE', icon: '⚡', img: 'raio' },
+  { n: 150, cost: 200, price: 'R$ 2,00', name: 'GOLPE FINAL', icon: '💀', img: 'x2' },
 ];
 const DEMO = { id: 'demo', theme: 'Modo treino', status: 'live', a_name: 'Lutador Laranja', a_label: 'Realismo', a_photo: '/assets/artist-realism.png', b_name: 'Lutador Roxo', b_label: 'Neo tradicional', b_photo: '/assets/highlight-neto-tattoo.jpg', duration_sec: 60 };
 const DEMO_NAMES = ['Ana', 'Léo', 'Carol', 'Mari', 'João', 'Duda', 'Gui', 'Paty', 'Rick', 'Bruna', 'Thiago', 'Lu'];
@@ -154,12 +154,12 @@ const CSS = `
 .ar-rw i.on{background:#ffcc0d;box-shadow:0 0 10px #ffcc0d}
 .sk-tag{position:absolute;top:10px;z-index:30;padding:.35rem .7rem;border-radius:99px;font-family:Oswald,sans-serif;font-weight:900;font-size:.8rem;letter-spacing:.08em;background:rgba(0,0,0,.75);border:1px solid #7dd3fc;color:#bae6fd;animation:skPulse .8s infinite alternate}
 .sk-tag.a{left:10px}.sk-tag.b{right:10px}
-.vfx{position:absolute;pointer-events:none;mix-blend-mode:screen;object-fit:cover;transition:opacity .6s}
+.vfx{position:absolute;pointer-events:none}
 .sk-vid{left:50%;top:50%;width:min(118%,1100px);aspect-ratio:1;transform:translate(-50%,-50%);z-index:-1;animation:vfxIn .25s ease-out both}
 .sk-fx{isolation:isolate}
 .vfx-side{top:50%;width:52%;aspect-ratio:1;transform:translateY(-50%);z-index:21;opacity:.55;animation:vfxIn .4s ease-out both}
 .vfx-side.a{left:-1%}.vfx-side.b{right:-1%}
-.lc{position:absolute;inset:0;z-index:38;pointer-events:none;overflow:hidden;--tx:24%;--hx:1;animation:lcLife 4.3s ease forwards;background:radial-gradient(circle at 50% 50%,rgba(0,0,0,.25),rgba(0,0,0,.65))}
+.lc{position:absolute;inset:0;z-index:38;pointer-events:none;overflow:hidden;--tx:24%;--hx:1;animation:lcLife 4.3s ease forwards;background:radial-gradient(circle at 50% 50%,transparent 40%,rgba(0,0,0,.35))}
 .lc.to-a{--tx:-24%;--hx:-1}
 .lc-aura{left:50%;top:50%;width:min(95%,900px);aspect-ratio:1;transform:translate(-50%,-50%);opacity:.95}
 .lc.r-rara .lc-aura{filter:hue-rotate(185deg) saturate(1.3)}.lc.r-epica .lc-aura{filter:hue-rotate(250deg) saturate(1.4)}.lc.r-ultra .lc-aura{filter:hue-rotate(-35deg) saturate(1.7) brightness(1.1)}
@@ -179,7 +179,7 @@ const CSS = `
 .lc-name small{display:block;font-size:.45em;letter-spacing:.35em;color:#ffcc0d}
 @keyframes lcName{0%,12%{opacity:0;transform:scale(1.6)}20%{opacity:1;transform:scale(1)}32%{opacity:1}36%,100%{opacity:0;transform:translateY(10px)}}
 .lc-hit{position:absolute;top:50%;left:calc(50% + var(--hx)*24%);width:clamp(160px,34%,380px);aspect-ratio:1;transform:translate(-50%,-50%)}
-.lc-hit{mix-blend-mode:screen}.lc-hit .vfx{inset:0;width:100%;height:100%;mix-blend-mode:normal}
+.lc-hit .vfx{inset:0;width:100%;height:100%}
 .lc-hit.k2{top:44%;left:calc(50% + var(--hx)*21%)}.lc-hit.k3{width:clamp(240px,55%,620px)}
 .lc-slash{position:absolute;left:-10%;right:-10%;top:48%;height:6px;border-radius:99px;background:linear-gradient(90deg,transparent,#fff 30%,#ffe9a8 60%,transparent);box-shadow:0 0 18px #ffcc0d,0 0 40px #ff8a00;transform:rotate(-28deg) scaleX(0);animation:lcSlash .35s ease-out forwards}
 .lc-hit.k2 .lc-slash{transform:rotate(24deg) scaleX(0);animation-name:lcSlash2}.lc-slash.b{transform:rotate(30deg) scaleX(0);animation-name:lcSlash2;animation-delay:.06s}
@@ -211,7 +211,7 @@ const CSS = `
 @keyframes slowMo{to{background-position:180px 0}}
 .ar-stage.x2-a,.ar-stage.x2-b{box-shadow:inset 0 0 80px rgba(255,204,13,.45)}
 .ar-tap.frozen{filter:grayscale(1) brightness(.7);background:linear-gradient(180deg,#bae6fd,#38bdf8)!important;color:#0c4a6e!important}
-.sk-fx{position:absolute;inset:0;z-index:40;display:grid;place-content:center;text-align:center;pointer-events:none;background:radial-gradient(circle,color-mix(in srgb,var(--sc) 35%,transparent),rgba(0,0,0,.85) 70%);animation:skIn 2.6s ease forwards}
+.sk-fx{position:absolute;inset:0;z-index:40;display:grid;place-content:center;text-align:center;pointer-events:none;background:radial-gradient(circle,color-mix(in srgb,var(--sc) 22%,transparent),transparent 65%);animation:skIn 2.6s ease forwards}
 .sk-fx .ic{font-size:clamp(3.5rem,12vw,7rem);animation:skPop .5s cubic-bezier(.2,1.6,.4,1)}
 .sk-fx .nm{font-family:Anton,Impact,sans-serif;font-size:clamp(2rem,7vw,4.2rem);color:var(--sc);text-shadow:0 0 30px var(--sc),0 4px 0 #000;letter-spacing:.04em;text-transform:uppercase}
 .sk-fx .pl{font-family:Oswald,sans-serif;font-weight:900;font-size:clamp(1rem,3vw,1.5rem);color:#fff;text-transform:uppercase}
@@ -230,6 +230,8 @@ const CSS = `
 @import url('https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Cinzel:wght@700&family=Oswald:wght@300;500;700&display=swap');
 .uft{background:#030305;color:#fff;min-height:100vh;overflow-x:hidden}
 .uft-wrap{max-width:1240px;margin:0 auto;padding:0 1.2rem}
+.uic.md2{filter:grayscale(1) brightness(1.25) drop-shadow(0 2px 3px rgba(0,0,0,.6))}.uic.md3{filter:sepia(.6) hue-rotate(-18deg) saturate(1.4) brightness(.85) drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+.sk-fx .ic .uic,.ar-super .ic .uic{width:1.1em;height:1.1em;vertical-align:middle}
 .uft-btn{display:inline-flex;align-items:center;gap:.5rem;background:#ffcc0d;color:#000;font-weight:900;font-size:.85rem;padding:.85rem 1.3rem;border-radius:10px;border:none;cursor:pointer;text-decoration:none;letter-spacing:.03em}
 .uft-btn.red{background:#ff6a00;color:#fff}.uft-btn.blue{background:#9333ea;color:#fff}.uft-btn.ghost{background:rgba(0,0,0,.35);color:#fff;border:1px solid rgba(255,255,255,.3);backdrop-filter:blur(6px)}
 .uft-btn.sm{padding:.5rem .8rem;font-size:.76rem}.uft-btn:disabled{opacity:.45;cursor:not-allowed}
@@ -332,7 +334,7 @@ const CSS = `
 .ar-win .pic{width:clamp(110px,22vw,190px);aspect-ratio:1/1;border-radius:50%;background:#222 center/cover;border:5px solid #ffcc0d;box-shadow:0 0 60px rgba(255,204,13,.7);animation:ar-slam .6s both}
 .ar-win h3{font-family:Anton,Impact,sans-serif;font-size:clamp(2rem,6vw,4rem);margin:0;line-height:1;color:#ffcc0d;text-shadow:0 5px 0 #7c2d12}
 .ar-win p{margin:0;font-weight:800}
-.ar-belt{font-size:2.2rem;animation:ar-bob 1.6s ease-in-out infinite}@keyframes ar-bob{50%{transform:translateY(-6px)}}
+.ar-belt .uic{width:3.4rem;height:3.4rem}.ar-belt{font-size:2.2rem;animation:ar-bob 1.6s ease-in-out infinite}@keyframes ar-bob{50%{transform:translateY(-6px)}}
 .ar-taps{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;padding:.8rem;background:#050507}
 .ar-tap{font-family:Anton,Impact,sans-serif;font-size:clamp(1rem,3vw,1.8rem);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:none;letter-spacing:.06em;padding:1.1rem .5rem;border:none;color:#fff;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent;transition:transform .05s;clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%)}
 .ar-tap:active{transform:scale(.95) translateY(3px)}
@@ -418,7 +420,7 @@ const CSS = `
 .bm-bg{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.8);backdrop-filter:blur(6px);display:grid;place-items:center;padding:1rem}
 .bm{position:relative;width:min(440px,100%);max-height:92vh;overflow:auto;background:linear-gradient(180deg,#14141a,#08080b);border:2px solid #ffcc0d;border-radius:18px;padding:1.4rem;text-align:center;box-shadow:0 0 70px rgba(255,204,13,.25);animation:ar-slam .35s both}
 .bm h3{font-family:Anton,Impact,sans-serif;font-size:2.2rem;margin:.2rem 0;letter-spacing:.03em;color:#ffcc0d}
-.bm-ic{font-size:3rem}.bm-x{position:absolute;top:.7rem;right:.7rem;background:none;border:none;color:#fff;cursor:pointer}
+.bm-ic{font-size:3rem}.bm-ic .uic{width:4.5rem;height:4.5rem}.bm-x{position:absolute;top:.7rem;right:.7rem;background:none;border:none;color:#fff;cursor:pointer}
 .bm-sides{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
 .bm-side{aspect-ratio:1;border-radius:12px;background:#222 center/cover;border:3px solid transparent;position:relative;cursor:pointer;overflow:hidden;opacity:.6}
 .bm-side span{position:absolute;left:0;right:0;bottom:0;padding:.4rem;background:linear-gradient(0deg,#000,transparent);font-family:Anton,Impact,sans-serif;color:#fff;font-size:1rem}
@@ -991,6 +993,7 @@ export function Arena({ id, compact }) {
   const [skillFx, setSkillFx] = useState(null);
   const [divine, setDivine] = useState(null);
   const castEnd = useRef(0);
+  useEffect(() => { preloadVfx(); }, []);
   useEffect(() => { const h = (e) => { const k = now(); castEnd.current = Date.now() + 4000; setDivine({ k, o: e.detail?.card || e.detail, side: e.detail?.side || 'a' }); }; window.addEventListener('uft-divine', h); return () => window.removeEventListener('uft-divine', h); }, []);
   const seenUse = useRef(new Set());
   const lastRound = useRef(0);
@@ -1177,7 +1180,7 @@ export function Arena({ id, compact }) {
         {skillFx && SKILLS[skillFx.skill] && (
           <div key={skillFx.k} className={`sk-fx ${skillFx.skill} ${skillFx.side}`} style={{ '--sc': SKILLS[skillFx.skill].color }}>
             <Vfx name={VFX[skillFx.skill]} className="sk-vid" />
-            <div className="ic">{SKILLS[skillFx.skill].icon}</div>
+            <div className="ic"><Ic n={ICON_OF[skillFx.skill]} /></div>
             <div className="nm">{SKILLS[skillFx.skill].name}</div>
             <div className="pl">{skillEffectLabel(skillFx.skill, skillFx.skill_ms)}</div>
             <div className="by">carta de <b>{skillFx.voter || 'Anônimo'}</b> pro {nm(skillFx.side)}</div>
@@ -1193,7 +1196,7 @@ export function Arena({ id, compact }) {
             <Vfx name={VFX.hit} className="sup-vid" />
             <div className="fx" />
             <div className="tx">
-              <div className="ic">{superHit.tier.icon}</div>
+              <div className="ic"><Ic n={superHit.tier.img} /></div>
               <div className="nm">{superHit.tier.name}</div>
               <div className="pl">+{superHit.n} golpes pro {nm(superHit.side)}</div>
               <div className="by">mandado por <b>{superHit.voter}</b></div>
@@ -1207,12 +1210,12 @@ export function Arena({ id, compact }) {
         {ph === 'over' && (
           <div className="ar-win">
             {winner ? <>
-              <div className="ar-belt">🏆</div>
+              <div className="ar-belt"><Ic n="trofeu" /></div>
               <div className="pic" style={{ backgroundImage: `url("${b[winner + '_photo'] || ''}")` }} />
               <h3>{nm(winner)} VENCEU</h3>
             </> : <h3>EMPATE TÉCNICO</h3>}
             <p>{rounds ? `Rounds ${match.roundWins.a} x ${match.roundWins.b} · ` : ''}{score.a.toLocaleString('pt-BR')} x {score.b.toLocaleString('pt-BR')} golpes · {score.voters} pessoas na luta</p>
-            <button className="ar-pack" onClick={() => setPackOpen(true)}>{packTaken(b) ? '🎴 Ver a carta que tirei' : '🔮 Abrir meu pacote de cartas'}</button>
+            <button className="ar-pack" onClick={() => setPackOpen(true)}><Ic n="cartas" /> {packTaken(b) ? 'Ver a carta que tirei' : 'Abrir meu pacote de cartas'}</button>
             <button className="uft-btn ghost sm" onClick={share} style={{ pointerEvents: 'auto' }}><Share2 size={13} /> Compartilhar resultado</button>
           </div>
         )}
@@ -1225,12 +1228,12 @@ export function Arena({ id, compact }) {
       {bOn && ph === 'fight' && left > 3 && (
         <div className="ar-bwrap">
           <div className="ar-bhead">
-            <span className="lb">⚡ GOLPES ESPECIAIS pro</span>
+            <span className="lb"><Ic n="raio" /> GOLPES ESPECIAIS pro</span>
             {['a', 'b'].map(s2 => <button key={s2} className={`ar-pick ${s2} ${pick === s2 ? 'on' : ''}`} onClick={() => setPick(s2)}>{nm(s2)}</button>)}
-            <button className="ar-wal" onClick={() => setWal({ need: null })}>🖋️ {id === 'demo' ? 'Treino' : bal == null ? '...' : brl(bal)}</button>
+            <button className="ar-wal" onClick={() => setWal({ need: null })}><Ic n="tinta" /> {id === 'demo' ? 'Treino' : bal == null ? '...' : brl(bal)}</button>
           </div>
           <div className="ar-bbar">
-            {BOOSTS.map(x => <button key={x.n} disabled={sending} className={`ar-bb l${BOOSTS.indexOf(x) + 1}`} onClick={() => fireBoost(x)}><span className="i">{x.icon}</span><b>{x.name}</b><small>+{x.n} golpes · {x.price}</small></button>)}
+            {BOOSTS.map(x => <button key={x.n} disabled={sending} className={`ar-bb l${BOOSTS.indexOf(x) + 1}`} onClick={() => fireBoost(x)}><span className="i"><Ic n={x.img} /></span><b>{x.name}</b><small>+{x.n} golpes · {x.price}</small></button>)}
           </div>
           {bErr && <div className="ar-berr">{bErr}</div>}
         </div>
@@ -1284,7 +1287,7 @@ function WalletModal({ need, bal, onBal, onClose, onReady }) {
     <div className="bm-bg" onClick={onClose}>
       <div className="bm" onClick={e => e.stopPropagation()}>
         <button className="bm-x" onClick={onClose}><X size={18} /></button>
-        <div className="bm-ic">🖋️</div>
+        <div className="bm-ic"><Ic n="tinta" /></div>
         <h3>CARTEIRA DE TINTA</h3>
         <p style={{ margin: '0 0 .3rem', fontSize: '1.05rem' }}>Saldo: <b style={{ color: '#ffcc0d' }}>{bal == null ? '...' : brl(bal)}</b></p>
         {need && !done && <p className="uft-muted" style={{ margin: '0 0 1rem' }}>Pro <b>{need.name}</b> ({need.price}) falta Tinta. Recarrega uma vez e solta vários golpes sem PIX novo.</p>}
@@ -1335,9 +1338,31 @@ const saveDemo = (cs) => { try { localStorage.setItem(DEMO_KEY, JSON.stringify([
 // mão do modo treino: mostra as habilidades especiais logo de cara
 // ---- ANIMAÇÕES DE EFEITO (vídeos gerados com fundo preto, misturados em "screen" por cima da luta) ----
 const VFX = { tempo: 'tempo', lock: 'gelo', slow: 'lenta', dobro: 'x2', hit: 'impacto', divina: 'divina', ko: 'ko' };
+// spritesheet webp com alfa (8 colunas, 256px, 12fps) — sem fundo preto nem borda quadrada, funciona em qualquer navegador
+const VFX_N = { impacto: 28 };
+const VFX_IMG = {};
+const vfxImg = (n) => { if (!VFX_IMG[n]) { const im = new Image(); im.decoding = 'async'; im.src = `/assets/vfx/${n}.webp`; VFX_IMG[n] = im; } return VFX_IMG[n]; };
+export const preloadVfx = () => Object.values(VFX).forEach(vfxImg);
 function Vfx({ name, className = '', loop = false, style }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!name) return;
+    const cv = ref.current; const ctx = cv?.getContext('2d'); if (!ctx) return;
+    const im = vfxImg(name); const N = VFX_N[name] || 48; const S = 256; let raf = 0; let t0 = 0;
+    const draw = (t) => {
+      if (!im.complete || !im.naturalWidth) { raf = requestAnimationFrame(draw); return; }
+      if (!t0) t0 = t;
+      let f = Math.floor((t - t0) / (1000 / 12));
+      if (f >= N) { if (!loop) { ctx.clearRect(0, 0, S, S); return; } f %= N; }
+      ctx.clearRect(0, 0, S, S);
+      ctx.drawImage(im, (f % 8) * S, Math.floor(f / 8) * S, S, S, 0, 0, S, S);
+      raf = requestAnimationFrame(draw);
+    };
+    raf = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(raf);
+  }, [name, loop]);
   if (!name) return null;
-  return <video className={`vfx ${className}`} src={`/assets/vfx/${name}.mp4`} autoPlay muted playsInline loop={loop} preload="auto" style={style} aria-hidden="true" onEnded={e => { if (!loop) e.currentTarget.style.opacity = '0'; }} onError={e => { e.currentTarget.style.display = 'none'; }} />;
+  return <canvas ref={ref} width={256} height={256} className={`vfx ${className}`} style={style} aria-hidden="true" />;
 }
 
 // ---- COMBO DA CARTA DIVINA: a carta entra girando, avança no rival e solta 3 golpes ----
@@ -1382,7 +1407,7 @@ const allTestCards = (legendTier = 'ultra') => Object.keys(DECK).map(k => {
   const d = DECK[k]; const r = d.legend ? legendTier : d.rarity;
   return { id: 'tst-' + k + '-' + r, card_key: k, rarity: r, power: d.power, serial: 1, xp: 0, test: true };
 });
-const TEST_FILTERS = [['skill', '⚡ Com habilidade'], ['major', 'Arcanos Maiores'], ['legend', 'Lendas'], ['suit', 'Naipes'], ['exp', 'Expansão'], ['all', 'Todas']];
+const TEST_FILTERS = [['skill', 'Com habilidade'], ['major', 'Arcanos Maiores'], ['legend', 'Lendas'], ['suit', 'Naipes'], ['exp', 'Expansão'], ['all', 'Todas']];
 const testFilter = (f) => (c) => {
   const d = DECK[c.card_key] || {};
   return f === 'all' ? true : f === 'skill' ? !!skillOfCard(c) : f === 'major' ? !!d.major : f === 'legend' ? !!d.legend : f === 'suit' ? !!d.suit : f === 'exp' ? !!d.exp : true;
@@ -1471,7 +1496,7 @@ function PackModal({ battle, demo, onClose }) {
             {shown >= cards.length && (
               <div style={{ display: 'flex', gap: '.7rem', justifyContent: 'center', flexWrap: 'wrap', marginTop: '1.2rem' }}>
                 <Link className="btn3" to="/uft/album" onClick={onClose}>Ver meu álbum</Link>
-                <Link className="btn3 ghost" to="/uft/market" onClick={onClose}>💰 Vender no mercado</Link>
+                <Link className="btn3 ghost" to="/uft/market" onClick={onClose}><Ic n="moedas" /> Vender no mercado</Link>
                 <button className="btn3 ghost" onClick={onClose}>Fechar</button>
               </div>
             )}
@@ -1594,7 +1619,7 @@ export function UFTAlbum({ Header }) {
             <div><b>{majors.size}/22</b><small>arcanos maiores</small></div>
             <div><b style={{ color: '#ffcc0d' }}>{cnt('lendaria') + cnt('ultra')}</b><small>lendárias+</small></div>
           </div>
-          <div style={{ marginTop: '1rem', display: 'flex', gap: '.6rem', justifyContent: 'center', flexWrap: 'wrap' }}><Link className="btn3" to="/uft/market">💰 Vender minhas cartas</Link>{tst.admin && <><button className="btn3 ghost" onClick={tst.toggle}>🧪 Modo teste: {tst.on ? 'LIGADO' : 'desligado'}</button>{tst.on && <Link className="btn3 ghost" to="/uft/b/demo">⚔️ Testar efeitos na luta treino</Link>}</>}</div>
+          <div style={{ marginTop: '1rem', display: 'flex', gap: '.6rem', justifyContent: 'center', flexWrap: 'wrap' }}><Link className="btn3" to="/uft/market"><Ic n="moedas" /> Vender minhas cartas</Link>{tst.admin && <><button className="btn3 ghost" onClick={tst.toggle}>🧪 Modo teste: {tst.on ? 'LIGADO' : 'desligado'}</button>{tst.on && <Link className="btn3 ghost" to="/uft/b/demo">⚔️ Testar efeitos na luta treino</Link>}</>}</div>
         </div>
       </section>
       <div className="uft-wrap" style={{ paddingBottom: '5rem' }}>
@@ -1642,8 +1667,8 @@ function MiniBattle({ b, score }) {
       <span className="tg">{tag}</span>
       {ph === 'over' && score && <span className="sc">{score.a} x {score.b}</span>}
       <span className="v">VS</span>
-      <span className="nm a">{w === 'a' && '🏆 '}{b.a_name || '?'}</span>
-      <span className="nm b">{b.b_name || 'aguardando'}{w === 'b' && ' 🏆'}</span>
+      <span className="nm a">{w === 'a' && <><Ic n="trofeu" /> </>}{b.a_name || '?'}</span>
+      <span className="nm b">{b.b_name || 'aguardando'}{w === 'b' && <> <Ic n="trofeu" /></>}</span>
     </Link>
   );
 }
@@ -2287,8 +2312,8 @@ export function UFTLive({ Header }) {
               <p className="uft-muted" style={{ margin: '0 0 .7rem', fontSize: '.84rem' }}>Toca no teu lado e bate pra somar golpes. No fim da luta você abre um pacote de 5 cartas de tarô.</p>
               <div style={{ display: 'flex', gap: '.45rem', flexWrap: 'wrap' }}>
                 <Link className="uft-btn sm" to="/uft/desafio">Desafiar alguém</Link>
-                <Link className="uft-btn ghost sm" to="/uft/market">💰 Mercado</Link>
-                <Link className="uft-btn ghost sm" to="/uft/album">🎴 Álbum</Link>
+                <Link className="uft-btn ghost sm" to="/uft/market"><Ic n="moedas" /> Mercado</Link>
+                <Link className="uft-btn ghost sm" to="/uft/album"><Ic n="cartas" /> Álbum</Link>
               </div>
             </div>
           </aside>
@@ -2470,8 +2495,8 @@ export function UFTDashboard({ Header }) {
   const cntRar = (r) => cardList.filter(c => c.rarity === r).length;
   const topCards = [...cardList].sort((x, y) => RAR_ORDER.indexOf(x.rarity) - RAR_ORDER.indexOf(y.rarity)).slice(0, 6);
   const pills = [
-    ['d-live', '🔴 Ao vivo'], ['d-ring', '🥊 Entrar na luta'], ['d-market', '💰 Mercado'], ['d-wallet', '🖋️ Carteira'],
-    ['d-cards', '🎴 Minhas cartas'], ['d-profile', '👤 Perfil'], ['d-score', '📊 Placar'],
+    ['d-live', '🔴 Ao vivo'], ['d-ring', 'Entrar na luta', 'luva'], ['d-market', 'Mercado', 'moedas'], ['d-wallet', 'Carteira', 'tinta'],
+    ['d-cards', 'Minhas cartas', 'cartas'], ['d-profile', '👤 Perfil'], ['d-score', '📊 Placar'],
   ];
 
   return (
@@ -2490,17 +2515,17 @@ export function UFTDashboard({ Header }) {
           </div>
           <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap' }}>
             <button className="uft-btn red" onClick={() => navigate('/uft/desafio')}><Swords size={15} /> Lançar desafio</button>
-            <Link className="uft-btn" to="/uft/temporada">🏆 Temporada 1</Link>
-            <Link className="uft-btn ghost" to="/uft/album">🎴 Álbum</Link>
-            <Link className="uft-btn ghost" to="/uft/market">💰 Mercado</Link>
+            <Link className="uft-btn" to="/uft/temporada"><Ic n="trofeu" /> Temporada 1</Link>
+            <Link className="uft-btn ghost" to="/uft/album"><Ic n="cartas" /> Álbum</Link>
+            <Link className="uft-btn ghost" to="/uft/market"><Ic n="moedas" /> Mercado</Link>
             <Link className="uft-btn ghost" to="/uft/live">📺 Live 24h</Link>
             {isAdmin && <Link className="uft-btn ghost" to="/uft/estudio">📡 Estúdio</Link>}
           </div>
         </div>
         <div className="uft-wrap" style={{ display: 'flex', gap: '.4rem', flexWrap: 'wrap', marginTop: '1.3rem' }}>
-          {pills.map(([id, lb]) => (
+          {pills.map(([id, lb, ic]) => (
             <a key={id} href={'#' + id} onClick={(e) => { e.preventDefault(); scrollToSec(id); }}
-              style={{ padding: '.42rem .85rem', borderRadius: 999, fontWeight: 900, fontSize: '.74rem', textDecoration: 'none', color: 'rgba(255,255,255,.85)', border: '1px solid rgba(255,255,255,.18)', background: 'rgba(0,0,0,.35)' }}>{lb}</a>
+              style={{ padding: '.42rem .85rem', borderRadius: 999, fontWeight: 900, fontSize: '.74rem', textDecoration: 'none', color: 'rgba(255,255,255,.85)', border: '1px solid rgba(255,255,255,.18)', background: 'rgba(0,0,0,.35)' }}>{ic && <Ic n={ic} />} {lb}</a>
           ))}
         </div>
       </section>
@@ -2509,10 +2534,10 @@ export function UFTDashboard({ Header }) {
         {off && <div className="uft-note" style={{ marginBottom: '1rem' }}>O UFT está com dificuldade de conectar no banco agora. Tenta recarregar em instantes.</div>}
 
         <div id="d-live" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(170px,1fr))', gap: '.7rem', margin: '1rem 0 2.6rem', scrollMarginTop: '6.5rem' }}>
-          <DashTile ic="🖋️" label="Carteira" value={bal == null ? (walOk ? '...' : 'off') : brl(bal)} sub="em Tinta" onClick={() => scrollToSec('d-wallet')} />
-          <DashTile ic="🎴" label="Cartas" value={cards === null ? '...' : cardList.length} sub={`${cntRar('lendaria') + cntRar('ultra')} lendária+`} onClick={() => scrollToSec('d-cards')} />
-          <DashTile ic="🥊" label="Minhas lutas" value={myBattles.length} sub={`${finished.length} encerradas`} onClick={() => scrollToSec('d-score')} />
-          <DashTile ic="🏆" label="Vitórias" value={wins} sub={finished.length ? `${pct} de aproveitamento` : 'bora pra primeira'} onClick={() => scrollToSec('d-score')} />
+          <DashTile ic={<Ic n="tinta" />} label="Carteira" value={bal == null ? (walOk ? '...' : 'off') : brl(bal)} sub="em Tinta" onClick={() => scrollToSec('d-wallet')} />
+          <DashTile ic={<Ic n="cartas" />} label="Cartas" value={cards === null ? '...' : cardList.length} sub={`${cntRar('lendaria') + cntRar('ultra')} lendária+`} onClick={() => scrollToSec('d-cards')} />
+          <DashTile ic={<Ic n="luva" />} label="Minhas lutas" value={myBattles.length} sub={`${finished.length} encerradas`} onClick={() => scrollToSec('d-score')} />
+          <DashTile ic={<Ic n="trofeu" />} label="Vitórias" value={wins} sub={finished.length ? `${pct} de aproveitamento` : 'bora pra primeira'} onClick={() => scrollToSec('d-score')} />
           <DashTile ic="🔴" label="Ao vivo agora" value={liveNow.length} sub={liveNow.length === 1 ? 'luta rolando' : 'lutas rolando'} onClick={() => scrollToSec('d-live')} />
         </div>
 
@@ -2522,7 +2547,7 @@ export function UFTDashboard({ Header }) {
           {current ? <Arena id={current.id} />
             : list && (
               <div className="uft-card" style={{ textAlign: 'center', padding: '2.4rem 1.2rem' }}>
-                <div style={{ fontSize: '2.6rem' }}>🥊</div>
+                <div style={{ fontSize: '2.6rem' }}><Ic n="luva" size="1.3em" /></div>
                 <h3 style={{ fontFamily: 'Anton,Impact,sans-serif', fontSize: '1.6rem', margin: '.4rem 0' }}>Ringue vazio por enquanto</h3>
                 <p className="uft-muted" style={{ maxWidth: 460, margin: '0 auto 1rem' }}>{queue.length ? `Tem ${queue.length} luta${queue.length > 1 ? 's' : ''} na fila. A próxima entra no ar em segundos — fica aqui.` : 'Chama um tatuador pro desafio e coloca a próxima luta no ar.'}</p>
                 <button className="uft-btn red" onClick={() => navigate('/uft/desafio')}><Swords size={15} /> Lançar desafio</button>
@@ -2606,8 +2631,8 @@ export function UFTDashboard({ Header }) {
               <small style={{ color: 'rgba(255,255,255,.6)', fontSize: '.78rem' }}>1 Tinta = R$ 0,01 · 70% de cada venda no mercado cai aqui · usa pra soltar golpes especiais nas lutas</small>
             </div>
             <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap' }}>
-              <button className="uft-btn" onClick={() => setWalOpen(true)}>🖋️ Recarregar com PIX</button>
-              <Link className="uft-btn ghost" to="/uft/market">💰 Ver mercado</Link>
+              <button className="uft-btn" onClick={() => setWalOpen(true)}><Ic n="tinta" /> Recarregar com PIX</button>
+              <Link className="uft-btn ghost" to="/uft/market"><Ic n="moedas" /> Ver mercado</Link>
             </div>
           </div>
         </section>
@@ -2657,8 +2682,8 @@ export function UFTDashboard({ Header }) {
               <b style={{ display: 'block', fontFamily: 'Anton,Impact,sans-serif', fontSize: '1.05rem', letterSpacing: '.04em', marginBottom: '.55rem' }}>Atalhos</b>
               <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap' }}>
                 <button className="uft-btn red sm" onClick={() => navigate('/uft/desafio')}><Swords size={13} /> Desafiar</button>
-                <Link className="uft-btn ghost sm" to="/uft/album">🎴 Álbum</Link>
-                <Link className="uft-btn ghost sm" to="/uft/market">💰 Mercado</Link>
+                <Link className="uft-btn ghost sm" to="/uft/album"><Ic n="cartas" /> Álbum</Link>
+                <Link className="uft-btn ghost sm" to="/uft/market"><Ic n="moedas" /> Mercado</Link>
                 <Link className="uft-btn ghost sm" to="/uft/live">📺 Página da live</Link>
                 {isAdmin && <Link className="uft-btn ghost sm" to="/uft/estudio">📡 Estúdio da live</Link>}
               </div>
@@ -2676,12 +2701,12 @@ export function UFTDashboard({ Header }) {
         <section className="uft-sec" id="d-score" style={{ scrollMarginTop: '6.5rem' }}>
           <DashHead kicker="Desempenho" title="Meu placar" />
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(140px,1fr))', gap: '.7rem', marginBottom: '1.4rem' }}>
-            <DashTile ic="🥊" label="Lutas" value={myBattles.length} />
-            <DashTile ic="🏆" label="Vitórias" value={wins} />
+            <DashTile ic={<Ic n="luva" />} label="Lutas" value={myBattles.length} />
+            <DashTile ic={<Ic n="trofeu" />} label="Vitórias" value={wins} />
             <DashTile ic="💀" label="Derrotas" value={losses} />
             <DashTile ic="🤝" label="Empates" value={draws} />
             <DashTile ic="📈" label="Aproveitamento" value={pct} />
-            <DashTile ic="🎴" label="Cartas" value={cards === null ? '...' : cardList.length} />
+            <DashTile ic={<Ic n="cartas" />} label="Cartas" value={cards === null ? '...' : cardList.length} />
           </div>
           <div className="uft-card">
             <b style={{ display: 'block', fontFamily: 'Anton,Impact,sans-serif', fontSize: '1.2rem', letterSpacing: '.04em', marginBottom: '.8rem' }}><Crown size={20} style={{ verticalAlign: -3, color: '#ffcc0d' }} /> Cinturão UFT</b>
@@ -2689,7 +2714,7 @@ export function UFTDashboard({ Header }) {
               <div className="ux-champs">
                 {fighters.map((f, i) => (
                   <div key={f.ig} className={`ux-ch ${i === 0 ? 'top' : ''}`}>
-                    <span className="n">{i === 0 ? '👑' : `${i + 1}º`}</span>
+                    <span className="n">{i === 0 ? <Ic n="coroa" /> : `${i + 1}º`}</span>
                     <span className="av" style={{ backgroundImage: `url("${f.photo || ''}")` }} />
                     <span><b style={{ fontFamily: 'Anton,Impact', fontSize: '1.1rem', letterSpacing: '.03em' }}>{f.name}</b><br /><a href={`https://instagram.com/${f.ig}`} target="_blank" rel="noreferrer" style={{ color: '#ffcc0d', fontSize: '.8rem' }}>@{f.ig}</a></span>
                     <span className="rec">{f.wins}V · {f.losses}D<small>{(f.taps || 0).toLocaleString('pt-BR')} golpes</small></span>
@@ -2750,9 +2775,9 @@ export function UFTHome({ Header }) {
             <div className="h3-cta">
               <a className="btn3" href="#ringue" onClick={() => ac()}>{isLive ? 'Entrar na luta' : 'Ver o ringue'}</a>
               <button className="btn3 ghost" onClick={() => { trackAction('uft_desafio_cta'); navigate('/uft/desafio'); }}><Swords size={16} /> Desafiar</button>
-              <Link className="btn3" to="/uft/temporada">🏆 Temporada 1</Link>
-              <Link className="btn3 ghost" to="/uft/album">🎴 Meus cards</Link>
-              <Link className="btn3 ghost" to="/uft/market">💰 Mercado de cartas</Link>
+              <Link className="btn3" to="/uft/temporada"><Ic n="trofeu" /> Temporada 1</Link>
+              <Link className="btn3 ghost" to="/uft/album"><Ic n="cartas" /> Meus cards</Link>
+              <Link className="btn3 ghost" to="/uft/market"><Ic n="moedas" /> Mercado de cartas</Link>
             </div>
           </div>
           <div className="h3-side b"><FighterCard side="b" img={heroB?.b_photo || DEMO.b_photo} name={heroB?.b_ig ? '@' + heroB.b_ig : heroB?.b_name || 'Canto roxo'} label={heroB?.b_label || heroB?.theme} tilt /></div>
@@ -2822,7 +2847,7 @@ export function UFTHome({ Header }) {
             <div className="ux-champs">
               {fighters.map((f, i) => (
                 <div key={f.ig} className={`ux-ch ${i === 0 ? 'top' : ''}`}>
-                  <span className="n">{i === 0 ? '👑' : `${i + 1}º`}</span>
+                  <span className="n">{i === 0 ? <Ic n="coroa" /> : `${i + 1}º`}</span>
                   <span className="av" style={{ backgroundImage: `url("${f.photo || ''}")` }} />
                   <span><b style={{ fontFamily: 'Anton,Impact', fontSize: '1.2rem', letterSpacing: '.03em' }}>{f.name}</b><br /><a href={`https://instagram.com/${f.ig}`} target="_blank" rel="noreferrer" style={{ color: '#ffcc0d', fontSize: '.82rem' }}>@{f.ig}</a></span>
                   <span className="rec">{f.wins}V · {f.losses}D<small>{(f.taps || 0).toLocaleString('pt-BR')} golpes</small></span>
@@ -2927,7 +2952,7 @@ export function UFTDesafio({ Header }) {
   else if (!isSignedIn) body = <div className="uft-card" style={{ maxWidth: 460 }}><h2 className="uft-h2" style={{ fontSize: '1.5rem' }}>Entre para desafiar</h2><p className="uft-muted">Crie sua conta em 30 segundos e monte teu desafio.</p><SignInButton mode="modal"><button className="uft-btn red">Entrar / criar conta</button></SignInButton></div>;
   else if (created) body = (
     <div className="uft-card" style={{ maxWidth: 640 }}>
-      <h2 className="uft-h2" style={{ fontSize: '1.6rem' }}>Desafio lançado! 🥊</h2>
+      <h2 className="uft-h2" style={{ fontSize: '1.6rem' }}>Desafio lançado! <Ic n="luva" /></h2>
       <p>Manda este link para {opp ? <b>@{normIg(opp)}</b> : 'quem você quer enfrentar'}. Quando aceitar com a foto da tattoo dele, vocês dois podem soltar a luta.</p>
       <input className="uft-in" readOnly value={link} onFocus={e => e.target.select()} />
       <div style={{ display: 'flex', gap: '.6rem', marginTop: '.8rem', flexWrap: 'wrap' }}>
@@ -3133,7 +3158,7 @@ export function UFTSeason({ Header }) {
           <div className="ss-pod">
             {(prize?.places || [{ place: 1, pct: 50, label: 'Campeão', icon: '🥇' }, { place: 2, pct: 30, label: 'Vice-campeão', icon: '🥈' }, { place: 3, pct: 20, label: 'Terceiro lugar', icon: '🥉' }]).map(p => (
               <div key={p.place} className={`ss-pl p${p.place}`}>
-                <div className="ic">{p.icon}</div><h4>{p.label}</h4>
+                <div className="ic"><Ic n="medalha" className={`md${p.place}`} /></div><h4>{p.label}</h4>
                 <b>{p.cents != null ? brlC(p.cents) : `${p.pct}%`}</b><small>{p.pct}% do prêmio</small>
                 <ul>{p.place === 1 ? <><li>Cinturão UFT T1</li><li>Carta Ultra exclusiva com teu nome</li><li>Capa no Mestres da Tattoo</li></> : p.place === 2 ? <><li>Carta Lendária com teu nome</li><li>Destaque no portal</li></> : <><li>Carta Épica com teu nome</li><li>Destaque no portal</li></>}</ul>
               </div>
@@ -3175,7 +3200,7 @@ export function UFTSeason({ Header }) {
           </ul>
         </div>
         <div className="uft-card">
-          <h3 style={{ marginTop: 0 }}>🏆 Ranking</h3>
+          <h3 style={{ marginTop: 0 }}><Ic n="trofeu" /> Ranking</h3>
           {!info?.ranking?.length ? <p className="uft-muted">O ranking aparece quando os primeiros inscritos lutarem.</p> : (
             <div className="ss-rank">
               <div className="hd"><span>#</span><span>Tatuador</span><span>Lutas</span><span>V-E-D</span><span>Rounds</span><span>Pts</span></div>
