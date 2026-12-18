@@ -138,6 +138,17 @@ const CSS = `
 .ss-pl .ic{font-size:2.6rem}.ss-pl h4{margin:.2rem 0;font-family:Oswald,sans-serif;letter-spacing:.1em;text-transform:uppercase}
 .ss-pl b{display:block;font-family:Anton,Impact,sans-serif;font-size:2rem;color:#ffcc0d}.ss-pl small{color:rgba(255,255,255,.6)}
 .ss-pl ul{list-style:none;padding:0;margin:.7rem 0 0;font-size:.82rem;color:rgba(255,255,255,.85);display:grid;gap:.25rem}
+.ss-extra{margin-top:2.4rem;text-align:center}
+.ss-extra h3{font-family:Anton,Impact,sans-serif;font-size:clamp(1.6rem,4vw,2.4rem);letter-spacing:.04em;margin:0 0 1rem;color:#fff}
+.ss-extra h3 span{display:block;font-family:Oswald,sans-serif;font-size:.78rem;letter-spacing:.3em;color:#ffcc0d;text-transform:uppercase}
+.ss-xg{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;text-align:left}
+.ss-x{background:linear-gradient(180deg,#14100a,#090706);border:1px solid rgba(255,204,13,.25);border-radius:16px;padding:1.1rem 1rem;position:relative;overflow:hidden}
+.ss-x::before{content:'';position:absolute;inset:-40% -40% auto auto;width:160px;height:160px;background:radial-gradient(circle,rgba(255,204,13,.16),transparent 70%)}
+.ss-x .uic{width:64px;height:64px;display:block;margin-bottom:.4rem;filter:drop-shadow(0 4px 12px rgba(255,170,40,.35))}
+.ss-x h4{margin:0 0 .35rem;font-family:Oswald,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#ffcc0d}
+.ss-x p{margin:0;font-size:.85rem;line-height:1.45;color:rgba(255,255,255,.82)}
+.ss-x ul{margin:.5rem 0 0;padding-left:1rem;font-size:.78rem;line-height:1.45;color:rgba(255,255,255,.75);display:grid;gap:.25rem}
+@media(max-width:900px){.ss-xg{grid-template-columns:1fr 1fr}}@media(max-width:560px){.ss-xg{grid-template-columns:1fr}}
 .ss-form{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
 .ss-rules{margin:0;padding-left:1.1rem;display:grid;gap:.5rem;line-height:1.5}
 .ss-rank>div{display:grid;grid-template-columns:36px 1fr 60px 70px 70px 60px;gap:.5rem;padding:.55rem .6rem;border-bottom:1px solid rgba(255,255,255,.07);align-items:center}
@@ -3166,9 +3177,19 @@ export function UFTSeason({ Header }) {
               <div key={p.place} className={`ss-pl p${p.place}`}>
                 <div className="ic"><Ic n="medalha" className={`md${p.place}`} /></div><h4>{p.label}</h4>
                 <b>{p.cents != null ? brlC(p.cents) : `${p.pct}%`}</b><small>{p.pct}% do prêmio</small>
-                <ul>{p.place === 1 ? <><li>Cinturão UFT T1</li><li>Carta Ultra exclusiva com teu nome</li><li>Capa no Mestres da Tattoo</li></> : p.place === 2 ? <><li>Carta Lendária com teu nome</li><li>Destaque no portal</li></> : <><li>Carta Épica com teu nome</li><li>Destaque no portal</li></>}</ul>
+                <ul>{p.place === 1 ? <><li>Cinturão físico UFT T1, entregue ao vivo</li><li>Carta Ultra exclusiva com teu nome</li><li>Capa no Mestres da Tattoo</li></> : p.place === 2 ? <><li>Carta Lendária com teu nome</li><li>Destaque no portal</li></> : <><li>Carta Épica com teu nome</li><li>Destaque no portal</li></>}</ul>
               </div>
             ))}
+          </div>
+          <div className="ss-extra">
+            <h3><span>Além do pódio</span>MAIS PRÊMIOS DA TEMPORADA</h3>
+            <div className="ss-xg">
+              <div className="ss-x"><Ic n="coroa" /><h4>Cinturão físico</h4><p>Cinturão de verdade gravado <b>UFT T1</b>, entregue ao vivo pro campeão na transmissão do canal.</p></div>
+              <div className="ss-x"><Ic n="medalha" /><h4>Top 8 garantido</h4><p>Os 8 primeiros do ranking entram <b>de graça</b> na Temporada 2.</p></div>
+              <div className="ss-x"><Ic n="cartas" /><h4>Prêmios de categoria</h4><p>Carta Rara Divina + destaque no portal pra:</p>
+                <ul><li><b>Nocaute da Temporada</b> · maior diferença de taps numa luta</li><li><b>Virada do Ano</b> · perdeu o 1º round e venceu</li><li><b>Revelação</b> · melhor colocado com menos de 2 anos de tattoo</li><li><b>Lutador do Mês</b> · quem mais pontuou no mês</li></ul></div>
+              <div className="ss-x"><Ic n="luva" /><h4>Torcedor da Temporada</h4><p>Quem mais bateu e jogou carta nas lutas ganha uma <b>carta Lendária</b> e o nome gravado no álbum.</p></div>
+            </div>
           </div>
         </div>
       </section>
