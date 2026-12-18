@@ -154,6 +154,55 @@ const CSS = `
 .ar-rw i.on{background:#ffcc0d;box-shadow:0 0 10px #ffcc0d}
 .sk-tag{position:absolute;top:10px;z-index:30;padding:.35rem .7rem;border-radius:99px;font-family:Oswald,sans-serif;font-weight:900;font-size:.8rem;letter-spacing:.08em;background:rgba(0,0,0,.75);border:1px solid #7dd3fc;color:#bae6fd;animation:skPulse .8s infinite alternate}
 .sk-tag.a{left:10px}.sk-tag.b{right:10px}
+.vfx{position:absolute;pointer-events:none;mix-blend-mode:screen;object-fit:cover;transition:opacity .6s}
+.sk-vid{left:50%;top:50%;width:min(118%,1100px);aspect-ratio:1;transform:translate(-50%,-50%);z-index:-1;animation:vfxIn .25s ease-out both}
+.sk-fx{isolation:isolate}
+.vfx-side{top:50%;width:52%;aspect-ratio:1;transform:translateY(-50%);z-index:21;opacity:.55;animation:vfxIn .4s ease-out both}
+.vfx-side.a{left:-1%}.vfx-side.b{right:-1%}
+.lc{position:absolute;inset:0;z-index:38;pointer-events:none;overflow:hidden;--tx:24%;--hx:1;animation:lcLife 4.3s ease forwards;background:radial-gradient(circle at 50% 50%,rgba(0,0,0,.25),rgba(0,0,0,.65))}
+.lc.to-a{--tx:-24%;--hx:-1}
+.lc-aura{left:50%;top:50%;width:min(95%,900px);aspect-ratio:1;transform:translate(-50%,-50%);opacity:.95}
+.lc.r-rara .lc-aura{filter:hue-rotate(185deg) saturate(1.3)}.lc.r-epica .lc-aura{filter:hue-rotate(250deg) saturate(1.4)}.lc.r-ultra .lc-aura{filter:hue-rotate(-35deg) saturate(1.7) brightness(1.1)}
+.lc-fly{position:absolute;left:50%;top:50%;width:clamp(110px,20%,210px);transform:translate(-50%,-50%);perspective:900px;animation:lcFly 4.3s cubic-bezier(.2,.8,.2,1) forwards}
+.lc-card{transform-style:preserve-3d;animation:lcSpin 4.3s cubic-bezier(.2,.8,.2,1) forwards;filter:drop-shadow(0 0 26px rgba(255,204,13,.85))}
+.lc.r-ultra .lc-card{filter:drop-shadow(0 0 30px rgba(255,80,60,.9)) drop-shadow(0 0 60px rgba(255,204,13,.6))}
+.lc.r-epica .lc-card{filter:drop-shadow(0 0 28px rgba(192,132,252,.9))}.lc.r-rara .lc-card{filter:drop-shadow(0 0 28px rgba(56,225,255,.9))}
+@keyframes lcLife{0%{opacity:0}5%{opacity:1}88%{opacity:1}100%{opacity:0}}
+@keyframes lcFly{0%{transform:translate(-50%,40%) scale(.3)}16%{transform:translate(-50%,-50%) scale(1.08)}22%,32%{transform:translate(-50%,-52%) scale(1)}
+ 35%{transform:translate(calc(-50% + var(--tx)*4),-50%) scale(.95)}40%{transform:translate(calc(-50% + var(--tx)*3),-50%) scale(1)}
+ 45%{transform:translate(calc(-50% + var(--tx)*4.2),-50%) scale(.95)}52%{transform:translate(calc(-50% + var(--tx)*2.6),-58%) scale(1.15)}
+ 59%{transform:translate(calc(-50% + var(--tx)*4.4),-50%) scale(1.25)}75%{transform:translate(calc(-50% + var(--tx)*3.6),-50%) scale(1.05)}100%{transform:translate(-50%,-50%) scale(.6)}}
+@keyframes lcSpin{0%{transform:rotateY(-720deg) rotateZ(-20deg)}16%{transform:rotateY(0) rotateZ(0)}25%{transform:rotateY(0) rotateX(8deg)}32%{transform:rotateY(0) rotateX(-6deg)}
+ 35%{transform:rotateZ(calc(var(--sg,1)*14deg))}45%{transform:rotateZ(calc(var(--sg,1)*-14deg))}52%{transform:rotateY(180deg) rotateZ(0)}59%{transform:rotateY(360deg) rotateZ(calc(var(--sg,1)*10deg))}75%{transform:rotateY(360deg)}100%{transform:rotateY(540deg)}}
+.lc.to-a{--sg:-1}
+.lc-name{position:absolute;left:0;right:0;bottom:7%;text-align:center;font-family:Anton,Impact,sans-serif;font-size:clamp(1.2rem,3.4vw,2.4rem);letter-spacing:.05em;color:#fff;text-shadow:0 0 18px rgba(255,204,13,.9),0 3px 0 #000;animation:lcName 4.3s ease forwards}
+.lc-name small{display:block;font-size:.45em;letter-spacing:.35em;color:#ffcc0d}
+@keyframes lcName{0%,12%{opacity:0;transform:scale(1.6)}20%{opacity:1;transform:scale(1)}32%{opacity:1}36%,100%{opacity:0;transform:translateY(10px)}}
+.lc-hit{position:absolute;top:50%;left:calc(50% + var(--hx)*24%);width:clamp(160px,34%,380px);aspect-ratio:1;transform:translate(-50%,-50%)}
+.lc-hit{mix-blend-mode:screen}.lc-hit .vfx{inset:0;width:100%;height:100%;mix-blend-mode:normal}
+.lc-hit.k2{top:44%;left:calc(50% + var(--hx)*21%)}.lc-hit.k3{width:clamp(240px,55%,620px)}
+.lc-slash{position:absolute;left:-10%;right:-10%;top:48%;height:6px;border-radius:99px;background:linear-gradient(90deg,transparent,#fff 30%,#ffe9a8 60%,transparent);box-shadow:0 0 18px #ffcc0d,0 0 40px #ff8a00;transform:rotate(-28deg) scaleX(0);animation:lcSlash .35s ease-out forwards}
+.lc-hit.k2 .lc-slash{transform:rotate(24deg) scaleX(0);animation-name:lcSlash2}.lc-slash.b{transform:rotate(30deg) scaleX(0);animation-name:lcSlash2;animation-delay:.06s}
+.lc.r-ultra .lc-slash{background:linear-gradient(90deg,transparent,#fff 30%,#ff7a59 60%,transparent);box-shadow:0 0 18px #ff3b30,0 0 40px #ffcc0d}
+@keyframes lcSlash{0%{transform:rotate(-28deg) scaleX(0);opacity:1}60%{transform:rotate(-28deg) scaleX(1);opacity:1}100%{transform:rotate(-28deg) scaleX(1.1);opacity:0}}
+@keyframes lcSlash2{0%{transform:rotate(28deg) scaleX(0);opacity:1}60%{transform:rotate(28deg) scaleX(1);opacity:1}100%{transform:rotate(28deg) scaleX(1.1);opacity:0}}
+.lc-combo{position:absolute;top:9%;left:calc(50% + var(--hx)*22%);transform:translateX(-50%);font-family:Anton,Impact,sans-serif;font-size:clamp(1rem,2.6vw,1.8rem);color:#fff;text-align:center;letter-spacing:.06em;text-shadow:0 0 14px #ff8a00,0 3px 0 #000;animation:lcPop .35s cubic-bezier(.2,1.6,.4,1) both;white-space:nowrap}
+.lc-combo b{font-size:1.9em;color:#ffcc0d;margin-left:.2em}.lc-combo em{display:block;font-style:normal;color:#ff5a3c;font-size:.9em;letter-spacing:.2em}
+@keyframes lcPop{from{transform:translateX(-50%) scale(2.2);opacity:0}}
+.lc.h1{animation:lcLife 4.3s ease forwards,lcShake .25s linear}
+.lc.h2{animation:lcLife 4.3s ease forwards,lcShake2 .25s linear}
+.lc.h3{animation:lcLife 4.3s ease forwards,lcShake3 .45s linear}
+@keyframes lcShake{0%,100%{translate:0 0}20%{translate:-9px 5px}40%{translate:8px -6px}60%{translate:-6px -4px}80%{translate:5px 6px}}
+@keyframes lcShake2{0%,100%{translate:0 0}20%{translate:9px -5px}40%{translate:-8px 6px}60%{translate:6px 4px}80%{translate:-5px -6px}}
+@keyframes lcShake3{0%,100%{translate:0 0}15%{translate:-16px 9px}30%{translate:14px -10px}45%{translate:-12px -8px}60%{translate:10px 10px}80%{translate:-6px 4px}}
+.lc.h3::after{content:'';position:absolute;inset:0;background:#fff;pointer-events:none;animation:lcFlash .3s ease-out forwards}
+@keyframes lcFlash{from{opacity:.45}to{opacity:0}}
+.sup-vid{left:50%;top:50%;width:min(100%,900px);aspect-ratio:1;transform:translate(-50%,-50%);z-index:-1}
+.ar-super{isolation:isolate}
+.ko-vid{left:50%;top:50%;width:min(120%,1200px);aspect-ratio:1;transform:translate(-50%,-50%);z-index:9}
+@keyframes vfxIn{from{opacity:0;transform:translate(-50%,-50%) scale(.85)}}
+.vfx-side{animation-name:vfxSideIn}@keyframes vfxSideIn{from{opacity:0}}
+@media (prefers-reduced-motion: reduce){.vfx{display:none}}
 @keyframes skPulse{to{box-shadow:0 0 18px currentColor}}
 .ar-stage.fz-a::before,.ar-stage.fz-b::before{content:'';position:absolute;top:0;bottom:0;width:50%;z-index:20;pointer-events:none;background:linear-gradient(180deg,rgba(186,230,253,.35),rgba(56,189,248,.18));backdrop-filter:saturate(.3) hue-rotate(170deg);border:2px solid rgba(186,230,253,.7);box-shadow:inset 0 0 60px rgba(186,230,253,.8)}
 .ar-stage.fz-a::before{left:0}.ar-stage.fz-b::before{right:0}
@@ -578,6 +627,12 @@ const CSS = `
 .hand-h small{color:rgba(255,255,255,.55);font-size:.75rem}.hand-h a{margin-left:auto;color:#ffcc0d;font-size:.78rem;font-weight:800}
 .hand-row{display:flex;gap:.55rem;overflow-x:auto;padding:.4rem .1rem .3rem;scrollbar-width:thin}
 .hand-c{flex:0 0 128px}
+.tst-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;margin:.2rem 0 .5rem;padding:.5rem .6rem;border:1px dashed rgba(56,225,255,.45);border-radius:10px;background:rgba(56,225,255,.06);font-size:.78rem}
+.tst-bar b{color:#38e1ff;font-family:Anton,Impact,sans-serif;letter-spacing:.08em;margin-right:.3rem}
+.tst-bar button{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:999px;padding:.25rem .65rem;font-weight:800;cursor:pointer;font-size:.75rem}
+.tst-bar button.on{background:#38e1ff;color:#03202a;border-color:#38e1ff}.tst-bar button span{opacity:.65;margin-left:.2rem}
+.tst-bar label{display:flex;align-items:center;gap:.35rem;color:rgba(255,255,255,.75);font-weight:700}.tst-bar select{background:#0b0b10;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:.15rem .3rem}
+.tst-bar small{color:rgba(255,255,255,.5);margin-left:auto}
 
 /* álbum */
 .alb-stats{display:flex;justify-content:center;gap:clamp(1.5rem,5vw,4rem);margin-top:1.6rem}
@@ -934,6 +989,9 @@ export function Arena({ id, compact }) {
   useTick(200);
   const frac = useRef({ a: 0, b: 0 });
   const [skillFx, setSkillFx] = useState(null);
+  const [divine, setDivine] = useState(null);
+  const castEnd = useRef(0);
+  useEffect(() => { const h = (e) => { const k = now(); castEnd.current = Date.now() + 4000; setDivine({ k, o: e.detail?.card || e.detail, side: e.detail?.side || 'a' }); }; window.addEventListener('uft-divine', h); return () => window.removeEventListener('uft-divine', h); }, []);
   const seenUse = useRef(new Set());
   const lastRound = useRef(0);
   const [roundAnn, setRoundAnn] = useState(null);
@@ -1009,10 +1067,11 @@ export function Arena({ id, compact }) {
     if (!u || seenUse.current.has(u.id)) return;
     seenUse.current.add(u.id);
     if (!u.skill || Date.now() - new Date(u.created_at).getTime() > 8000) return;
-    setSkillFx({ ...u, k: u.id });
-    sfxBoom(3);
-    const t = setTimeout(() => setSkillFx(f => (f && f.k === u.id ? null : f)), 2600);
-    return () => clearTimeout(t);
+    // se a carta divina tá fazendo o combo, a habilidade entra logo depois dele
+    const wait = Math.max(0, castEnd.current - Date.now());
+    const t1 = setTimeout(() => { setSkillFx({ ...u, k: u.id }); sfxBoom(3); }, wait);
+    const t = setTimeout(() => setSkillFx(f => (f && f.k === u.id ? null : f)), wait + 2600);
+    void t1; void t; // sem cleanup: outra carta jogada no meio não pode cancelar este efeito
   }, [uses]);
   // ROUND 2, ROUND 3: anúncio e gongo na virada
   useEffect(() => {
@@ -1110,22 +1169,28 @@ export function Arena({ id, compact }) {
       </div>
       <div className={`ar-stage ${['a', 'b'].map(x => `${fxOn(x, 'lockUntil') ? 'fz-' + x : ''} ${fxOn(x, 'slowUntil') ? 'sl-' + x : ''} ${fxOn(x, 'doubleUntil') ? 'x2-' + x : ''}`).join(' ')}`} ref={stageRef}>
         {['a', 'b'].map(x => (fxOn(x, 'lockUntil') || fxOn(x, 'slowUntil') || fxOn(x, 'doubleUntil')) && (
+          <Vfx key={'v' + x + (fxOn(x, 'lockUntil') ? 'l' : fxOn(x, 'slowUntil') ? 's' : 'd')} name={fxOn(x, 'lockUntil') ? VFX.lock : fxOn(x, 'slowUntil') ? VFX.slow : VFX.dobro} loop className={`vfx-side ${x}`} />
+        ))}
+        {['a', 'b'].map(x => (fxOn(x, 'lockUntil') || fxOn(x, 'slowUntil') || fxOn(x, 'doubleUntil')) && (
           <div key={x} className={`sk-tag ${x}`}>{fxOn(x, 'lockUntil') ? `🧊 CONGELADO ${Math.ceil((eff[x].lockUntil - now()) / 1000)}s` : fxOn(x, 'slowUntil') ? `🐌 CÂMERA LENTA ${Math.ceil((eff[x].slowUntil - now()) / 1000)}s` : `✖️ GOLPES x2 ${Math.ceil((eff[x].doubleUntil - now()) / 1000)}s`}</div>
         ))}
         {skillFx && SKILLS[skillFx.skill] && (
           <div key={skillFx.k} className={`sk-fx ${skillFx.skill} ${skillFx.side}`} style={{ '--sc': SKILLS[skillFx.skill].color }}>
+            <Vfx name={VFX[skillFx.skill]} className="sk-vid" />
             <div className="ic">{SKILLS[skillFx.skill].icon}</div>
             <div className="nm">{SKILLS[skillFx.skill].name}</div>
             <div className="pl">{skillEffectLabel(skillFx.skill, skillFx.skill_ms)}</div>
             <div className="by">carta de <b>{skillFx.voter || 'Anônimo'}</b> pro {nm(skillFx.side)}</div>
           </div>
         )}
+        {divine && <LegendCast key={divine.k} o={divine.o} side={divine.side} onDone={() => setDivine(d => (d && d.k === divine.k ? null : d))} />}
         {roundAnn && <div className="ar-ann" key={roundAnn.k}><div className="big">ROUND {roundAnn.n}</div></div>}
         <Battlefield ref={bf} a={b.a_photo} b={b.b_photo} an={nm('a')} bn={nm('b')} al={b.a_label} bl={b.b_label} winner={winner} lead={ph === 'fight' ? (pa > 50 ? 'a' : pa < 50 ? 'b' : null) : null} onTapSide={tap} />
         {comboShow && <div key={combo.k} className={`ar-combo ${combo.side} bump`}><b>{combo.n}x</b><span>{combo.n >= 30 ? 'INSANO' : combo.n >= 20 ? 'BRUTAL' : combo.n >= 10 ? 'COMBO!' : 'HITS'}</span></div>}
         {major && <MajorReveal key={major.id} o={major} who={myNick} compact onDone={() => setMajor(null)} />}
         {superHit && (
           <div key={superHit.k} className={`ar-super ${superHit.side} l${superHit.lvl}`}>
+            <Vfx name={VFX.hit} className="sup-vid" />
             <div className="fx" />
             <div className="tx">
               <div className="ic">{superHit.tier.icon}</div>
@@ -1138,6 +1203,7 @@ export function Arena({ id, compact }) {
         {ph === 'countdown' && <><div className="ar-dim" /><div className="ar-ann"><div><div className="big" key={left}>{left <= 3 ? (left || 'FIGHT') : fmtLeft(left)}</div><div className="sub">{left > 60 ? 'Próxima luta. Volta aqui na hora!' : 'Prepara o dedo. Escolhe teu lado.'}</div></div></div></>}
         {ph === 'fight' && sinceStart < 1.3 && <div className="ar-ann"><div className="big red">FIGHT!</div></div>}
         {ph === 'fight' && left <= 5 && left > 0 && <div className="ar-ann" style={{ alignItems: 'start', paddingTop: '6%' }}><div className="sub" style={{ color: '#ff7a1a', fontWeight: 900 }}>{rs.round < ROUNDS ? `FIM DO ROUND ${rs.round} EM ${left}` : `ÚLTIMOS ${left} SEGUNDOS`}</div></div>}
+        {ph === 'over' && <Vfx name={VFX.ko} className="ko-vid" />}
         {ph === 'over' && (
           <div className="ar-win">
             {winner ? <>
@@ -1267,6 +1333,61 @@ const DEMO_KEY = 'uft_demo_cards';
 const demoCards = () => { try { return JSON.parse(localStorage.getItem(DEMO_KEY) || '[]'); } catch { return []; } };
 const saveDemo = (cs) => { try { localStorage.setItem(DEMO_KEY, JSON.stringify([...cs.map(c => ({ ...c, demo: true, created_at: new Date().toISOString() })), ...demoCards()].slice(0, 300))); } catch { /* sem espaço */ } };
 // mão do modo treino: mostra as habilidades especiais logo de cara
+// ---- ANIMAÇÕES DE EFEITO (vídeos gerados com fundo preto, misturados em "screen" por cima da luta) ----
+const VFX = { tempo: 'tempo', lock: 'gelo', slow: 'lenta', dobro: 'x2', hit: 'impacto', divina: 'divina', ko: 'ko' };
+function Vfx({ name, className = '', loop = false, style }) {
+  if (!name) return null;
+  return <video className={`vfx ${className}`} src={`/assets/vfx/${name}.mp4`} autoPlay muted playsInline loop={loop} preload="auto" style={style} aria-hidden="true" onEnded={e => { if (!loop) e.currentTarget.style.opacity = '0'; }} onError={e => { e.currentTarget.style.display = 'none'; }} />;
+}
+
+// ---- COMBO DA CARTA DIVINA: a carta entra girando, avança no rival e solta 3 golpes ----
+const LC_HITS = [1500, 1950, 2550];
+function LegendCast({ o, side, onDone }) {
+  const [hit, setHit] = useState(0);
+  const target = side === 'b' ? 'a' : 'b';
+  const big = o.rarity === 'ultra' || !!DECK[o.card_key]?.major;
+  useEffect(() => {
+    const ts = LC_HITS.map((ms, i) => setTimeout(() => { setHit(i + 1); sfxPunch(target, i === 2 ? 1.4 : 1); if (i === 2) sfxBoom(big ? 3 : 2); }, ms));
+    ts.push(setTimeout(() => onDone?.(), 4300));
+    return () => ts.forEach(clearTimeout);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const d = DECK[o.card_key] || {};
+  const name = d.name || d.nick || rarityLabelOf(o.card_key, o.rarity);
+  return (
+    <div className={`lc to-${target} r-${o.rarity} ${hit ? 'h' + hit : ''}`} aria-hidden="true">
+      <Vfx name={VFX.divina} className="lc-aura" />
+      <div className="lc-fly"><div className="lc-card"><TarotCard o={o} /></div></div>
+      <div className="lc-name"><small>{rarityLabelOf(o.card_key, o.rarity)}</small>{name}</div>
+      {hit >= 1 && <div className="lc-hit k1"><Vfx name={VFX.hit} /><i className="lc-slash" /></div>}
+      {hit >= 2 && <div className="lc-hit k2"><Vfx name={VFX.hit} /><i className="lc-slash" /></div>}
+      {hit >= 3 && <div className="lc-hit k3"><Vfx name={big ? VFX.ko : VFX.dobro} /><i className="lc-slash" /><i className="lc-slash b" /></div>}
+      {hit >= 1 && <div key={hit} className="lc-combo">COMBO <b>x{hit}</b>{hit === 3 && <em>FINALIZAÇÃO!</em>}</div>}
+    </div>
+  );
+}
+
+// ---- MODO TESTE (só o e-mail admin): todas as cartas na mão e no álbum, sem limite de 1 por round ----
+const TEST_KEY = 'uft_testall';
+function useTestAll() {
+  const { user } = useUser();
+  const email = user?.primaryEmailAddress?.emailAddress;
+  let devAdmin = false;
+  if (import.meta.env.DEV) { try { devAdmin = localStorage.getItem('uft_testdev') === '1'; } catch { /* sem storage */ } }
+  const admin = (!!email && ADMIN_EMAILS.includes(email)) || devAdmin;
+  const [pref, setPref] = useState(() => { try { return localStorage.getItem(TEST_KEY) !== '0'; } catch { return true; } });
+  const toggle = () => setPref(v => { const n = !v; try { localStorage.setItem(TEST_KEY, n ? '1' : '0'); } catch { /* sem storage */ } return n; });
+  return { admin, on: admin && pref, toggle };
+}
+const allTestCards = (legendTier = 'ultra') => Object.keys(DECK).map(k => {
+  const d = DECK[k]; const r = d.legend ? legendTier : d.rarity;
+  return { id: 'tst-' + k + '-' + r, card_key: k, rarity: r, power: d.power, serial: 1, xp: 0, test: true };
+});
+const TEST_FILTERS = [['skill', '⚡ Com habilidade'], ['major', 'Arcanos Maiores'], ['legend', 'Lendas'], ['suit', 'Naipes'], ['exp', 'Expansão'], ['all', 'Todas']];
+const testFilter = (f) => (c) => {
+  const d = DECK[c.card_key] || {};
+  return f === 'all' ? true : f === 'skill' ? !!skillOfCard(c) : f === 'major' ? !!d.major : f === 'legend' ? !!d.legend : f === 'suit' ? !!d.suit : f === 'exp' ? !!d.exp : true;
+};
+
 const demoHand = () => ['ultra', 'lendaria', 'epica', 'rara', 'comum', 'comum'].map((r, i) => {
   const keys = poolOf(r); const k = keys[Math.floor(Math.random() * keys.length)];
   return { id: 'h' + i, card_key: k, rarity: r, power: DECK[k].power, serial: 1 + i, xp: [520, 180, 90, 0, 0, 0][i] };
@@ -1378,17 +1499,23 @@ function HandBar({ battle, side, voter, demo, round, uses, onDemoUse }) {
   const [busy, setBusy] = useState(null);
   const [msg, setMsg] = useState('');
   const [on, setOn] = useState(demo);
+  const tst = useTestAll();
+  const test = demo && tst.on;
+  const [flt, setFlt] = useState('skill');
+  const [ltier, setLtier] = useState('ultra');
   useEffect(() => { if (!demo) cardsOn().then(setOn); }, [demo]);
   useEffect(() => {
     if (!on) return;
+    if (test) { setCards(allTestCards(ltier)); return; }
     if (demo) { setCards(demoHand()); return; }
     cardsApi(`?wallet=${walletToken()}`).then(j => setCards((j.cards || []).filter(c => !c.market_listing_id))).catch(() => setCards([]));
-  }, [on, demo, battle?.id]);
+  }, [on, demo, test, ltier, battle?.id]);
   if (!on || !cards) return null;
   const mineUses = (uses || []).filter(u => u.sid === sid);
-  const usedNow = mineUses.some(u => u.round === round);
-  const usedIds = new Set(mineUses.map(u => u.owned_id).filter(Boolean));
-  const hand = [...cards].sort((x, y) => (RAR_ORDER.indexOf(x.rarity) - RAR_ORDER.indexOf(y.rarity)) || ((y.xp || 0) - (x.xp || 0))).slice(0, 10);
+  const usedNow = !test && mineUses.some(u => u.round === round);
+  const usedIds = new Set(test ? [] : mineUses.map(u => u.owned_id).filter(Boolean));
+  const sorted = [...cards].sort((x, y) => (RAR_ORDER.indexOf(x.rarity) - RAR_ORDER.indexOf(y.rarity)) || ((y.xp || 0) - (x.xp || 0)));
+  const hand = test ? sorted.filter(testFilter(flt)) : sorted.slice(0, 10);
   const use = async (c) => {
     if (usedNow) { setMsg(`Tu já jogou tua carta do round ${round}. Espera o próximo!`); return; }
     setBusy(c.id); setMsg('');
@@ -1404,6 +1531,7 @@ function HandBar({ battle, side, voter, demo, round, uses, onDemoUse }) {
       }
       setCards(cs => cs.map(x => x.id === c.id ? { ...x, xp: (x.xp || 0) + XP_PER_USE } : x));
       if (DECK[c.card_key]?.major) window.dispatchEvent(new CustomEvent('uft-major', { detail: c }));
+      else if (DECK[c.card_key]?.legend || c.rarity === 'ultra' || c.rarity === 'lendaria') window.dispatchEvent(new CustomEvent('uft-divine', { detail: { card: c, side } }));
       trackAction('uft_card_use', c.rarity);
     } catch (e) { setMsg(e.message); }
     setBusy(null);
@@ -1415,6 +1543,14 @@ function HandBar({ battle, side, voter, demo, round, uses, onDemoUse }) {
         <small>{usedNow ? `✔ carta do round ${round} jogada · a próxima libera no round ${Math.min(ROUNDS, round + 1)}` : '1 carta por round · Lendárias e Ultras têm habilidade especial'}</small>
         <Link to="/uft/album">álbum</Link>
       </div>
+      {test && (
+        <div className="tst-bar">
+          <b>🧪 MODO TESTE</b>
+          {TEST_FILTERS.map(([k, l]) => <button key={k} className={flt === k ? 'on' : ''} onClick={() => setFlt(k)}>{l} <span>{cards.filter(testFilter(k)).length}</span></button>)}
+          <label>Lendas como <select value={ltier} onChange={e => setLtier(e.target.value)}>{['rara', 'epica', 'lendaria', 'ultra'].map(t => <option key={t} value={t}>{rarityLabelOf('l-x', t)}</option>)}</select></label>
+          <small>sem limite de carta por round · só tu vê isso</small>
+        </div>
+      )}
       {hand.length === 0 ? <p className="uft-muted" style={{ margin: 0, fontSize: '.85rem' }}>Tu ainda não tem cartas. Bate nessa luta e abre o pacote no final!</p> : (
         <div className={`hand-row ${usedNow ? 'locked' : ''}`}>
           {hand.map((c, i) => {
@@ -1439,10 +1575,12 @@ export function UFTAlbum({ Header }) {
   const [on, setOn] = useState(null);
   const [f, setF] = useState('todas');
   const [sel, setSel] = useState(null);
+  const tst = useTestAll();
   useEffect(() => { cardsOn().then(o => { setOn(o); const d = demoCards(); if (o) cardsApi(`?wallet=${walletToken()}`).then(j => setCards([...(j.cards || []), ...d])).catch(() => setCards(d)); else setCards(d); }); }, []);
-  const list = (cards || []).filter(c => f === 'todas' || c.rarity === f).sort((x, y) => RAR_ORDER.indexOf(x.rarity) - RAR_ORDER.indexOf(y.rarity));
-  const cnt = (r) => (cards || []).filter(c => c.rarity === r).length;
-  const majors = new Set((cards || []).filter(c => DECK[c.card_key]?.major).map(c => c.card_key));
+  const view = cards && tst.on ? [...cards, ...allTestCards('ultra')] : cards;
+  const list = (view || []).filter(c => f === 'todas' || c.rarity === f).sort((x, y) => RAR_ORDER.indexOf(x.rarity) - RAR_ORDER.indexOf(y.rarity));
+  const cnt = (r) => (view || []).filter(c => c.rarity === r).length;
+  const majors = new Set((view || []).filter(c => DECK[c.card_key]?.major).map(c => c.card_key));
   return (
     <Shell Header={Header}>
       <section className="h3" style={{ minHeight: 'auto', paddingBottom: '3rem' }}>
@@ -1452,31 +1590,31 @@ export function UFTAlbum({ Header }) {
           <h1 className="h3-logo" style={{ fontSize: 'clamp(3.5rem,10vw,7rem)' }}>ÁLBUM</h1>
           <div className="h3-sub" style={{ fontSize: 'clamp(.8rem,1.8vw,1.1rem)' }}>Arcanos da Tinta</div>
           <div className="alb-stats">
-            <div><b>{(cards || []).length}</b><small>cartas</small></div>
+            <div><b>{(view || []).length}</b><small>cartas</small></div>
             <div><b>{majors.size}/22</b><small>arcanos maiores</small></div>
             <div><b style={{ color: '#ffcc0d' }}>{cnt('lendaria') + cnt('ultra')}</b><small>lendárias+</small></div>
           </div>
-          <div style={{ marginTop: '1rem' }}><Link className="btn3" to="/uft/market">💰 Vender minhas cartas</Link></div>
+          <div style={{ marginTop: '1rem', display: 'flex', gap: '.6rem', justifyContent: 'center', flexWrap: 'wrap' }}><Link className="btn3" to="/uft/market">💰 Vender minhas cartas</Link>{tst.admin && <><button className="btn3 ghost" onClick={tst.toggle}>🧪 Modo teste: {tst.on ? 'LIGADO' : 'desligado'}</button>{tst.on && <Link className="btn3 ghost" to="/uft/b/demo">⚔️ Testar efeitos na luta treino</Link>}</>}</div>
         </div>
       </section>
       <div className="uft-wrap" style={{ paddingBottom: '5rem' }}>
         {on === false && <div className="uft-note" style={{ marginTop: '1.5rem' }}>As cartas do modo treino ficam salvas só neste aparelho. Os pacotes valendo abrem em breve: cada luta ao vivo que você bater rende um pacote.</div>}
         <div className="sx" style={{ marginTop: '2.5rem' }}><div><small>Coleção · 100 arcanos + {LEGEND_KEYS.length} lendas da tinta</small><h2>Os 22 Arcanos Maiores</h2></div></div>
         <div className="alb-majors">
-          {Array.from({ length: 22 }, (_, n) => { const k = 'm' + n, own = (cards || []).find(c => c.card_key === k); return <div key={k} className={`alb-m ${own ? 'on' : ''}`} onClick={() => own && setSel(own)}>{own ? <TarotCard o={own} small /> : <div className="alb-lock"><CardBack label={DECK[k].num} /></div>}</div>; })}
+          {Array.from({ length: 22 }, (_, n) => { const k = 'm' + n, own = (view || []).find(c => c.card_key === k); return <div key={k} className={`alb-m ${own ? 'on' : ''}`} onClick={() => own && setSel(own)}>{own ? <TarotCard o={own} small /> : <div className="alb-lock"><CardBack label={DECK[k].num} /></div>}</div>; })}
         </div>
-        <div className="sx" style={{ marginTop: '2.5rem' }}><div><small>Raras · tatuadores do portal Mestres da Tattoo</small><h2>Lendas da Tinta <span style={{ color: '#ffcc0d', fontSize: '.6em' }}>{LEGEND_KEYS.filter(k => (cards || []).some(c => c.card_key === k)).length}/{LEGEND_KEYS.length}</span></h2></div></div>
+        <div className="sx" style={{ marginTop: '2.5rem' }}><div><small>Raras · tatuadores do portal Mestres da Tattoo</small><h2>Lendas da Tinta <span style={{ color: '#ffcc0d', fontSize: '.6em' }}>{LEGEND_KEYS.filter(k => (view || []).some(c => c.card_key === k)).length}/{LEGEND_KEYS.length}</span></h2></div></div>
         <div className="alb-majors alb-legends">
-          {LEGEND_KEYS.map(k => { const own = (cards || []).find(c => c.card_key === k); return <div key={k} className={`alb-m ${own ? 'on' : ''}`} onClick={() => own && setSel(own)} title={own ? DECK[k].name : '???'}>{own ? <TarotCard o={own} small /> : <div className="alb-lock"><CardBack label="★" /></div>}</div>; })}
+          {LEGEND_KEYS.map(k => { const own = (view || []).find(c => c.card_key === k); return <div key={k} className={`alb-m ${own ? 'on' : ''}`} onClick={() => own && setSel(own)} title={own ? DECK[k].name : '???'}>{own ? <TarotCard o={own} small /> : <div className="alb-lock"><CardBack label="★" /></div>}</div>; })}
         </div>
         <div className="alb-tabs">
-          {['todas', ...RAR_ORDER].map(r => <button key={r} className={`alb-tab ${f === r ? 'on' : ''} ${r !== 'todas' ? 'r-' + r : ''}`} onClick={() => setF(r)}>{r === 'todas' ? 'Todas' : RARITY[r].label} <span>{r === 'todas' ? (cards || []).length : cnt(r)}</span></button>)}
+          {['todas', ...RAR_ORDER].map(r => <button key={r} className={`alb-tab ${f === r ? 'on' : ''} ${r !== 'todas' ? 'r-' + r : ''}`} onClick={() => setF(r)}>{r === 'todas' ? 'Todas' : RARITY[r].label} <span>{r === 'todas' ? (view || []).length : cnt(r)}</span></button>)}
         </div>
         {cards === null ? <p>Carregando...</p> : list.length === 0 ? (
           <div className="poster" style={{ minHeight: 360 }}>
             <Stage />
             <div className="poster-txt" style={{ marginTop: 0 }}>
-              <h3>{cards.length ? 'Nenhuma carta dessa raridade ainda' : 'Teu álbum tá vazio'}</h3>
+              <h3>{view.length ? 'Nenhuma carta dessa raridade ainda' : 'Teu álbum tá vazio'}</h3>
               <p>Cada luta que você bate rende um pacote com 5 cartas de tarô. Quanto mais você bate, e se apoiar quem vence, mais chance de vir um Arcano Maior.</p>
               <Link className="btn3" to="/uft">Ir pro ringue</Link>
             </div>
@@ -2066,6 +2204,7 @@ export function UFTLive({ Header }) {
               {onAir.length ? `${onAir.length} luta${onAir.length > 1 ? 's' : ''} ao vivo agora` : 'Aguardando a próxima luta'}
             </span>
             {isAdmin && <Link className="uft-btn ghost sm" to="/uft/estudio">📡 Estúdio</Link>}
+            {isAdmin && <Link className="uft-btn ghost sm" to="/uft/b/demo">🧪 Testar todas as cartas</Link>}
           </div>
         </div>
       </section>
