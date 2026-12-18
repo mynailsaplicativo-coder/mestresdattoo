@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto';
-import { hasDb, hashToken, sb, rpc } from './_uft.js';
+import { hasDb, hashToken, sb, rpc, rewardRefs, refCodeOk, REF_RULES } from './_uft.js';
 import { BY_RARITY, LEGENDS_BY_RARITY, LEGEND_CHANCE, POWER } from '../src/uftDeck.js';
 import { XP_PER_USE } from '../src/uftRules.js';
 
@@ -26,6 +26,16 @@ const roll = (luck = 0, bump = false) => {
 const clean = (rows) => (rows || []).map(({ token_hash, ...r }) => r);
 const owned = async (query) => clean(await sb(`uft_owned?${query}&select=*`));
 const pickKey = (r) => { const L = LEGENDS_BY_RARITY[r]; const k = L?.length && randomInt(0, 100) < (LEGEND_CHANCE[r] || 0) ? L : BY_RARITY[r]; return k[randomInt(0, k.length)]; };
+const newCode = () => Array.from({ length: 8 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[randomInt(0, 31)]).join('');
+async function myCode(hash) {
+  const [c] = await sb(`uft_ref_codes?token_hash=eq.${hash}&select=code`);
+  if (c) return c.code;
+  for (let i = 0; i < 4; i++) {
+    try { const [n] = await sb('uft_ref_codes', { method: 'POST', body: JSON.stringify([{ code: newCode(), token_hash: hash }]) }); if (n) return n.code; }
+    catch { const [again] = await sb(`uft_ref_codes?token_hash=eq.${hash}&select=code`); if (again) return again.code; }
+  }
+  throw new Error('Não deu pra criar teu link agora.');
+}
 const missingFn = (e) => /PGRST202|Could not find the function|function .* does not exist|schema cache/i.test(String(e?.message || e));
 
 export default async function handler(req, res) {
@@ -34,6 +44,15 @@ export default async function handler(req, res) {
     if (req.method === 'GET' && req.query.ping) return res.json({ on: hasDb() });
     if (!hasDb()) return res.status(503).json({ error: 'Cards ainda não ativados.' });
     const body = req.method === 'POST' ? (typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {})) : req.query;
+    // placar de quem mais convidou (público, sem dado pessoal)
+    if (req.method === 'GET' && body.reftop) {
+      try {
+        const rows = await sb('uft_ref_top?select=inviter_hash,artists,fans,nick&limit=200');
+        const top = (rows || []).map(r => ({ name: r.nick || 'Torcedor ' + r.inviter_hash.slice(0, 4).toUpperCase(), artists: Number(r.artists), fans: Number(r.fans), pts: Number(r.artists) * 5 + Number(r.fans) }))
+          .sort((a, b) => b.pts - a.pts).slice(0, 10);
+        return res.json({ top, rules: REF_RULES });
+      } catch { return res.json({ top: [], rules: REF_RULES }); }
+    }
     const hash = hashToken(body.wallet);
     if (!hash) return res.status(400).json({ error: 'Coleção inválida.' });
 
@@ -41,6 +60,12 @@ export default async function handler(req, res) {
       if (body.pack) {
         const [p] = await sb(`uft_packs?battle_id=eq.${encodeURIComponent(body.pack)}&token_hash=eq.${hash}&select=id`);
         return res.json({ opened: !!p });
+      }
+      if (body.ref) {
+        const code = await myCode(hash);
+        const st = await rewardRefs(hash).catch(() => ({ artist: 0, fan: 0, rewards: [] }));
+        const got = await sb(`uft_ref_rewards?inviter_hash=eq.${hash}&select=kind`).catch(() => []);
+        return res.json({ code, artists: st.artist, fans: st.fan, cards_won: (got || []).length, new_rewards: st.rewards, rules: REF_RULES });
       }
       if (body.uses) {
         try {
@@ -78,7 +103,30 @@ export default async function handler(req, res) {
         method: 'POST',
         body: JSON.stringify([{ token_hash: hash, card_key: key, pack_id: pack.id, rarity: r.id, power: POWER[r.id], serial: randomInt(1, 10000) }]),
       });
-      return res.json({ cards: await owned(`pack_id=eq.${pack.id}&order=id`) });
+      // torcida do vencedor: carta bônus
+      if (win && fav === win) {
+        const r2 = roll(luck * .5);
+        await sb('uft_owned', { method: 'POST', body: JSON.stringify([{ token_hash: hash, card_key: pickKey(r2.id), pack_id: pack.id, rarity: r2.id, power: POWER[r2.id], serial: randomInt(1, 10000) }]) });
+      }
+      // veio pelo link de alguém? conta 1 torcedor convidado (só no 1º pacote dessa pessoa)
+      if (refCodeOk(body.ref)) {
+        try {
+          const [c] = await sb(`uft_ref_codes?code=eq.${body.ref}&select=token_hash`);
+          if (c && c.token_hash !== hash) {
+            await sb('uft_referrals', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify([{ invitee_hash: hash, inviter_hash: c.token_hash, kind: 'fan' }]) });
+            await rewardRefs(c.token_hash);
+          }
+        } catch { /* convite é bônus, não trava o pacote */ }
+      }
+      return res.json({ cards: await owned(`pack_id=eq.${pack.id}&order=id`), bonus: !!(win && fav === win) });
+    }
+
+    // ---------------- GUARDAR NA COLEÇÃO (não usa mais, pode vender e trocar) ----------------
+    if (body.action === 'keep') {
+      const ids = [...new Set((body.owned_ids || []).map(Number).filter(Boolean))].slice(0, 50);
+      if (!ids.length) return res.status(400).json({ error: 'Pedido inválido.' });
+      const n = await rpc('uft_card_keep', { p_hash: hash, p_ids: ids });
+      return res.json({ kept: n });
     }
 
     // ---------------- USAR CARTA NO ROUND ----------------
@@ -89,12 +137,14 @@ export default async function handler(req, res) {
         p_voter: String(body.voter || 'Anônimo').slice(0, 40), p_sid: String(body.sid || '').slice(0, 40),
       };
       try {
-        const out = await rpc('uft_cast_card', args);
+        const out = await rpc('uft_cast_once', args);
         return res.json(out || { power: 0 });
       } catch (e) {
         const msg = String(e.message || '');
         if (/carta_usada|duplicate key/i.test(msg)) return res.status(409).json({ error: 'Essa carta já foi jogada neste round. Espera o próximo round!' });
         if (/luta_fechada|fora_do_round/.test(msg)) return res.status(409).json({ error: 'A luta já acabou ou o round virou. Tenta na próxima.' });
+        if (/carta_gasta/.test(msg)) return res.status(409).json({ error: 'Essa carta já foi usada. Ela fica no álbum como obtida.' });
+        if (/carta_guardada/.test(msg)) return res.status(409).json({ error: 'Essa carta está guardada na coleção: dá pra vender ou trocar, mas não usar.' });
         if (/carta_invalida/.test(msg)) return res.status(404).json({ error: 'Essa carta não está na tua coleção.' });
         if (!missingFn(e)) throw e;
         // fallback: banco ainda sem a migração nova. Mantém a carta funcionando como antes (1x por dia).

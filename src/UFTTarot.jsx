@@ -139,7 +139,7 @@ const Sigil = ({ seed }) => {
 
 // imagens realistas geradas (quando existirem em /assets/tarot/<key>.webp)
 // Cartas com arte própria (as outras usam a arte do naipe)
-export const ART_IMG = new Set(["agulhas-10", "agulhas-2", "agulhas-3", "agulhas-4", "agulhas-5", "agulhas-6", "agulhas-7", "agulhas-8", "agulhas-9", "agulhas-as", "agulhas-cavaleiro", "agulhas-rainha", "agulhas-rei", "agulhas-valete", "m0", "m1", "m10", "m11", "m12", "m13", "m14", "m15", "m16", "m17", "m18", "m19", "m2", "m20", "m21", "m3", "m4", "m5", "m6", "m7", "m8", "m9", "maquinas-10", "maquinas-2", "maquinas-3", "maquinas-4", "maquinas-5", "maquinas-6", "maquinas-7", "maquinas-8", "maquinas-9", "maquinas-as", "maquinas-cavaleiro", "maquinas-rainha", "maquinas-rei", "maquinas-valete", "peles-10", "peles-2", "peles-3", "peles-4", "peles-5", "peles-6", "peles-7", "peles-8", "peles-9", "peles-as", "peles-cavaleiro", "peles-rainha", "peles-rei", "peles-valete", "s-agulhas", "s-maquinas", "s-peles", "s-tintas", "tintas-10", "tintas-2", "tintas-3", "tintas-4", "tintas-5", "tintas-6", "tintas-7", "tintas-8", "tintas-9", "tintas-as", "tintas-cavaleiro", "tintas-rainha", "tintas-rei", "tintas-valete", "x0", "x1", "x10", "x11", "x12", "x13", "x14", "x15", "x16", "x17", "x18", "x19", "x2", "x20", "x21", "x3", "x4", "x5", "x6", "x7", "x8", "x9"]);
+export const ART_IMG = new Set(["f-t1", "agulhas-10", "agulhas-2", "agulhas-3", "agulhas-4", "agulhas-5", "agulhas-6", "agulhas-7", "agulhas-8", "agulhas-9", "agulhas-as", "agulhas-cavaleiro", "agulhas-rainha", "agulhas-rei", "agulhas-valete", "m0", "m1", "m10", "m11", "m12", "m13", "m14", "m15", "m16", "m17", "m18", "m19", "m2", "m20", "m21", "m3", "m4", "m5", "m6", "m7", "m8", "m9", "maquinas-10", "maquinas-2", "maquinas-3", "maquinas-4", "maquinas-5", "maquinas-6", "maquinas-7", "maquinas-8", "maquinas-9", "maquinas-as", "maquinas-cavaleiro", "maquinas-rainha", "maquinas-rei", "maquinas-valete", "peles-10", "peles-2", "peles-3", "peles-4", "peles-5", "peles-6", "peles-7", "peles-8", "peles-9", "peles-as", "peles-cavaleiro", "peles-rainha", "peles-rei", "peles-valete", "s-agulhas", "s-maquinas", "s-peles", "s-tintas", "tintas-10", "tintas-2", "tintas-3", "tintas-4", "tintas-5", "tintas-6", "tintas-7", "tintas-8", "tintas-9", "tintas-as", "tintas-cavaleiro", "tintas-rainha", "tintas-rei", "tintas-valete", "x0", "x1", "x10", "x11", "x12", "x13", "x14", "x15", "x16", "x17", "x18", "x19", "x2", "x20", "x21", "x3", "x4", "x5", "x6", "x7", "x8", "x9"]);
 
 // Cartas de naipe sem ilustração própria ainda: cada uma ganha um desenho diferente
 // (recorte, espelho e tom do naipe). Quando chegar a arte própria, é só pôr o webp e o nome em ART_IMG.
@@ -249,7 +249,7 @@ export function TarotCard({ o, small, dim, onClick, idle, showValue }) {
   const R = RARITY[o.rarity] || RARITY.comum;
   const fin = finishOf(o);
   const legend = !!c.legend;
-  const full = fin === 'rara' || legend;
+  const full = fin === 'rara' || legend || !!c.founder;
   const lvl = cardLevel(o);
   const pw = cardPower(o);
   const sk = skillInfo(o);
@@ -277,11 +277,12 @@ export function TarotCard({ o, small, dim, onClick, idle, showValue }) {
         {!full ? <div className="tt-art"><div className="tt-par"><TarotArt card={o.card_key} id={o.id} /></div></div> : <div className="tt-spacer" />}
         <div className="tt-name">{c.name}</div>
         {!small && <div className="tt-msg">“{c.msg}”</div>}
-        <div className="tt-fn"><b>{c.fn}</b><span>+{pw} golpes{lvl > 1 ? ` · Nv ${lvl}` : ''}</span></div>
-        {sk && <div className="tt-skill" title={sk.desc}><Ic n={ICON_OF[sk.id] || 'raio'} /> {sk.short} · {sk.durationSec}s</div>}
+        <div className="tt-fn"><b>{c.fn}</b><span>{c.founder ? 'só coleção · não entra em luta' : `+${pw} golpes${lvl > 1 ? ` · Nv ${lvl}` : ''}`}</span></div>
+        {sk && !c.founder && <div className="tt-skill" title={sk.desc}><Ic n={ICON_OF[sk.id] || 'raio'} /> {sk.short} · {sk.durationSec}s</div>}
         {showValue && <div className="tt-value">{brl(val)}</div>}
         <div className="tt-foot"><span>{[c.sub || suit?.name || R.label, suit?.el].filter(Boolean).join(' · ')}</span><span>{'✦'.repeat(R.stars)}</span></div>
         {legend ? <div className="dv-seal"><b>✦ CARTA DIVINA</b><span>{LEGEND_TIER_LABEL[o.rarity] || 'Lendária'}</span></div>
+          : c.founder ? <div className="tt-badge tt-founder">Nº {String(o.serial || 0).padStart(3, '0')}/100</div>
           : FINISH[fin].label && !small && <div className="tt-badge">{FINISH[fin].label}</div>}
         <i className="tt-foil" /><i className="tt-glare" /><i className="tt-sweep" />
       </div>
@@ -540,6 +541,7 @@ export const TAROT_CSS = `
 .tt.full .tt-msg{color:#fff}.tt.full .tt-fn{background:rgba(0,0,0,.55);backdrop-filter:blur(3px)}
 .tt.full.sm .tt-name{font-size:.55rem}
 .tt-badge{position:absolute;top:10px;right:10px;z-index:7;transform:translateZ(36px)!important;font-family:Oswald,sans-serif;font-weight:700;font-size:.55rem;letter-spacing:.14em;text-transform:uppercase;padding:.15rem .45rem;border-radius:999px;color:#1a0d04;background:linear-gradient(90deg,#fff2c4,#e9b75a,#fff2c4);background-size:200% 100%;animation:tt-badge 2.4s linear infinite;box-shadow:0 2px 8px rgba(0,0,0,.6)}
+.tt-badge.tt-founder{background:linear-gradient(90deg,#7a4a06,#ffcc0d,#fff3c4,#ffcc0d,#7a4a06);color:#1a0f00;text-shadow:none}
 .tt.f-prisma .tt-badge,.tt.f-rara .tt-badge{background:linear-gradient(90deg,#ff2fd0,#ffd76a,#38e1ff,#ff2fd0);background-size:300% 100%;color:#fff;text-shadow:0 1px 2px #000}
 @keyframes tt-badge{to{background-position:-200% 0}}
 .tt.full .tt-num{top:10px;left:16px;transform:translateZ(30px)!important}

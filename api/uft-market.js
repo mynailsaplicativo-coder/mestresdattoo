@@ -107,9 +107,11 @@ export default async function handler(req, res) {
       const price = Math.round(Number(body.price_brl_cents));
       if (!ids.length || !price) return bad(res, 400, 'Pedido inválido.');
 
-      const cards = await sb(`uft_owned?id=in.(${ids.join(',')})&token_hash=eq.${hash}&select=id,card_key,rarity,market_listing_id`);
+      const cards = await sb(`uft_owned?id=in.(${ids.join(',')})&token_hash=eq.${hash}&select=*`);
       if ((cards || []).length !== ids.length) return bad(res, 404, 'Alguma dessas cartas não está na tua coleção.');
       if (cards.some(c => c.market_listing_id)) return bad(res, 409, 'Uma dessas cartas já está à venda. Cancela o anúncio antigo primeiro.');
+      if (cards.some(c => c.state === 'used')) return bad(res, 409, 'Carta usada fica no álbum como obtida: não dá pra vender.');
+      if (cards.some(c => c.trade_id)) return bad(res, 409, 'Uma dessas cartas está numa troca aberta.');
 
       const rarities = [...new Set(cards.map(c => c.rarity))];
       if (rarities.length > 1) return bad(res, 400, 'Todas as cartas do lote precisam ser da mesma raridade.');
@@ -140,7 +142,8 @@ export default async function handler(req, res) {
         method: 'POST',
         body: JSON.stringify(ids.map(owned_id => ({ listing_id: listing.id, owned_id }))),
       });
-      await sb(`uft_owned?id=in.(${ids.join(',')})`, { method: 'PATCH', body: JSON.stringify({ market_listing_id: listing.id }) });
+      // anunciar = guardar na coleção (a carta não pode mais ser usada em luta)
+      await sb(`uft_owned?id=in.(${ids.join(',')})`, { method: 'PATCH', body: JSON.stringify({ market_listing_id: listing.id, ...('state' in cards[0] ? { state: 'kept' } : {}) }) });
 
       return res.json({ listing: { ...listing, cards_count: n } });
     }

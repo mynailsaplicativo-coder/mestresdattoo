@@ -12,7 +12,7 @@ import { DECK, BY_RARITY, LEGENDS_BY_RARITY, LEGEND_CHANCE, rarityLabelOf } from
 const LEGEND_KEYS = Object.keys(DECK).filter(k => DECK[k].legend);
 const isEpicDraw = (o) => { const c = DECK[o?.card_key]; return !!c && (c.major || c.legend || o.rarity === 'lendaria' || o.rarity === 'ultra'); };
 const poolOf = (r) => (LEGENDS_BY_RARITY[r]?.length && Math.random() * 100 < (LEGEND_CHANCE[r] || 0) ? LEGENDS_BY_RARITY[r] : BY_RARITY[r]);
-import { SEASON_ENTRY_CENTS as SEASON_ENTRY_CENTS_UI, roundStateAt, resultOf, effectsAt, tapMultiplier, skillOfCard, skillDurationFor, cardLevel, SKILLS, ROUNDS, XP_PER_USE, xpState, skillEffectLabel, cardValue } from './uftRules';
+import { SEASON_ENTRY_CENTS as SEASON_ENTRY_CENTS_UI, roundStateAt, resultOf, effectsAt, tapMultiplier, skillOfCard, skillDurationFor, cardLevel, SKILLS, ROUNDS, skillEffectLabel, cardValue } from './uftRules';
 
 const ADMIN_EMAILS = ['yurilojavirtual@gmail.com'];
 const COUNTDOWN_SEC = 15;          // contagem antes da luta começar
@@ -32,6 +32,10 @@ let boostPing = null;
 const boostsOn = () => (boostPing ||= fetch('/api/uft-pay?ping=1').then(r => r.ok ? r.json() : { on: false }).then(j => !!j.on).catch(() => false));
 // Carteira de Tinta: token secreto que fica só neste navegador (1 Tinta = R$ 0,01)
 const walletToken = () => { try { let t = localStorage.getItem('uft_wallet'); if (!t) { t = (crypto.randomUUID() + crypto.randomUUID()).replace(/-/g, ''); localStorage.setItem('uft_wallet', t); } return t; } catch { return ''; } };
+// link de convite: guarda o código de quem convidou (só o primeiro)
+const REF_KEY = 'uft_ref';
+try { const c = new URLSearchParams(window.location.search).get('c'); if (c && /^[a-z0-9]{6,12}$/.test(c) && !localStorage.getItem(REF_KEY)) localStorage.setItem(REF_KEY, c); } catch { /* sem storage */ }
+const myRef = () => { try { return localStorage.getItem(REF_KEY) || undefined; } catch { return undefined; } };
 const brl = (tinta) => (tinta / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const PACKS = [{ id: 'p5', value: 'R$ 5', credits: 500 }, { id: 'p10', value: 'R$ 10', credits: 1100, tag: '+10% bônus' }, { id: 'p20', value: 'R$ 20', credits: 2400, tag: '+20% bônus' }];
 async function payApi(q, body) {
@@ -433,6 +437,19 @@ const CSS = `
 .po-form{display:grid;gap:.55rem;text-align:left}.po-form label{display:grid;gap:.25rem;font-size:.74rem;font-weight:800;color:rgba(255,255,255,.7)}.po-val{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap}.po-val .uft-in{flex:1;min-width:120px}
 .po-hist{margin-top:1rem;text-align:left;display:grid;gap:.35rem}.po-hist small{font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.5);font-weight:800}.po-hist>div{display:grid;grid-template-columns:1fr auto;gap:.1rem .6rem;font-size:.8rem;padding:.45rem .6rem;border-radius:8px;background:rgba(255,255,255,.04)}.po-hist em{grid-column:1/-1;font-style:normal;font-weight:800;font-size:.74rem}
 .po-admin{margin-top:1rem;border-color:rgba(91,227,138,.35)}.po-ahead{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin-bottom:.7rem}.po-ahead b{margin-right:auto}.po-list{display:grid;gap:.5rem}.po-row{display:flex;gap:.7rem;justify-content:space-between;align-items:center;flex-wrap:wrap;padding:.7rem;border-radius:10px;background:rgba(255,255,255,.04);font-size:.84rem}.po-row em{font-style:normal;font-weight:800}.po-row span{color:rgba(255,255,255,.75);word-break:break-all}.po-row small{color:rgba(255,255,255,.45)}.po-btns{display:flex;gap:.4rem}.po-prize{margin-top:1rem;padding-top:.8rem;border-top:1px solid rgba(255,255,255,.1);display:grid;gap:.45rem}
+.hand-st{margin-top:.3rem;text-align:center;font-size:.6rem;font-weight:900;letter-spacing:.12em;color:#ffcc0d}.hand-c.used .hand-st{color:rgba(255,255,255,.45)}.hand-c.used .tt{filter:grayscale(.9) brightness(.55)}
+.alb-st{display:inline-block;margin-top:.35rem;padding:.18rem .55rem;border-radius:999px;font-size:.66rem;font-weight:900;letter-spacing:.06em;border:1px solid currentColor}.alb-st.st-hand{color:#7fd1ff}.alb-st.st-kept{color:#ffcc0d}.alb-st.st-used{color:rgba(255,255,255,.5)}
+.alb-c.st-used .tt{filter:grayscale(.85) brightness(.6)}.alb-c{text-align:center}
+.alb-act{margin-top:.8rem;display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;align-items:center;text-align:center}.alb-act small{width:100%;color:rgba(255,255,255,.65)}
+.alb-rules{margin-top:2rem;display:grid;gap:.4rem;padding:1rem 1.2rem;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,204,13,.2);font-size:.86rem}.alb-rules span{display:flex;gap:.55rem;align-items:center;color:rgba(255,255,255,.8)}.alb-rules i{width:10px;height:10px;border-radius:50%;flex-shrink:0}.alb-rules i.st-hand{background:#7fd1ff}.alb-rules i.st-kept{background:#ffcc0d}.alb-rules i.st-used{background:rgba(255,255,255,.4)}
+.alb-founder{margin-top:2.5rem;display:flex;gap:1.5rem;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:1.4rem;border-radius:18px;border:2px solid #ffcc0d;background:radial-gradient(circle at 80% 50%,rgba(255,204,13,.22),transparent 60%),linear-gradient(135deg,#1a1005,#060504);box-shadow:0 0 40px rgba(255,204,13,.18)}.alb-founder small{color:#ffcc0d;font-weight:900;letter-spacing:.16em;text-transform:uppercase;font-size:.7rem}.alb-founder h2{font-family:Anton,Impact,sans-serif;font-size:clamp(2rem,6vw,3.2rem);margin:.2rem 0;color:#fff}.alb-founder p{margin:0;color:rgba(255,255,255,.75);max-width:420px}
+.inv{display:grid;gap:.8rem;border-color:rgba(255,204,13,.35)}.inv-h{display:flex;gap:.8rem;align-items:flex-start}.inv-h .uic{width:3rem;height:3rem;flex-shrink:0}.inv-h>div>b{display:block;font-family:Anton,Impact,sans-serif;font-size:1.5rem;letter-spacing:.02em}.inv-h small b{color:#ffcc0d}.inv-h small{color:rgba(255,255,255,.72);font-size:.85rem;line-height:1.45}.inv-btns{display:flex;gap:.5rem;flex-wrap:wrap}
+.inv-st{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}.inv-st div{text-align:center;padding:.6rem;border-radius:10px;background:rgba(255,255,255,.04)}.inv-st b{display:block;font-family:Anton,Impact,sans-serif;font-size:1.7rem;color:#ffcc0d}.inv-st small{font-size:.68rem;color:rgba(255,255,255,.6);text-transform:uppercase;letter-spacing:.1em;font-weight:800}
+.inv-top{display:grid;gap:.3rem}.inv-top small{font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.55);font-weight:800}.inv-top div{display:flex;justify-content:space-between;gap:.6rem;padding:.45rem .7rem;border-radius:8px;background:rgba(255,255,255,.04);font-size:.86rem}.inv-top em{font-style:normal;color:rgba(255,255,255,.6)}
+.ss-founder{display:flex;gap:.6rem;align-items:center;margin:0 0 1rem;padding:.7rem .9rem;border-radius:12px;background:rgba(255,204,13,.1);border:1px solid rgba(255,204,13,.35);font-size:.92rem}.ss-founder .uic{width:2.2rem;height:2.2rem;flex-shrink:0}
+.tr-box{display:grid;gap:.8rem}.tr-box h3{font-family:Anton,Impact,sans-serif;font-size:1.5rem;margin:.4rem 0 0;letter-spacing:.02em}.tr-stat{display:inline-block;justify-self:start;padding:.3rem .8rem;border-radius:999px;background:rgba(255,204,13,.12);color:#ffcc0d;font-weight:900;font-size:.8rem}.tr-note{margin:0;font-style:italic;color:rgba(255,255,255,.8)}
+.tr-pick,.tr-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:.7rem}.tr-c{position:relative;cursor:pointer;border-radius:10px;padding:4px;border:2px solid transparent;transition:transform .15s,border-color .15s;text-align:center}.tr-pick .tr-c:hover{transform:translateY(-3px)}.tr-c.on{border-color:#ffcc0d;box-shadow:0 0 18px rgba(255,204,13,.4)}.tr-row .tr-c{cursor:default}.tr-st{display:block;font-size:.6rem;font-weight:800;color:rgba(255,255,255,.55);margin-top:.25rem}
+.tr-item{display:flex;justify-content:space-between;gap:.6rem;padding:.7rem .9rem;border-radius:10px;background:rgba(255,255,255,.04);color:#fff;text-decoration:none}.tr-item em{font-style:normal;color:#ffcc0d;font-weight:800;font-size:.85rem}
 .bm-bg{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.8);backdrop-filter:blur(6px);display:grid;place-items:center;padding:1rem}
 .bm{position:relative;width:min(440px,100%);max-height:92vh;overflow:auto;background:linear-gradient(180deg,#14141a,#08080b);border:2px solid #ffcc0d;border-radius:18px;padding:1.4rem;text-align:center;box-shadow:0 0 70px rgba(255,204,13,.25);animation:ar-slam .35s both}
 .bm h3{font-family:Anton,Impact,sans-serif;font-size:2.2rem;margin:.2rem 0;letter-spacing:.03em;color:#ffcc0d}
@@ -1233,6 +1250,7 @@ export function Arena({ id, compact }) {
             <p>{rounds ? `Rounds ${match.roundWins.a} x ${match.roundWins.b} · ` : ''}{score.a.toLocaleString('pt-BR')} x {score.b.toLocaleString('pt-BR')} golpes · {score.voters} pessoas na luta</p>
             <button className="ar-pack" onClick={() => setPackOpen(true)}><Ic n="cartas" /> {packTaken(b) ? 'Ver a carta que tirei' : 'Abrir meu pacote de cartas'}</button>
             <button className="uft-btn ghost sm" onClick={share} style={{ pointerEvents: 'auto' }}><Share2 size={13} /> Compartilhar resultado</button>
+            <button className="uft-btn sm" style={{ pointerEvents: 'auto' }} onClick={() => shareStory({ kicker: b.theme, title: winner ? `${nm(winner)} VENCEU` : 'EMPATE TÉCNICO', sub: `${score.a.toLocaleString('pt-BR')} x ${score.b.toLocaleString('pt-BR')} golpes · ${score.voters} pessoas na luta`, photos: [b.a_photo, b.b_photo], names: [nm('a'), nm('b')], win: winner, foot: winner ? 'QUERO REVANCHE' : 'VEM DESEMPATAR', link: `${window.location.origin}/uft/b/${b.id}` }, `Resultado da luta no UFT: ${window.location.origin}/uft/b/${b.id}`)}>Imagem pros Stories</button>
           </div>
         )}
         {(ph === 'draft' || ph === 'open' || ph === 'ready') && <><div className="ar-dim" /><div className="ar-ann"><div><Swords size={48} color="#ffcc0d" /><div className="sub">{ph === 'open' ? 'Esperando o desafiante aceitar' : 'Na fila do ringue'}</div></div></div></>}
@@ -1621,7 +1639,7 @@ function PackModal({ battle, demo, onClose }) {
     if (st === 'tear' || st === 'reveal' || packTaken(battle)) return;
     setSt('tear'); setErr(''); ac(); sfxPunch('a', 1.4);
     try {
-      const j = (demo || useLocal) ? { cards: (() => { const cs = fakeCards(); saveDemo(cs); return cs; })() } : await cardsApi('', { action: 'open', battle_id: battle.id, sid });
+      const j = (demo || useLocal) ? { cards: (() => { const cs = fakeCards(); saveDemo(cs); return cs; })() } : await cardsApi('', { action: 'open', battle_id: battle.id, sid, ref: myRef() });
       const sorted = [...(j.cards || [])].sort((x, y) => RAR_ORDER.indexOf(y.rarity) - RAR_ORDER.indexOf(x.rarity));
       if (!sorted.length) throw new Error('O pacote veio vazio. Tenta de novo.');
       packStore(battle, sorted);
@@ -1650,7 +1668,7 @@ function PackModal({ battle, demo, onClose }) {
         {(st === 'idle' || st === 'tear') && (
           <>
             <h3 className="pk-h">Pacote da luta</h3>
-            <p className="uft-muted" style={{ margin: '0 0 1.2rem' }}>1 carta de tarô · quanto mais tu bate, mais chance de vir Lendária ou Ultra</p>
+            <p className="uft-muted" style={{ margin: '0 0 1.2rem' }}>1 carta de tarô (+1 bônus se tu apoiou quem venceu) · quanto mais tu bate, mais chance de Lendária ou Ultra</p>
             <button className={`pk-pack ${st === 'tear' ? 'tear' : ''}`} onClick={() => open(false)}>
               <span className="pk-top" /><span className="pk-body"><b>UFT</b><small>ARCANOS DA TINTA</small><em>{battle.theme}</em></span>
             </button>
@@ -1711,14 +1729,14 @@ function HandBar({ battle, side, voter, demo, round, uses, onDemoUse }) {
     if (!on) return;
     if (test) { setCards(allTestCards(ltier)); return; }
     if (demo) { setCards(demoHand()); return; }
-    cardsApi(`?wallet=${walletToken()}`).then(j => setCards((j.cards || []).filter(c => !c.market_listing_id))).catch(() => setCards([]));
+    cardsApi(`?wallet=${walletToken()}`).then(j => setCards((j.cards || []).filter(canUse))).catch(() => setCards([]));
   }, [on, demo, test, ltier, battle?.id]);
   if (!on || !cards) return null;
   const mineUses = (uses || []).filter(u => u.sid === sid);
   const usedNow = !test && mineUses.some(u => u.round === round);
   const usedIds = new Set(test ? [] : mineUses.map(u => u.owned_id).filter(Boolean));
   const sorted = [...cards].sort((x, y) => (RAR_ORDER.indexOf(x.rarity) - RAR_ORDER.indexOf(y.rarity)) || ((y.xp || 0) - (x.xp || 0)));
-  const hand = test ? sorted.filter(testFilter(flt)) : sorted.slice(0, 10);
+  const hand = test ? sorted.filter(testFilter(flt)) : sorted.filter(c => stOf(c) === 'hand' || usedIds.has(c.id)).slice(0, 10);
   const use = async (c) => {
     if (usedNow) { setMsg(`Tu já jogou tua carta do round ${round}. Espera o próximo!`); return; }
     setBusy(c.id); setMsg('');
@@ -1732,7 +1750,7 @@ function HandBar({ battle, side, voter, demo, round, uses, onDemoUse }) {
       } else {
         await cardsApi('', { action: 'use', owned_id: c.id, battle_id: battle.id, side, voter, sid });
       }
-      setCards(cs => cs.map(x => x.id === c.id ? { ...x, xp: (x.xp || 0) + XP_PER_USE } : x));
+      if (!test) setCards(cs => cs.map(x => x.id === c.id ? { ...x, state: 'used' } : x));
       if (DECK[c.card_key]?.major) window.dispatchEvent(new CustomEvent('uft-major', { detail: c }));
       else if (DECK[c.card_key]?.legend || c.rarity === 'ultra' || c.rarity === 'lendaria') window.dispatchEvent(new CustomEvent('uft-divine', { detail: { card: c, side } }));
       trackAction('uft_card_use', c.rarity);
@@ -1743,7 +1761,7 @@ function HandBar({ battle, side, voter, demo, round, uses, onDemoUse }) {
     <div className="hand">
       <div className="hand-h">
         <span>🔮 TEUS ARCANOS · ROUND {round}/{ROUNDS}</span>
-        <small>{usedNow ? `✔ carta do round ${round} jogada · a próxima libera no round ${Math.min(ROUNDS, round + 1)}` : '1 carta por round · Lendárias e Ultras têm habilidade especial'}</small>
+        <small>{usedNow ? `✔ carta do round ${round} jogada · a próxima libera no round ${Math.min(ROUNDS, round + 1)}` : '1 carta por round · cada carta vale 1 uso e depois fica no álbum como obtida'}</small>
         <Link to="/uft/album">álbum</Link>
       </div>
       {test && (
@@ -1757,11 +1775,11 @@ function HandBar({ battle, side, voter, demo, round, uses, onDemoUse }) {
       {hand.length === 0 ? <p className="uft-muted" style={{ margin: 0, fontSize: '.85rem' }}>Tu ainda não tem cartas. Bate nessa luta e abre o pacote no final!</p> : (
         <div className={`hand-row ${usedNow ? 'locked' : ''}`}>
           {hand.map((c, i) => {
-            const xs = xpState(c.xp || 0);
+            const gone = !test && (usedIds.has(c.id) || stOf(c) === 'used');
             return (
-              <div key={c.id} className={`hand-c r-${c.rarity} ${busy === c.id ? 'go' : ''} ${usedIds.has(c.id) ? 'used' : ''}`} style={{ '--i': i }}>
-                <TarotCard o={c} small onClick={() => !busy && use(c)} />
-                <div className="xpb"><i style={{ width: `${xs.pct}%` }} /><span>Nv {xs.level}{xs.toNext ? ` · ${xs.toNext} XP` : ' · MÁX'}</span></div>
+              <div key={c.id} className={`hand-c r-${c.rarity} ${busy === c.id ? 'go' : ''} ${gone ? 'used' : ''}`} style={{ '--i': i }}>
+                <TarotCard o={c} small onClick={() => !busy && !gone && use(c)} />
+                <div className="hand-st">{gone ? 'USADA · NO ÁLBUM' : test ? 'TESTE' : '1 USO'}</div>
               </div>
             );
           })}
@@ -1772,6 +1790,219 @@ function HandBar({ battle, side, voter, demo, round, uses, onDemoUse }) {
   );
 }
 
+// ============ ESTADO DA CARTA ============
+// hand = na mão (usa 1 vez numa luta ou guarda) · kept = guardada (vende e troca) · used = usada (fica no álbum como obtida)
+const stOf = (c) => (c?.test ? 'hand' : c?.state || 'hand');
+const ST_LABEL = { hand: 'Na mão', kept: 'Na coleção', used: 'Obtida · usada' };
+const canUse = (c) => stOf(c) === 'hand' && !c.market_listing_id && !c.trade_id;
+const canTrade = (c) => !c.test && stOf(c) !== 'used' && !c.market_listing_id && !c.trade_id;
+
+// ============ IMAGEM PROS STORIES (1080x1920) ============
+const storyImg = (src) => new Promise((ok) => { if (!src) return ok(null); const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
+function wrapText(ctx, text, x, y, maxW, lh) {
+  const words = String(text).split(' '); let line = ''; const lines = [];
+  for (const w of words) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t; }
+  if (line) lines.push(line);
+  lines.forEach((l, i) => ctx.fillText(l, x, y + i * lh));
+  return lines.length * lh;
+}
+async function makeStory({ kicker, title, sub, photos = [], names = [], win = null, icon = 'trofeu', foot, link }) {
+  try { await document.fonts?.load('120px Anton'); } catch { /* segue */ }
+  const W = 1080, H = 1920, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1a0f05'); g.addColorStop(.45, '#0a0806'); g.addColorStop(1, '#000');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const rg = ctx.createRadialGradient(W / 2, 760, 50, W / 2, 760, 900); rg.addColorStop(0, 'rgba(255,170,40,.35)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < 90; i++) { ctx.fillStyle = `rgba(255,${120 + (i * 37) % 100},30,${.15 + ((i * 13) % 50) / 100})`; ctx.beginPath(); ctx.arc((i * 263) % W, (i * 547) % H, 1 + (i % 4), 0, 7); ctx.fill(); }
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffcc0d'; ctx.font = '900 44px Anton, Impact, sans-serif'; ctx.letterSpacing = '8px';
+  ctx.fillText('ULTIMATE FIGHT TATTOO', W / 2, 150);
+  ctx.letterSpacing = '0px';
+  if (kicker) { ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.font = '700 38px system-ui, sans-serif'; ctx.fillText(kicker.toUpperCase(), W / 2, 215); }
+  const [pa, pb] = await Promise.all(photos.map(storyImg));
+  if (photos.length === 2) {
+    const box = (im, x, on, nm) => {
+      ctx.save(); ctx.translate(x, 470); ctx.rotate(x < W / 2 ? -.05 : .05);
+      ctx.fillStyle = on ? '#ffcc0d' : '#3a2a14'; ctx.fillRect(-215, -10, 430, 560);
+      ctx.fillStyle = '#111'; ctx.fillRect(-200, 5, 400, 530);
+      if (im) { const s = Math.max(400 / im.width, 530 / im.height); ctx.save(); ctx.beginPath(); ctx.rect(-200, 5, 400, 530); ctx.clip(); ctx.drawImage(im, -im.width * s / 2, 5 + 265 - im.height * s / 2, im.width * s, im.height * s); ctx.restore(); }
+      if (!on && win) { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(-200, 5, 400, 530); }
+      ctx.fillStyle = on ? '#ffcc0d' : '#fff'; ctx.font = '900 50px Anton, Impact, sans-serif';
+      ctx.fillText(String(nm || '').toUpperCase().slice(0, 16), 0, 620);
+      ctx.restore();
+    };
+    box(pa, 285, win === 'a', names[0]); box(pb, 795, win === 'b', names[1]);
+    ctx.fillStyle = '#ff3b30'; ctx.font = '900 120px Anton, Impact, sans-serif'; ctx.fillText('VS', W / 2, 800);
+  } else {
+    const ic = await storyImg(`/assets/icons/${icon}.webp`);
+    if (ic) ctx.drawImage(ic, W / 2 - 230, 330, 460, 460);
+  }
+  ctx.fillStyle = '#fff'; ctx.font = '900 118px Anton, Impact, sans-serif';
+  ctx.shadowColor = 'rgba(255,140,0,.8)'; ctx.shadowBlur = 40;
+  const ty = photos.length === 2 ? 1250 : 1000;
+  const th = wrapText(ctx, title, W / 2, ty, 960, 128);
+  ctx.shadowBlur = 0;
+  if (sub) { ctx.fillStyle = '#ffcc0d'; ctx.font = '700 50px system-ui, sans-serif'; wrapText(ctx, sub, W / 2, ty + th + 30, 940, 64); }
+  ctx.fillStyle = 'rgba(255,204,13,.95)'; ctx.fillRect(140, 1640, 800, 120);
+  ctx.fillStyle = '#111'; ctx.font = '900 54px Anton, Impact, sans-serif'; ctx.fillText(foot || 'VEM BATER NA PRÓXIMA', W / 2, 1720);
+  ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.font = '700 36px system-ui, sans-serif'; ctx.fillText((link || 'mestresdatattoo.com/uft').replace(/^https?:\/\/(www\.)?/, ''), W / 2, 1840);
+  return new Promise((ok) => cv.toBlob(ok, 'image/png'));
+}
+async function shareStory(opts, text) {
+  const blob = await makeStory(opts);
+  if (!blob) return;
+  const file = new File([blob], 'uft-story.png', { type: 'image/png' });
+  try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text }); trackAction('uft_story', opts.kicker || ''); return; } } catch (e) { if (e?.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'uft-story.png'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  trackAction('uft_story_dl', opts.kicker || '');
+}
+
+// ============ CONVITES ============
+function InviteBox({ compact }) {
+  const [me, setMe] = useState(null);
+  const [top, setTop] = useState(null);
+  const [err, setErr] = useState('');
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    cardsApi(`?ref=1&wallet=${walletToken()}`).then(setMe).catch(e => setErr(e.message));
+    cardsApi('?reftop=1').then(j => setTop(j.top || [])).catch(() => setTop([]));
+  }, []);
+  const link = me ? `${window.location.origin}/uft/temporada?c=${me.code}` : '';
+  const msg = `Bora pro UFT, a luta de tatuadores ao vivo onde a torcida decide no tap. Entra pelo meu link: ${link}`;
+  return (
+    <div className="uft-card inv">
+      <div className="inv-h"><Ic n="medalha" /><div><b>Convida e ganha carta</b><small>Tatuador que se inscrever pelo teu link: <b>1 carta Épica</b> pra ti. A cada <b>3 torcedores</b> que abrirem o primeiro pacote: <b>1 carta Rara</b>.</small></div></div>
+      {err ? <p className="uft-muted">{/off|ativad/i.test(err) ? 'Os convites abrem quando as cartas estiverem ativas.' : err}</p> : !me ? <p className="uft-muted">Gerando teu link...</p> : (
+        <>
+          <div className="po-val"><input className="uft-in" readOnly value={link} onFocus={e => e.target.select()} />
+            <button className="uft-btn sm" onClick={() => { navigator.clipboard?.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1800); }}>{copied ? 'Copiado!' : 'Copiar'}</button></div>
+          <div className="inv-btns">
+            <a className="uft-btn ghost sm" href={`https://wa.me/?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer">Mandar no WhatsApp</a>
+            <button className="uft-btn ghost sm" onClick={() => shareStory({ kicker: 'Temporada 1 · inscrições abertas', title: 'VEM LUTAR COMIGO NO UFT', sub: 'Tatuadores no ringue, a torcida decide no tap. Os 100 primeiros ganham a carta Fundador.', icon: 'luva', foot: 'ENTRA PELO MEU LINK', link }, msg)}>Imagem pros Stories</button>
+          </div>
+          <div className="inv-st"><div><b>{me.artists}</b><small>tatuadores</small></div><div><b>{me.fans}</b><small>torcedores</small></div><div><b>{me.cards_won}</b><small>cartas ganhas</small></div></div>
+          {me.new_rewards?.length > 0 && <p className="bm-ok" style={{ fontSize: '1rem' }}>Tu ganhou {me.new_rewards.length} carta{me.new_rewards.length > 1 ? 's' : ''} nova{me.new_rewards.length > 1 ? 's' : ''} por convite! Olha no álbum.</p>}
+        </>
+      )}
+      {!compact && top?.length > 0 && (
+        <div className="inv-top"><small>Quem mais trouxe gente</small>
+          {top.map((t, i) => <div key={i}><span>{i + 1}º {t.name}</span><em>{t.artists} tatuador{t.artists === 1 ? '' : 'es'} · {t.fans} torcedor{t.fans === 1 ? '' : 'es'}</em></div>)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ============ TROCAS ============
+async function tradeApi(q, body) {
+  const r = await fetch('/api/uft-trade' + (q || ''), body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ wallet: walletToken(), ...body }) } : undefined);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.error || 'Não deu certo.'); e.status = r.status; throw e; }
+  return j;
+}
+function CardPicker({ cards, sel, onToggle, max = 10 }) {
+  if (!cards) return <p className="uft-muted">Carregando tuas cartas...</p>;
+  if (!cards.length) return <p className="uft-muted">Tu não tem carta livre pra trocar. Carta usada fica só no álbum, e carta à venda precisa sair do mercado antes.</p>;
+  return (
+    <div className="tr-pick">
+      {cards.map(c => <div key={c.id} className={`tr-c ${sel.includes(c.id) ? 'on' : ''}`} onClick={() => (sel.includes(c.id) || sel.length < max) && onToggle(c.id)}><TarotCard o={c} small /><span className="tr-st">{ST_LABEL[stOf(c)]}</span></div>)}
+    </div>
+  );
+}
+const CardRow = ({ cards }) => <div className="tr-row">{(cards || []).map(c => <div key={c.id} className="tr-c"><TarotCard o={c} small /></div>)}</div>;
+
+export function UFTTrade({ Header }) {
+  const { code } = useParams();
+  const navigate = useNavigate();
+  const [mine, setMine] = useState(null);
+  const [trades, setTrades] = useState(null);
+  const [t, setT] = useState(null);
+  const [sel, setSel] = useState([]);
+  const [note, setNote] = useState('');
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const loadMine = useCallback(() => cardsApi(`?wallet=${walletToken()}`).then(j => setMine((j.cards || []).filter(canTrade))).catch(() => setMine([])), []);
+  const load = useCallback(() => {
+    setMsg('');
+    if (code) tradeApi(`?code=${code}&wallet=${walletToken()}`).then(j => setT(j.trade)).catch(e => { setT(false); setMsg(e.message); });
+    else tradeApi(`?wallet=${walletToken()}`).then(j => setTrades(j.trades || [])).catch(e => { setTrades([]); setMsg(e.message); });
+    loadMine();
+  }, [code, loadMine]);
+  useEffect(() => { setSel([]); load(); }, [load]);
+  const toggle = (id) => setSel(s => s.includes(id) ? s.filter(x => x !== id) : [...s, id]);
+  const run = async (fn) => { setBusy(true); setMsg(''); try { await fn(); } catch (e) { setMsg(e.message); } setBusy(false); };
+  const create = () => run(async () => {
+    if (!sel.length) throw new Error('Escolhe pelo menos 1 carta pra oferecer.');
+    if (!window.confirm('As cartas da troca vão pra tua coleção: não dá mais pra usar elas em luta. Continuar?')) return;
+    const j = await tradeApi('', { action: 'create', owned_ids: sel, note });
+    trackAction('uft_troca_criar', String(sel.length));
+    navigate(`/uft/troca/${j.code}`);
+  });
+  const propose = () => run(async () => {
+    if (!sel.length) throw new Error('Escolhe as cartas que tu dá em troca.');
+    if (!window.confirm('Tuas cartas ficam guardadas na coleção e presas nessa troca até o dono responder. Continuar?')) return;
+    await tradeApi('', { action: 'propose', code, owned_ids: sel }); setSel([]); trackAction('uft_troca_oferta'); load();
+  });
+  const act = (action, ask) => run(async () => { if (ask && !window.confirm(ask)) return; await tradeApi('', { action, code }); trackAction('uft_troca_' + action); load(); });
+  const link = code ? `${window.location.origin}/uft/troca/${code}` : '';
+  let body;
+  if (code) {
+    if (t === null) body = <p>Carregando a troca...</p>;
+    else if (t === false) body = <div className="uft-card"><p>{msg || 'Troca não encontrada.'}</p><Link className="uft-btn" to="/uft/troca">Minhas trocas</Link></div>;
+    else body = (
+      <div className="uft-card tr-box">
+        <div className="tr-stat">{{ open: 'Aberta: esperando oferta', proposed: 'Oferta feita: esperando o dono', done: 'Troca feita!', canceled: 'Troca cancelada' }[t.status]}</div>
+        {t.note && <p className="tr-note">“{t.note}”</p>}
+        <h3>{t.role === 'owner' ? 'Tu oferece' : 'Oferecido'}</h3>
+        <CardRow cards={t.give} />
+        {t.get?.length > 0 && <><h3>{t.role === 'proposer' ? 'Tu dá em troca' : 'Em troca, oferecem'}</h3><CardRow cards={t.get} /></>}
+        {t.role === 'owner' && t.status === 'open' && <>
+          <p className="uft-muted">Manda o link pra quem tu quer trocar. A pessoa escolhe o que dá e tu decide se aceita.</p>
+          <div className="po-val"><input className="uft-in" readOnly value={link} onFocus={e => e.target.select()} /><button className="uft-btn sm" onClick={() => navigator.clipboard?.writeText(link)}>Copiar</button></div>
+          <div className="inv-btns"><a className="uft-btn ghost sm" href={`https://wa.me/?text=${encodeURIComponent(`Bora trocar carta no UFT? Vê minha oferta: ${link}`)}`} target="_blank" rel="noreferrer">Mandar no WhatsApp</a>
+            <button className="uft-btn ghost sm" disabled={busy} onClick={() => act('cancel', 'Cancelar a troca? Tuas cartas voltam livres (continuam na coleção).')}>Cancelar troca</button></div>
+        </>}
+        {t.role === 'owner' && t.status === 'proposed' && <div className="inv-btns">
+          <button className="uft-btn" disabled={busy} onClick={() => act('accept', 'Aceitar? As cartas trocam de dono agora e não dá pra desfazer.')}>Aceitar troca</button>
+          <button className="uft-btn ghost" disabled={busy} onClick={() => act('reject')}>Recusar oferta</button>
+          <button className="uft-btn ghost" disabled={busy} onClick={() => act('cancel', 'Cancelar a troca toda?')}>Cancelar troca</button>
+        </div>}
+        {t.role === 'proposer' && t.status === 'proposed' && <button className="uft-btn ghost" disabled={busy} onClick={() => act('withdraw')}>Desistir da oferta</button>}
+        {t.role === 'visitor' && t.status === 'open' && <>
+          <h3>Escolhe o que tu dá em troca</h3>
+          <CardPicker cards={mine} sel={sel} onToggle={toggle} />
+          <button className="uft-btn" disabled={busy || !sel.length} onClick={propose}>Oferecer {sel.length || ''} carta{sel.length === 1 ? '' : 's'}</button>
+        </>}
+        {t.role === 'visitor' && t.status === 'proposed' && <p className="uft-muted">Alguém já fez uma oferta nessa troca.</p>}
+      </div>
+    );
+  } else body = (
+    <>
+      <div className="uft-card tr-box">
+        <h3>Nova troca</h3>
+        <p className="uft-muted">Escolhe até 10 cartas que tu oferece. Tu recebe um link pra mandar; a pessoa escolhe o que dá e tu aceita ou não. Carta usada não troca.</p>
+        <CardPicker cards={mine} sel={sel} onToggle={toggle} />
+        <label className="uft-lab">O QUE TU QUER EM TROCA? (opcional)<input className="uft-in" value={note} maxLength={200} onChange={e => setNote(e.target.value)} placeholder="Ex.: quero uma Lendária de Agulhas" /></label>
+        <button className="uft-btn" disabled={busy || !sel.length} onClick={create}>Criar troca com {sel.length || 0} carta{sel.length === 1 ? '' : 's'}</button>
+      </div>
+      {trades?.length > 0 && <div className="uft-card tr-box"><h3>Minhas trocas abertas</h3>
+        {trades.map(x => <Link key={x.code} className="tr-item" to={`/uft/troca/${x.code}`}><span>{x.give.length} carta{x.give.length === 1 ? '' : 's'} {x.role === 'owner' ? 'oferecida' : 'pedida'}{x.give.length === 1 ? '' : 's'}</span><em>{x.status === 'proposed' ? (x.role === 'owner' ? 'Tem oferta pra ti!' : 'Esperando resposta') : 'Esperando oferta'}</em></Link>)}
+      </div>}
+    </>
+  );
+  return (
+    <Shell Header={Header}>
+      <section className="uft-hero" style={{ paddingBottom: '1rem' }}><div className="uft-wrap"><Link to="/uft/album" className="uft-kick" style={{ textDecoration: 'none' }}>← Álbum</Link><h1 className="uft-logo" style={{ fontSize: 'clamp(2.6rem,8vw,5rem)' }}>TROCA DE CARTAS</h1></div></section>
+      <div className="uft-wrap" style={{ paddingBottom: '4rem', display: 'grid', gap: '1rem' }}>
+        {body}
+        {msg && t !== false && <p style={{ color: '#ffc08a' }}>{msg}</p>}
+      </div>
+    </Shell>
+  );
+}
+
 // ============ ÁLBUM ============
 export function UFTAlbum({ Header }) {
   const [cards, setCards] = useState(null);
@@ -1779,6 +2010,14 @@ export function UFTAlbum({ Header }) {
   const [f, setF] = useState('todas');
   const [sel, setSel] = useState(null);
   const tst = useTestAll();
+  const [amsg, setAmsg] = useState('');
+  const real = (c) => c && !c.test && !String(c.id).startsWith('demo') && !String(c.id).startsWith('tst');
+  const keep = async (c) => {
+    if (!window.confirm('Guardar na coleção? Ela não vai mais poder ser usada em luta, mas tu pode vender e trocar.')) return;
+    setAmsg('');
+    try { await cardsApi('', { action: 'keep', owned_ids: [c.id] }); setCards(cs => cs.map(x => x.id === c.id ? { ...x, state: 'kept' } : x)); setSel(s => s && s.id === c.id ? { ...s, state: 'kept' } : s); trackAction('uft_guardar', c.rarity); }
+    catch (e) { setAmsg(e.message); }
+  };
   useEffect(() => { cardsOn().then(o => { setOn(o); const d = demoCards(); if (o) cardsApi(`?wallet=${walletToken()}`).then(j => setCards([...(j.cards || []), ...d])).catch(() => setCards(d)); else setCards(d); }); }, []);
   const view = cards && tst.on ? [...cards, ...allTestCards('ultra')] : cards;
   const list = (view || []).filter(c => f === 'todas' || c.rarity === f).sort((x, y) => RAR_ORDER.indexOf(x.rarity) - RAR_ORDER.indexOf(y.rarity));
@@ -1797,11 +2036,12 @@ export function UFTAlbum({ Header }) {
             <div><b>{majors.size}/22</b><small>arcanos maiores</small></div>
             <div><b style={{ color: '#ffcc0d' }}>{cnt('lendaria') + cnt('ultra')}</b><small>lendárias+</small></div>
           </div>
-          <div style={{ marginTop: '1rem', display: 'flex', gap: '.6rem', justifyContent: 'center', flexWrap: 'wrap' }}><Link className="btn3" to="/uft/market"><Ic n="moedas" /> Vender minhas cartas</Link>{tst.admin && <><button className="btn3 ghost" onClick={tst.toggle}>🧪 Modo teste: {tst.on ? 'LIGADO' : 'desligado'}</button>{tst.on && <Link className="btn3 ghost" to="/uft/b/demo">⚔️ Testar efeitos na luta treino</Link>}</>}</div>
+          <div style={{ marginTop: '1rem', display: 'flex', gap: '.6rem', justifyContent: 'center', flexWrap: 'wrap' }}><Link className="btn3" to="/uft/market"><Ic n="moedas" /> Vender minhas cartas</Link><Link className="btn3 ghost" to="/uft/troca"><Ic n="cartas" /> Trocar cartas</Link>{tst.admin && <><button className="btn3 ghost" onClick={tst.toggle}>🧪 Modo teste: {tst.on ? 'LIGADO' : 'desligado'}</button>{tst.on && <Link className="btn3 ghost" to="/uft/b/demo">⚔️ Testar efeitos na luta treino</Link>}</>}</div>
         </div>
       </section>
       <div className="uft-wrap" style={{ paddingBottom: '5rem' }}>
         {on === false && <div className="uft-note" style={{ marginTop: '1.5rem' }}>As cartas do modo treino ficam salvas só neste aparelho. Os pacotes valendo abrem em breve: cada luta ao vivo que você bater rende um pacote.</div>}
+        {(view || []).some(c => c.card_key === 'f-t1') && <div className="alb-founder"><div><small>Edição única · Temporada 1</small><h2>Tu é Fundador</h2><p>Estava aqui quando o ringue abriu. Essa carta nunca mais sai em pacote.</p></div>{(view || []).filter(c => c.card_key === 'f-t1').slice(0, 1).map(c => <div key={c.id} style={{ width: 200 }}><TarotCard o={c} small onClick={() => setSel(c)} /></div>)}</div>}
         <div className="sx" style={{ marginTop: '2.5rem' }}><div><small>Coleção · 100 arcanos + {LEGEND_KEYS.length} lendas da tinta</small><h2>Os 22 Arcanos Maiores</h2></div></div>
         <div className="alb-majors">
           {Array.from({ length: 22 }, (_, n) => { const k = 'm' + n, own = (view || []).find(c => c.card_key === k); return <div key={k} className={`alb-m ${own ? 'on' : ''}`} onClick={() => own && setSel(own)}>{own ? <TarotCard o={own} small /> : <div className="alb-lock"><CardBack label={DECK[k].num} /></div>}</div>; })}
@@ -1823,11 +2063,21 @@ export function UFTAlbum({ Header }) {
             </div>
           </div>
         ) : (
-          <div className="alb-grid">{list.map(c => { const xs = xpState(c.xp || 0); return <div key={c.id} className="alb-c"><TarotCard o={c} onClick={() => setSel(c)} /><div className="xpb"><i style={{ width: `${xs.pct}%` }} /><span>Nv {xs.level}{xs.toNext ? ` · faltam ${xs.toNext} XP` : ' · MÁX'}</span></div><div className="alb-val">valor {(cardValue(c.card_key, c.rarity) / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</div></div>; })}</div>
+          <div className="alb-grid">{list.map(c => { const st = stOf(c); return <div key={c.id} className={`alb-c st-${st}`}><TarotCard o={c} onClick={() => setSel(c)} /><div className={`alb-st st-${st}`}>{c.market_listing_id ? 'À venda' : c.trade_id ? 'Em troca' : ST_LABEL[st]}</div><div className="alb-val">valor {(cardValue(c.card_key, c.rarity) / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</div></div>; })}</div>
         )}
-        <p className="uft-muted" style={{ fontSize: '.8rem', marginTop: '2rem' }}>As cartas ficam guardadas neste aparelho. Cartas apagadas: usadas hoje, recarregam amanhã.</p>
+        <div className="alb-rules"><b>Como funcionam as cartas</b><span><i className="st-hand" />Na mão: usa 1 vez numa luta ou guarda na coleção.</span><span><i className="st-kept" />Na coleção: não usa mais em luta, mas vende no mercado e troca.</span><span><i className="st-used" />Usada: fica no álbum como obtida e não vende nem troca.</span></div>
+        <div style={{ marginTop: '1.5rem' }}><InviteBox /></div>
+        <p className="uft-muted" style={{ fontSize: '.8rem', marginTop: '2rem' }}>As cartas ficam ligadas a este navegador.</p>
       </div>
-      {sel && <div className="pk-bg" onClick={() => setSel(null)}><div style={{ width: 'min(340px,86vw)' }} onClick={e => e.stopPropagation()}><TarotCard o={sel} /></div></div>}
+      {sel && <div className="pk-bg" onClick={() => { setSel(null); setAmsg(''); }}><div style={{ width: 'min(340px,86vw)' }} onClick={e => e.stopPropagation()}><TarotCard o={sel} />
+        {real(sel) && <div className="alb-act">
+          <span className={`alb-st st-${stOf(sel)}`}>{sel.market_listing_id ? 'À venda no mercado' : sel.trade_id ? 'Presa numa troca' : ST_LABEL[stOf(sel)]}</span>
+          {canUse(sel) && <button className="uft-btn sm" onClick={() => keep(sel)}>Guardar na coleção</button>}
+          {canTrade(sel) && <><Link className="uft-btn ghost sm" to="/uft/market"><Ic n="moedas" /> Vender</Link><Link className="uft-btn ghost sm" to="/uft/troca"><Ic n="cartas" /> Trocar</Link></>}
+          {stOf(sel) === 'used' && <small>Essa carta já foi usada numa luta. Fica aqui como obtida.</small>}
+          {amsg && <small style={{ color: '#ffc08a' }}>{amsg}</small>}
+        </div>}
+      </div></div>}
     </Shell>
   );
 }
@@ -2677,7 +2927,7 @@ export function UFTDashboard({ Header }) {
   const cntRar = (r) => cardList.filter(c => c.rarity === r).length;
   const topCards = [...cardList].sort((x, y) => RAR_ORDER.indexOf(x.rarity) - RAR_ORDER.indexOf(y.rarity)).slice(0, 6);
   const pills = [
-    ['d-live', '🔴 Ao vivo'], ['d-ring', 'Entrar na luta', 'luva'], ['d-market', 'Mercado', 'moedas'], ['d-wallet', 'Carteira', 'tinta'],
+    ['d-live', '🔴 Ao vivo'], ['d-ring', 'Entrar na luta', 'luva'], ['d-market', 'Mercado', 'moedas'], ['d-wallet', 'Carteira', 'tinta'], ['d-invite', 'Convidar', 'medalha'],
     ['d-cards', 'Minhas cartas', 'cartas'], ['d-profile', '👤 Perfil'], ['d-score', '📊 Placar'],
   ];
 
@@ -2819,6 +3069,11 @@ export function UFTDashboard({ Header }) {
             </div>
           </div>
           {isAdmin && <AdminPayouts />}
+        </section>
+
+        <section className="uft-sec" id="d-invite" style={{ scrollMarginTop: '6.5rem' }}>
+          <DashHead kicker="Convites" title="Traz tua galera" />
+          <InviteBox />
         </section>
 
         {/* MINHAS CARTAS */}
@@ -3143,6 +3398,7 @@ export function UFTDesafio({ Header }) {
       <div style={{ display: 'flex', gap: '.6rem', marginTop: '.8rem', flexWrap: 'wrap' }}>
         <button className="uft-btn" onClick={() => navigator.clipboard?.writeText(link)}>Copiar link</button>
         <a className="uft-btn ghost" href={`https://wa.me/?text=${encodeURIComponent(`Te desafio no UFT (Ultimate Fight Tattoo), tema ${created.theme}. Aceita aqui: ${link}`)}`} target="_blank" rel="noreferrer">Mandar no WhatsApp</a>
+        <button className="uft-btn ghost" onClick={() => shareStory({ kicker: 'Desafio lançado · tema ' + created.theme, title: opp ? `TE DESAFIO @${normIg(opp).toUpperCase()}` : 'QUEM ENCARA?', sub: 'Tatuagem contra tatuagem, a torcida decide no tap. Aceita se tiver coragem.', icon: 'luva', foot: 'ACEITA NO LINK', link }, `Te desafio no UFT: ${link}`)}>Imagem pros Stories</button>
         <button className="uft-btn ghost" onClick={() => navigate(`/uft/b/${created.id}`)}>Ver a luta</button>
       </div>
     </div>
@@ -3319,7 +3575,7 @@ export function UFTSeason({ Header }) {
   }, [pix]);
   const enter = async () => {
     setErr(''); setBusy(true);
-    try { const j = await seasonApi('', { action: 'enter', nick, ig }); setPix({ ...j.pix, asaas_id: j.entry.asaas_id }); trackAction('uft_temporada_pix'); }
+    try { const j = await seasonApi('', { action: 'enter', nick, ig, ref: myRef() }); setPix({ ...j.pix, asaas_id: j.entry.asaas_id }); trackAction('uft_temporada_pix'); }
     catch (e) { setErr(e.message); }
     setBusy(false);
   };
@@ -3364,6 +3620,7 @@ export function UFTSeason({ Header }) {
       <div className="uft-wrap" style={{ maxWidth: 1100, margin: '0 auto', padding: '0 1rem 4rem', display: 'grid', gap: '1.5rem' }}>
         <div className="uft-card ss-box">
           <h3 style={{ marginTop: 0 }}>🎟️ Inscrição de tatuador · {brlC(SEASON_ENTRY_CENTS_UI)}</h3>
+          <p className="ss-founder"><Ic n="coroa" /> Os <b>100 primeiros inscritos</b> ganham a carta <b>Fundador da Temporada 1</b>, numerada, que nunca mais sai em pacote.</p>
           {off ? <p className="uft-muted">A temporada abre assim que o banco e o PIX estiverem ligados.</p>
             : paid ? <p style={{ color: '#22c55e', fontWeight: 800 }}>✔ Tu tá inscrito na Temporada 1 como @{info.entry.ig || info.entry.nick}. Agora é bater: cada luta conta ponto no ranking.</p>
               : pix ? (
@@ -3403,6 +3660,7 @@ export function UFTSeason({ Header }) {
             </div>
           )}
         </div>
+        <InviteBox />
       </div>
     </Shell>
   );

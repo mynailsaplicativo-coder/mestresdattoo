@@ -106,6 +106,7 @@ export default async function handler(req, res) {
             status: 'pending',
             value_cents: SEASON_ENTRY_CENTS,
             asaas_id: pay.id,
+            ...(/^[a-z0-9]{6,12}$/.test(String(body.ref || '')) ? { ref_code: String(body.ref) } : {}),
           }]),
         });
       } catch (e) { return res.status(500).json({ error: 'Não deu pra registrar a inscrição: ' + String(e.message || e).slice(0, 120) }); }

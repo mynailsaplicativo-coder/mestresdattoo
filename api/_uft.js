@@ -1,6 +1,7 @@
 // Servidor do UFT: carteira de Tinta, recarga por PIX no Asaas e golpes especiais
-import { createHash } from 'node:crypto';
+import { createHash, randomInt } from 'node:crypto';
 import { SEASON_FALLBACK, seasonPrize } from '../src/uftRules.js';
+import { BY_RARITY, POWER } from '../src/uftDeck.js';
 
 // Pacotes de recarga (1 Tinta = R$ 0,01) e preço dos golpes em Tinta
 export const PACKS = { p5: { value: 5, credits: 500 }, p10: { value: 10, credits: 1100 }, p20: { value: 20, credits: 2400 } };
@@ -98,6 +99,34 @@ export async function creditSeason(id) {
   const p = await asaas(`/payments/${id}`);
   if (!['RECEIVED', 'CONFIRMED', 'RECEIVED_IN_CASH'].includes(p.status)) return { status: 'pending', asaas: p.status };
   if (Number(p.value) !== Number(e.value_cents) / 100) return { status: 'invalid' };
-  const out = await rpc('uft_season_confirm', { p_id: id });
+  const { inviter, ...out } = (await rpc('uft_season_confirm', { p_id: id })) || {};
+  if (inviter) await rewardRefs(inviter).catch(() => {});
   return { status: 'paid', entry: { ...e, status: 'paid' }, ...out };
 }
+
+// ---------------- CONVITES ----------------
+// Tatuador inscrito pelo teu link: 1 carta Épica cada (até 20).
+// Torcedor que abriu o primeiro pacote pelo teu link: 1 carta Rara a cada 3 (até 10 cartas).
+export const REF_RULES = { artist: { per: 1, rarity: 'epica', max: 20 }, fan: { per: 3, rarity: 'rara', max: 10 } };
+export async function rewardRefs(inviter) {
+  const rows = await sb(`uft_referrals?inviter_hash=eq.${inviter}&select=kind`);
+  const n = { artist: 0, fan: 0 }; for (const r of rows || []) n[r.kind]++;
+  const given = await sb(`uft_ref_rewards?inviter_hash=eq.${inviter}&select=kind,seq`);
+  const got = { artist: 0, fan: 0 }; for (const g of given || []) got[g.kind] = Math.max(got[g.kind], g.seq);
+  const out = [];
+  for (const kind of ['artist', 'fan']) {
+    const R = REF_RULES[kind];
+    const due = Math.min(R.max, Math.floor(n[kind] / R.per));
+    for (let seq = got[kind] + 1; seq <= due; seq++) {
+      try { await sb('uft_ref_rewards', { method: 'POST', body: JSON.stringify([{ inviter_hash: inviter, kind, seq }]) }); }
+      catch { continue; } // outro pedido já pagou esse
+      const keys = BY_RARITY[R.rarity];
+      const key = keys[randomInt(0, keys.length)];
+      const [o] = await sb('uft_owned', { method: 'POST', body: JSON.stringify([{ token_hash: inviter, card_key: key, rarity: R.rarity, power: POWER[R.rarity], serial: randomInt(1, 10000) }]) });
+      if (o) await sb(`uft_ref_rewards?inviter_hash=eq.${inviter}&kind=eq.${kind}&seq=eq.${seq}`, { method: 'PATCH', body: JSON.stringify({ owned_id: o.id }) });
+      out.push({ kind, key });
+    }
+  }
+  return { ...n, rewards: out };
+}
+export const refCodeOk = (c) => /^[a-z0-9]{6,12}$/.test(String(c || ''));

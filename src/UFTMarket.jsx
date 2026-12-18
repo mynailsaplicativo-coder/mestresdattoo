@@ -128,7 +128,8 @@ export function UFTMarket({ Header }) {
     return () => clearInterval(poll.current);
   }, [pay]);
 
-  const livres = owned.filter(c => !c.market_listing_id);
+  // carta usada fica no álbum como obtida: não vende. Anunciar guarda a carta na coleção.
+  const livres = owned.filter(c => !c.market_listing_id && !c.trade_id && c.state !== 'used');
   const selCards = livres.filter(c => sel.includes(c.id));
   const selRarity = selCards[0]?.rarity || null;
   const nSel = selCards.length;
@@ -352,7 +353,7 @@ export function UFTMarket({ Header }) {
         <div style={{ marginTop: '3rem', padding: '1.1rem 1.2rem', border: '1px solid rgba(255,204,13,.25)', borderRadius: 12, background: 'rgba(255,204,13,.05)', fontSize: '.82rem', lineHeight: 1.6, color: 'rgba(255,255,255,.8)' }}>
           <b style={{ color: '#ffcc0d' }}>Valor das cartas (cada carta tem o seu)</b><br />
           O valor varia dentro do teto da raridade: Comum {brl(50)}–{brl(300)} · Rara {brl(100)}–{brl(600)} · Épica {brl(300)}–{brl(1800)} · Lendária {brl(1500)}–{brl(9000)} · Ultra {brl(15000)}–{brl(90000)}.<br />
-          O lote vale a soma do valor real das cartas que estão nele (não é raridade × quantidade). Na venda, {PCT_VENDEDOR}% vai pro vendedor (em Tinta na carteira, que pode sacar por PIX a partir de R$ 20) e 30% fica pra plataforma cobrir a taxa do PIX.<br />
+          O lote vale a soma do valor real das cartas que estão nele (não é raridade × quantidade). Na venda, {PCT_VENDEDOR}% vai pro vendedor (em Tinta na carteira, que pode sacar por PIX a partir de R$ 20) e 30% fica pra plataforma cobrir a taxa do PIX. Anunciar guarda a carta na coleção: ela não volta pra luta. Carta já usada não vende.<br />
           <span style={{ color: 'rgba(255,255,255,.55)' }}>Cartas mais raras são mais difíceis de sair no pacote — por isso valem mais. Dentro da mesma raridade, cada Arcano tem seu valor.</span>
         </div>
       </div>
