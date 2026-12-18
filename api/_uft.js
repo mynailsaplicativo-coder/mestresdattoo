@@ -1,5 +1,6 @@
 // Servidor do UFT: carteira de Tinta, recarga por PIX no Asaas e golpes especiais
 import { createHash } from 'node:crypto';
+import { SEASON_FALLBACK, seasonPrize } from '../src/uftRules.js';
 
 // Pacotes de recarga (1 Tinta = R$ 0,01) e preço dos golpes em Tinta
 export const PACKS = { p5: { value: 5, credits: 500 }, p10: { value: 10, credits: 1100 }, p20: { value: 20, credits: 2400 } };
@@ -65,4 +66,38 @@ export async function creditTopup(id) {
   if (Number(p.value) !== Number(t.amount)) return { status: 'invalid' };
   const balance = await rpc('uft_credit_topup', { p_id: id });
   return { status: 'credited', balance };
+}
+
+// ---------------- TEMPORADA 1 ----------------
+// Inscrição de R$ 30 por PIX. 70% vira premiação (50% campeão, 30% vice, 20% terceiro).
+export async function seasonStats(seasonId = SEASON_FALLBACK.id) {
+  const season = { ...SEASON_FALLBACK, id: seasonId };
+  let entries = 0;
+  try {
+    const rows = await sb(`uft_season_entries?season_id=eq.${encodeURIComponent(seasonId)}&status=eq.paid&select=id&limit=10000`);
+    entries = (rows || []).length;
+  } catch { /* tabela ainda não criada */ }
+  return { season, entries, prize: seasonPrize(entries, season.pool_pct, season.entry_cents), entry_cents: season.entry_cents };
+}
+
+export async function seasonEntry(hash) {
+  if (!hash) return null;
+  try {
+    const [e] = await sb(`uft_season_entries?token_hash=eq.${hash}&season_id=eq.${encodeURIComponent(SEASON_FALLBACK.id)}&select=*&order=created_at.desc&limit=1`);
+    if (!e) return null;
+    const { token_hash, ...rest } = e; return rest;
+  } catch { return null; }
+}
+
+export async function creditSeason(id) {
+  id = String(id || '');
+  if (!/^pay_[A-Za-z0-9]+$/.test(id)) return { status: 'invalid' };
+  const [e] = await sb(`uft_season_entries?asaas_id=eq.${id}&select=*`);
+  if (!e) return { status: 'unknown' };
+  if (e.status === 'paid') return { status: 'paid', entry: e };
+  const p = await asaas(`/payments/${id}`);
+  if (!['RECEIVED', 'CONFIRMED', 'RECEIVED_IN_CASH'].includes(p.status)) return { status: 'pending', asaas: p.status };
+  if (Number(p.value) !== Number(e.value_cents) / 100) return { status: 'invalid' };
+  const out = await rpc('uft_season_confirm', { p_id: id });
+  return { status: 'paid', entry: { ...e, status: 'paid' }, ...out };
 }

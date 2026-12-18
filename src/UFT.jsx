@@ -8,6 +8,7 @@ import { uploadMedia } from './tattooweek/twData';
 import { trackAction } from './analytics';
 import { TarotCard, CardBack, MajorReveal, RARITY, TAROT_CSS } from './UFTTarot';
 import { DECK, BY_RARITY } from './uftDeck';
+import { SEASON_ENTRY_CENTS as SEASON_ENTRY_CENTS_UI, roundStateAt, resultOf, effectsAt, tapMultiplier, skillOfCard, skillDurationFor, cardLevel, SKILLS, ROUNDS, XP_PER_USE, xpState, skillEffectLabel, cardValue } from './uftRules';
 
 const ADMIN_EMAILS = ['yurilojavirtual@gmail.com'];
 const COUNTDOWN_SEC = 15;          // contagem antes da luta começar
@@ -49,6 +50,57 @@ function useTick(ms) { const [, set] = useState(0); useEffect(() => { const t = 
 
 // ============ ESTILO ============
 const CSS = `
+/* TEMPORADA */
+.ss-pool{margin:1.6rem auto 1rem;display:grid;gap:.2rem;justify-items:center}
+.ss-pool small{font-family:Oswald,sans-serif;letter-spacing:.25em;color:#ffcc0d;font-size:.8rem}
+.ss-pool b{font-family:Anton,Impact,sans-serif;font-size:clamp(3rem,10vw,6rem);color:#fff;text-shadow:0 0 40px rgba(255,204,13,.6);line-height:1}
+.ss-pool span{color:rgba(255,255,255,.7);font-size:.9rem}
+.ss-pod{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:1rem;align-items:end;margin-top:1.2rem}
+.ss-pod .p1{order:2;transform:translateY(-14px);border-color:#ffcc0d;box-shadow:0 0 40px rgba(255,204,13,.3)}.ss-pod .p2{order:1}.ss-pod .p3{order:3}
+.ss-pl{background:linear-gradient(180deg,#17120a,#0a0806);border:1px solid rgba(255,204,13,.3);border-radius:16px;padding:1.2rem 1rem;text-align:center}
+.ss-pl .ic{font-size:2.6rem}.ss-pl h4{margin:.2rem 0;font-family:Oswald,sans-serif;letter-spacing:.1em;text-transform:uppercase}
+.ss-pl b{display:block;font-family:Anton,Impact,sans-serif;font-size:2rem;color:#ffcc0d}.ss-pl small{color:rgba(255,255,255,.6)}
+.ss-pl ul{list-style:none;padding:0;margin:.7rem 0 0;font-size:.82rem;color:rgba(255,255,255,.85);display:grid;gap:.25rem}
+.ss-form{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+.ss-rules{margin:0;padding-left:1.1rem;display:grid;gap:.5rem;line-height:1.5}
+.ss-rank>div{display:grid;grid-template-columns:36px 1fr 60px 70px 70px 60px;gap:.5rem;padding:.55rem .6rem;border-bottom:1px solid rgba(255,255,255,.07);align-items:center}
+.ss-rank .hd{font-family:Oswald,sans-serif;font-size:.72rem;letter-spacing:.12em;color:#ffcc0d;text-transform:uppercase}
+.ss-rank .top{background:rgba(255,204,13,.06)}.ss-rank .pts{font-family:Anton,Impact,sans-serif;color:#ffcc0d;font-size:1.2rem}
+.ss-rank small{color:rgba(255,255,255,.5)}
+@media(max-width:700px){.ss-pod{grid-template-columns:1fr}.ss-pod .p1,.ss-pod .p2,.ss-pod .p3{order:0;transform:none}.ss-form{grid-template-columns:1fr}.ss-rank>div{grid-template-columns:28px 1fr 44px 50px 44px;font-size:.85rem}.ss-rank>div>span:nth-child(5){display:none}}
+
+/* ROUNDS + HABILIDADES */
+.ar-timer{position:relative;line-height:1}
+.ar-rnd{position:absolute;bottom:-1.35em;left:50%;transform:translateX(-50%);white-space:nowrap;font-family:Oswald,sans-serif;font-size:.62rem;letter-spacing:.14em;color:#fff;background:#000;border:1px solid #ffcc0d;border-radius:99px;padding:.15em .6em}
+.ar-rw{display:flex;gap:4px;margin-top:3px}.ar-side.b .ar-rw{justify-content:flex-end}
+.ar-rw i{width:12px;height:12px;border-radius:50%;border:2px solid rgba(255,204,13,.6);background:transparent}
+.ar-rw i.on{background:#ffcc0d;box-shadow:0 0 10px #ffcc0d}
+.sk-tag{position:absolute;top:10px;z-index:30;padding:.35rem .7rem;border-radius:99px;font-family:Oswald,sans-serif;font-weight:900;font-size:.8rem;letter-spacing:.08em;background:rgba(0,0,0,.75);border:1px solid #7dd3fc;color:#bae6fd;animation:skPulse .8s infinite alternate}
+.sk-tag.a{left:10px}.sk-tag.b{right:10px}
+@keyframes skPulse{to{box-shadow:0 0 18px currentColor}}
+.ar-stage.fz-a::before,.ar-stage.fz-b::before{content:'';position:absolute;top:0;bottom:0;width:50%;z-index:20;pointer-events:none;background:linear-gradient(180deg,rgba(186,230,253,.35),rgba(56,189,248,.18));backdrop-filter:saturate(.3) hue-rotate(170deg);border:2px solid rgba(186,230,253,.7);box-shadow:inset 0 0 60px rgba(186,230,253,.8)}
+.ar-stage.fz-a::before{left:0}.ar-stage.fz-b::before{right:0}
+.ar-stage.sl-a::after,.ar-stage.sl-b::after{content:'';position:absolute;top:0;bottom:0;width:50%;z-index:19;pointer-events:none;background:repeating-linear-gradient(90deg,rgba(192,132,252,.12) 0 6px,transparent 6px 18px);filter:blur(1px);animation:slowMo 2.4s linear infinite}
+.ar-stage.sl-a::after{left:0}.ar-stage.sl-b::after{right:0}
+@keyframes slowMo{to{background-position:180px 0}}
+.ar-stage.x2-a,.ar-stage.x2-b{box-shadow:inset 0 0 80px rgba(255,204,13,.45)}
+.ar-tap.frozen{filter:grayscale(1) brightness(.7);background:linear-gradient(180deg,#bae6fd,#38bdf8)!important;color:#0c4a6e!important}
+.sk-fx{position:absolute;inset:0;z-index:40;display:grid;place-content:center;text-align:center;pointer-events:none;background:radial-gradient(circle,color-mix(in srgb,var(--sc) 35%,transparent),rgba(0,0,0,.85) 70%);animation:skIn 2.6s ease forwards}
+.sk-fx .ic{font-size:clamp(3.5rem,12vw,7rem);animation:skPop .5s cubic-bezier(.2,1.6,.4,1)}
+.sk-fx .nm{font-family:Anton,Impact,sans-serif;font-size:clamp(2rem,7vw,4.2rem);color:var(--sc);text-shadow:0 0 30px var(--sc),0 4px 0 #000;letter-spacing:.04em;text-transform:uppercase}
+.sk-fx .pl{font-family:Oswald,sans-serif;font-weight:900;font-size:clamp(1rem,3vw,1.5rem);color:#fff;text-transform:uppercase}
+.sk-fx .by{font-size:.85rem;color:rgba(255,255,255,.75);margin-top:.3rem}
+.sk-fx.tempo .ic{animation:skPop .5s cubic-bezier(.2,1.6,.4,1),skSpin 2s linear infinite}
+@keyframes skIn{0%{opacity:0;transform:scale(1.4)}12%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0}}
+@keyframes skPop{from{transform:scale(0) rotate(-30deg)}}
+@keyframes skSpin{to{transform:rotate(360deg)}}
+.hand-row.locked .hand-c:not(.used){opacity:.45;filter:grayscale(.6)}
+.hand-c.used{outline:2px solid #22c55e;border-radius:10px}
+.xpb{position:relative;height:14px;margin-top:5px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;border:1px solid rgba(255,204,13,.25)}
+.xpb i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#b14bff,#ffcc0d)}
+.xpb span{position:relative;display:block;text-align:center;font-family:Oswald,sans-serif;font-size:.6rem;font-weight:700;line-height:12px;color:#fff;text-shadow:0 1px 2px #000}
+.alb-val{text-align:center;font-family:Oswald,sans-serif;font-size:.72rem;color:#9dffb0;margin-top:3px}
+
 @import url('https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Cinzel:wght@700&family=Oswald:wght@300;500;700&display=swap');
 .uft{background:#030305;color:#fff;min-height:100vh;overflow-x:hidden}
 .uft-wrap{max-width:1240px;margin:0 auto;padding:0 1.2rem}
@@ -516,14 +568,28 @@ function useBattle(id) {
   const [b, setB] = useState(undefined);
   const [score, setScore] = useState({ a: 0, b: 0, voters: 0 });
   const [feed, setFeed] = useState([]);
+  const [uses, setUses] = useState([]);       // cartas jogadas na luta (rounds + habilidades)
+  const [rounds, setRounds] = useState(null); // placar de cada round [{a,b},{a,b},{a,b}]
   const mine = useRef({ a: 0, b: 0 }); // taps meus ainda não confirmados pelo servidor
+  const usesRef = useRef([]); usesRef.current = uses;
+  const bRef = useRef(null); bRef.current = b;
+  // soma pontos no round que está rolando agora (treino e resposta instantânea na tela)
+  const bump = useCallback((side, n) => {
+    const st = roundStateAt(bRef.current, usesRef.current);
+    if (st.phase !== 'fight' || !st.round) return;
+    setRounds(r => { const x = (r || Array.from({ length: ROUNDS }, () => ({ a: 0, b: 0 }))).map(o => ({ ...o })); x[st.round - 1][side] += n; return x; });
+  }, []);
   const load = useCallback(async () => {
     if (!id) return;
-    if (id === 'demo') { const st = Date.now() + 6000; setB({ ...DEMO, starts_at: new Date(st).toISOString(), ends_at: new Date(st + 60000).toISOString() }); return; }
+    if (id === 'demo') { const st = Date.now() + 6000; setB({ ...DEMO, starts_at: new Date(st).toISOString(), ends_at: new Date(st + 60000).toISOString() }); setUses([]); setRounds(null); return; }
     const { data, error } = await supabase.from('uft_battles').select('*').eq('id', id).maybeSingle();
     if (error) { setB(null); return; }
     setB(data || null);
-    if (data) setScore(await fetchScore(id));
+    if (data) {
+      setScore(await fetchScore(id));
+      const u = await supabase.from('uft_card_uses').select('id,side,round,skill,skill_ms,created_at,sid,voter,power,owned_id').eq('battle_id', id).order('created_at');
+      if (!u.error) setUses(u.data || []);
+    }
   }, [id]);
   useEffect(() => { load(); }, [load]);
   // modo treino: bots batendo pra você sentir a luta (não grava nada)
@@ -531,36 +597,51 @@ function useBattle(id) {
     if (id !== 'demo' || !b) return;
     let k = 0; const fired = new Set();
     const t = setInterval(() => {
-      const ph = phaseOf(b); if (ph !== 'fight') return;
-      const left = (new Date(b.ends_at) - Date.now()) / 1000;
+      const st = roundStateAt(b, usesRef.current); if (st.phase !== 'fight') return;
+      const into = (Date.now() - st.roundStart) / 1000;
       const side = Math.random() < .5 ? 'a' : 'b', n = 1 + Math.floor(Math.random() * 6);
-      const push = (side, n, voter, boost) => { setScore(s => ({ ...s, [side]: s[side] + n, voters: Math.min(48, s.voters + (Math.random() < .3 ? 1 : 0)) })); setFeed(f => [{ k: 'd' + (++k), voter, side, n, boost }, ...f].slice(0, 12)); };
+      const push = (side, n, voter, boost) => { setScore(s => ({ ...s, [side]: s[side] + n, voters: Math.min(48, s.voters + (Math.random() < .3 ? 1 : 0)) })); bump(side, n); setFeed(f => [{ k: 'd' + (++k), voter, side, n, boost }, ...f].slice(0, 12)); };
       push(side, n, DEMO_NAMES[Math.floor(Math.random() * DEMO_NAMES.length)], false);
-      if (left < 42 && !fired.has(1)) { fired.add(1); push('b', 25, 'Bia', true); }
-      if (left < 28 && !fired.has(2)) { fired.add(2); push('a', 60, 'Rafa', true); }
-      if (left < 12 && !fired.has(3)) { fired.add(3); push('b', 150, 'Dudu', true); }
+      // os bots também jogam cartas: uma por round
+      const r = st.round;
+      if (into > 6 && !fired.has(r)) {
+        fired.add(r);
+        const plan = [{ side: 'b', skill: null, n: 25, voter: 'Bia' }, { side: 'b', skill: 'lock', n: 150, voter: 'Dudu' }, { side: 'a', skill: 'dobro', n: 60, voter: 'Rafa' }][r - 1];
+        const ms = plan.skill ? skillDurationFor(plan.skill, 'lendaria', 1) * 1000 : 0;
+        setUses(u => [...u, { id: 'bot' + r, side: plan.side, round: r, skill: plan.skill, skill_ms: ms, created_at: new Date().toISOString(), sid: 'bot', voter: plan.voter, power: plan.n }]);
+        push(plan.side, plan.n, plan.voter, true);
+      }
     }, 650);
     return () => clearInterval(t);
-  }, [id, b]);
+  }, [id, b, bump]);
   useEffect(() => {
     if (!id || id === 'demo') return;
     const ch = supabase.channel('uft-' + id)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'uft_taps', filter: `battle_id=eq.${id}` }, (p) => {
         const r = p.new;
         if (r.sid === sid && !r.boost) { mine.current[r.side] = Math.max(0, mine.current[r.side] - r.n); }
-        else setScore(s => ({ ...s, [r.side]: s[r.side] + r.n }));
+        else { setScore(s => ({ ...s, [r.side]: s[r.side] + r.n })); bump(r.side, r.n); }
         setFeed(f => [{ k: r.id, voter: r.voter || 'Anônimo', side: r.side, n: r.n, boost: !!r.boost }, ...f].slice(0, 12));
       })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'uft_card_uses', filter: `battle_id=eq.${id}` }, (p) => setUses(u => u.some(x => x.id === p.new.id) ? u : [...u, p.new]))
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'uft_battles', filter: `id=eq.${id}` }, (p) => setB(p.new))
       .subscribe();
     // reforço: confere o placar real a cada 3s (se o tempo real falhar, continua funcionando)
     const t = setInterval(async () => {
       const s = await fetchScore(id);
       setScore(cur => ({ a: Math.max(s.a + mine.current.a, cur.a - 0), b: Math.max(s.b + mine.current.b, cur.b - 0), voters: s.voters }));
+      const rs = await supabase.from('uft_round_score').select('round,side,pts').eq('battle_id', id);
+      if (!rs.error && rs.data) {
+        const srv = Array.from({ length: ROUNDS }, () => ({ a: 0, b: 0 }));
+        for (const x of rs.data) if (x.round >= 1 && x.round <= ROUNDS) srv[x.round - 1][x.side] = Number(x.pts) || 0;
+        setRounds(cur => srv.map((o, i) => ({ a: Math.max(o.a, cur?.[i]?.a || 0), b: Math.max(o.b, cur?.[i]?.b || 0) })));
+      }
+      const u = await supabase.from('uft_card_uses').select('id,side,round,skill,skill_ms,created_at,sid,voter,power,owned_id').eq('battle_id', id).order('created_at');
+      if (!u.error && u.data && u.data.length !== usesRef.current.length) setUses(u.data);
     }, 3000);
     return () => { supabase.removeChannel(ch); clearInterval(t); };
-  }, [id]);
-  return { b, setB, score, setScore, feed, setFeed, mine, reload: load };
+  }, [id, bump]);
+  return { b, setB, score, setScore, feed, setFeed, mine, reload: load, uses, setUses, rounds, bump };
 }
 
 // ============ SOM (sintetizado, sem arquivo) ============
@@ -768,8 +849,13 @@ function Battlefield({ ref, a, b, an, bn, al, bl, auto, winner, onTapSide, lead 
 // ============ ARENA ============
 export function Arena({ id, compact }) {
   const { user } = useUser();
-  const { b, score, setScore, feed, setFeed, mine } = useBattle(id);
+  const { b, score, setScore, feed, setFeed, mine, uses, setUses, rounds, bump } = useBattle(id);
   useTick(200);
+  const frac = useRef({ a: 0, b: 0 });
+  const [skillFx, setSkillFx] = useState(null);
+  const seenUse = useRef(new Set());
+  const lastRound = useRef(0);
+  const [roundAnn, setRoundAnn] = useState(null);
   const [nick, setNick] = useState(() => { try { return localStorage.getItem('uft_nick') || ''; } catch { return ''; } });
   const [mute, setMute] = useState(() => !soundOn());
   const [combo, setCombo] = useState({ side: null, n: 0, k: 0 });
@@ -817,9 +903,9 @@ export function Arena({ id, compact }) {
   // modo treino: carta usada vira golpe especial na hora
   useEffect(() => {
     if (id !== 'demo') return;
-    const h = (e) => { const { n, side } = e.detail; setScore(sc => ({ ...sc, [side]: sc[side] + n })); setFeed(f => [{ k: 'c' + now(), voter: myNick, side, n, boost: true }, ...f].slice(0, 12)); };
+    const h = (e) => { const { n, side } = e.detail; setScore(sc => ({ ...sc, [side]: sc[side] + n })); bump(side, n); setFeed(f => [{ k: 'c' + now(), voter: myNick, side, n, boost: true }, ...f].slice(0, 12)); };
     window.addEventListener('uft-demo-card', h); return () => window.removeEventListener('uft-demo-card', h);
-  }, [id, myNick, setScore, setFeed]);
+  }, [id, myNick, setScore, setFeed, bump]);
   useEffect(() => { try { if (nick) localStorage.setItem('uft_nick', nick); } catch { /* sem storage */ } }, [nick]);
   useEffect(() => {
     const t = setInterval(async () => {
@@ -833,7 +919,26 @@ export function Arena({ id, compact }) {
     }, FLUSH_MS);
     return () => clearInterval(t);
   }, [id, myNick, mine, setScore]);
-  const ph = b ? phaseOf(b) : null;
+  const rs = b ? roundStateAt(b, uses) : null;
+  const ph = b ? (b.status === 'live' && b.starts_at ? rs.phase : phaseOf(b)) : null;
+  const eff = effectsAt(uses);
+  // habilidade nova entrou na luta: efeito grande pra todo mundo
+  useEffect(() => {
+    const u = uses[uses.length - 1];
+    if (!u || seenUse.current.has(u.id)) return;
+    seenUse.current.add(u.id);
+    if (!u.skill || Date.now() - new Date(u.created_at).getTime() > 8000) return;
+    setSkillFx({ ...u, k: u.id });
+    sfxBoom(3);
+    const t = setTimeout(() => setSkillFx(f => (f && f.k === u.id ? null : f)), 2600);
+    return () => clearTimeout(t);
+  }, [uses]);
+  // ROUND 2, ROUND 3: anúncio e gongo na virada
+  useEffect(() => {
+    if (ph !== 'fight' || !rs?.round || rs.round === lastRound.current) return;
+    const prev = lastRound.current; lastRound.current = rs.round;
+    if (prev) { sfxBell(); setRoundAnn({ n: rs.round, k: now() }); setTimeout(() => setRoundAnn(null), 1600); }
+  }, [ph, rs?.round]);
   // gongo no começo e no fim
   useEffect(() => { if (lastPh.current && lastPh.current !== ph && (ph === 'fight' || ph === 'over')) sfxBell(); lastPh.current = ph; }, [ph]);
   // pacote no fim da luta: abre sozinho pra quem bateu (uma vez por luta)
@@ -851,18 +956,25 @@ export function Arena({ id, compact }) {
   const total = score.a + score.b;
   const pa = total ? Math.round(score.a / total * 100) : 50;
   setTimeout(() => { ghost.current = { a: pa, b: 100 - pa }; }, 0);
-  const left = ph === 'countdown' ? Math.ceil((new Date(b.starts_at) - now()) / 1000) : ph === 'fight' ? Math.ceil((new Date(b.ends_at) - now()) / 1000) : 0;
+  const left = ph === 'countdown' ? Math.ceil((new Date(b.starts_at) - now()) / 1000) : ph === 'fight' ? Math.ceil(rs.left) : 0;
   const sinceStart = ph === 'fight' ? (now() - new Date(b.starts_at)) / 1000 : 99;
-  const winner = ph === 'over' ? (score.a === score.b ? null : score.a > score.b ? 'a' : 'b') : null;
+  const match = resultOf({ a: score.a, b: score.b, rounds });
+  const winner = ph === 'over' ? match.winner : null;
+  const liveRound = ph === 'fight' ? rs.round : ph === 'over' ? ROUNDS : 0;
+  const fxOn = (side, k) => eff[side][k] > now();
   const nm = (s) => (b[s + '_ig'] ? '@' + b[s + '_ig'] : b[s + '_name']) || (s === 'b' ? 'Aguardando' : '?');
   const tap = (side, e) => {
     if (ph !== 'fight') return;
     const t = now(); rate.current = rate.current.filter(x => t - x < 1000);
     if (rate.current.length >= MAX_TAPS_PER_SEC) return;
     rate.current.push(t);
-    pend.current[side]++; mine.current[side]++;
+    // habilidades: congelado não bate, câmera lenta vale metade, golpe dobrado vale 2
+    const mult = tapMultiplier(eff, side);
+    if (mult === 0) { const el = arenaRef.current; if (el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); } return; }
+    frac.current[side] += mult;
+    const n = Math.floor(frac.current[side]); frac.current[side] -= n;
     if (!tracked.current) markTapped(b.id);
-    setScore(s => ({ ...s, [side]: s[side] + 1 }));
+    if (n > 0) { pend.current[side] += n; mine.current[side] += n; setScore(s => ({ ...s, [side]: s[side] + n })); bump(side, n); }
     const nextN = combo.side === side && t - lastTap.current < 700 ? combo.n + 1 : 1;
     lastTap.current = t;
     if (side !== pick) setPick(side);
@@ -898,6 +1010,7 @@ export function Arena({ id, compact }) {
         <div className="fl" style={{ width: `${s === 'a' ? pa : 100 - pa}%` }} />
       </div>
       <span className="ar-pts">{score[s].toLocaleString('pt-BR')}</span>
+      <span className="ar-rw">{Array.from({ length: ROUNDS }, (_, i) => <i key={i} className={match.roundWinners[i] === s && (ph === 'over' || i + 1 < liveRound) ? 'on' : ''} />)}</span>
     </div>
   );
   return (
@@ -905,7 +1018,7 @@ export function Arena({ id, compact }) {
       <div className="ar-hud">
         <div className="ar-por" style={{ '--c': '#ff7a1a', backgroundImage: `url("${b.a_photo || ''}")` }} />
         {HudSide({ s: 'a' })}
-        <div className={`ar-timer ${ph === 'fight' && left <= 10 ? 'hot' : ''}`}>{ph === 'fight' ? left : ph === 'countdown' ? <span style={{ fontSize: '.5em' }}>{fmtLeft(left)}</span> : ph === 'over' ? 'KO' : '∞'}</div>
+        <div className={`ar-timer ${ph === 'fight' && left <= 5 ? 'hot' : ''}`}>{ph === 'fight' ? left : ph === 'countdown' ? <span style={{ fontSize: '.5em' }}>{fmtLeft(left)}</span> : ph === 'over' ? 'KO' : '∞'}{liveRound > 0 && <small className="ar-rnd">ROUND {liveRound}/{ROUNDS}</small>}</div>
         {HudSide({ s: 'b' })}
         <div className="ar-por" style={{ '--c': '#b14bff', backgroundImage: `url("${b.b_photo || ''}")` }} />
       </div>
@@ -914,7 +1027,19 @@ export function Arena({ id, compact }) {
         <span style={{ color: '#ffcc0d' }}>{b.theme}</span>
         <span><Users size={12} style={{ verticalAlign: -2 }} /> {score.voters} na luta</span>
       </div>
-      <div className="ar-stage" ref={stageRef}>
+      <div className={`ar-stage ${['a', 'b'].map(x => `${fxOn(x, 'lockUntil') ? 'fz-' + x : ''} ${fxOn(x, 'slowUntil') ? 'sl-' + x : ''} ${fxOn(x, 'doubleUntil') ? 'x2-' + x : ''}`).join(' ')}`} ref={stageRef}>
+        {['a', 'b'].map(x => (fxOn(x, 'lockUntil') || fxOn(x, 'slowUntil') || fxOn(x, 'doubleUntil')) && (
+          <div key={x} className={`sk-tag ${x}`}>{fxOn(x, 'lockUntil') ? `🧊 CONGELADO ${Math.ceil((eff[x].lockUntil - now()) / 1000)}s` : fxOn(x, 'slowUntil') ? `🐌 CÂMERA LENTA ${Math.ceil((eff[x].slowUntil - now()) / 1000)}s` : `✖️ GOLPES x2 ${Math.ceil((eff[x].doubleUntil - now()) / 1000)}s`}</div>
+        ))}
+        {skillFx && SKILLS[skillFx.skill] && (
+          <div key={skillFx.k} className={`sk-fx ${skillFx.skill} ${skillFx.side}`} style={{ '--sc': SKILLS[skillFx.skill].color }}>
+            <div className="ic">{SKILLS[skillFx.skill].icon}</div>
+            <div className="nm">{SKILLS[skillFx.skill].name}</div>
+            <div className="pl">{skillEffectLabel(skillFx.skill, skillFx.skill_ms)}</div>
+            <div className="by">carta de <b>{skillFx.voter || 'Anônimo'}</b> pro {nm(skillFx.side)}</div>
+          </div>
+        )}
+        {roundAnn && <div className="ar-ann" key={roundAnn.k}><div className="big">ROUND {roundAnn.n}</div></div>}
         <Battlefield ref={bf} a={b.a_photo} b={b.b_photo} an={nm('a')} bn={nm('b')} al={b.a_label} bl={b.b_label} winner={winner} lead={ph === 'fight' ? (pa > 50 ? 'a' : pa < 50 ? 'b' : null) : null} onTapSide={tap} />
         {comboShow && <div key={combo.k} className={`ar-combo ${combo.side} bump`}><b>{combo.n}x</b><span>{combo.n >= 30 ? 'INSANO' : combo.n >= 20 ? 'BRUTAL' : combo.n >= 10 ? 'COMBO!' : 'HITS'}</span></div>}
         {major && <MajorReveal key={major.id} o={major} who={myNick} compact onDone={() => setMajor(null)} />}
@@ -931,7 +1056,7 @@ export function Arena({ id, compact }) {
         )}
         {ph === 'countdown' && <><div className="ar-dim" /><div className="ar-ann"><div><div className="big" key={left}>{left <= 3 ? (left || 'FIGHT') : fmtLeft(left)}</div><div className="sub">{left > 60 ? 'Próxima luta. Volta aqui na hora!' : 'Prepara o dedo. Escolhe teu lado.'}</div></div></div></>}
         {ph === 'fight' && sinceStart < 1.3 && <div className="ar-ann"><div className="big red">FIGHT!</div></div>}
-        {ph === 'fight' && left <= 10 && left > 0 && <div className="ar-ann" style={{ alignItems: 'start', paddingTop: '6%' }}><div className="sub" style={{ color: '#ff7a1a', fontWeight: 900 }}>ÚLTIMOS {left} SEGUNDOS</div></div>}
+        {ph === 'fight' && left <= 5 && left > 0 && <div className="ar-ann" style={{ alignItems: 'start', paddingTop: '6%' }}><div className="sub" style={{ color: '#ff7a1a', fontWeight: 900 }}>{rs.round < ROUNDS ? `FIM DO ROUND ${rs.round} EM ${left}` : `ÚLTIMOS ${left} SEGUNDOS`}</div></div>}
         {ph === 'over' && (
           <div className="ar-win">
             {winner ? <>
@@ -939,7 +1064,7 @@ export function Arena({ id, compact }) {
               <div className="pic" style={{ backgroundImage: `url("${b[winner + '_photo'] || ''}")` }} />
               <h3>{nm(winner)} VENCEU</h3>
             </> : <h3>EMPATE TÉCNICO</h3>}
-            <p>{score.a.toLocaleString('pt-BR')} x {score.b.toLocaleString('pt-BR')} golpes · {score.voters} pessoas na luta</p>
+            <p>{rounds ? `Rounds ${match.roundWins.a} x ${match.roundWins.b} · ` : ''}{score.a.toLocaleString('pt-BR')} x {score.b.toLocaleString('pt-BR')} golpes · {score.voters} pessoas na luta</p>
             <button className="ar-pack" onClick={() => setPackOpen(true)}>🔮 Abrir meu pacote de cartas</button>
             <button className="uft-btn ghost sm" onClick={share} style={{ pointerEvents: 'auto' }}><Share2 size={13} /> Compartilhar resultado</button>
           </div>
@@ -947,8 +1072,8 @@ export function Arena({ id, compact }) {
         {(ph === 'draft' || ph === 'open' || ph === 'ready') && <><div className="ar-dim" /><div className="ar-ann"><div><Swords size={48} color="#ffcc0d" /><div className="sub">{ph === 'open' ? 'Esperando o desafiante aceitar' : 'Na fila do ringue'}</div></div></div></>}
       </div>
       <div className="ar-taps">
-        <button className="ar-tap a" disabled={ph !== 'fight'} onPointerDown={(e) => tap('a', e)}>👊 {nm('a')}</button>
-        <button className="ar-tap b" disabled={ph !== 'fight'} onPointerDown={(e) => tap('b', e)}>{nm('b')} 👊</button>
+        <button className={`ar-tap a ${fxOn('a', 'lockUntil') ? 'frozen' : ''}`} disabled={ph !== 'fight'} onPointerDown={(e) => tap('a', e)}>{fxOn('a', 'lockUntil') ? '🧊' : fxOn('a', 'doubleUntil') ? '✖️2' : '👊'} {nm('a')}</button>
+        <button className={`ar-tap b ${fxOn('b', 'lockUntil') ? 'frozen' : ''}`} disabled={ph !== 'fight'} onPointerDown={(e) => tap('b', e)}>{nm('b')} {fxOn('b', 'lockUntil') ? '🧊' : fxOn('b', 'doubleUntil') ? '✖️2' : '👊'}</button>
       </div>
       {bOn && ph === 'fight' && left > 3 && (
         <div className="ar-bwrap">
@@ -964,7 +1089,7 @@ export function Arena({ id, compact }) {
         </div>
       )}
       {wal && <WalletModal need={wal.need} bal={bal} onBal={setBal} onClose={() => setWal(null)} onReady={(tier) => { setWal(null); if (tier) fireBoost(tier); }} />}
-      {ph === 'fight' && <HandBar battle={b} side={pick} voter={myNick} demo={id === 'demo'} />}
+      {ph === 'fight' && <HandBar battle={b} side={pick} voter={myNick} demo={id === 'demo'} round={rs.round} uses={uses} onDemoUse={(u) => setUses(x => [...x, u])} />}
       {packOpen && <PackModal battle={b} demo={id === 'demo' || cOn === false} onClose={() => setPackOpen(false)} />}
       {!compact && (
         <div className="ar-foot">
@@ -1054,17 +1179,21 @@ async function cardsApi(q, body) {
   return j;
 }
 const todayBR = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
-const usable = (c) => !c.last_used || c.last_used < todayBR();
 const markTapped = (id) => { try { localStorage.setItem('uft_t_' + id, '1'); } catch { /* */ } };
 const didTap = (id) => { try { return localStorage.getItem('uft_t_' + id) === '1'; } catch { return false; } };
 // cartas do modo treino ficam salvas neste aparelho
 const DEMO_KEY = 'uft_demo_cards';
 const demoCards = () => { try { return JSON.parse(localStorage.getItem(DEMO_KEY) || '[]'); } catch { return []; } };
 const saveDemo = (cs) => { try { localStorage.setItem(DEMO_KEY, JSON.stringify([...cs.map(c => ({ ...c, demo: true, created_at: new Date().toISOString() })), ...demoCards()].slice(0, 300))); } catch { /* sem espaço */ } };
+// mão do modo treino: mostra as habilidades especiais logo de cara
+const demoHand = () => ['ultra', 'lendaria', 'epica', 'rara', 'comum', 'comum'].map((r, i) => {
+  const keys = BY_RARITY[r]; const k = keys[Math.floor(Math.random() * keys.length)];
+  return { id: 'h' + i, card_key: k, rarity: r, power: DECK[k].power, serial: 1 + i, xp: [520, 180, 90, 0, 0, 0][i] };
+});
 const fakeCards = () => {
   const W = [['comum', 640], ['rara', 240], ['epica', 85], ['lendaria', 30], ['ultra', 5]];
   const pick = () => { let x = Math.random() * 1000; for (const [r, w] of W) { if (x < w) return r; x -= w; } return 'comum'; };
-  return [0, 1, 2, 3, 4].map((i) => {
+  return [0].map((i) => {
     const r = pick();
     const keys = BY_RARITY[r]; const k = keys[Math.floor(Math.random() * keys.length)];
     return { id: 'demo' + i + Math.random().toString(36).slice(2, 6), card_key: k, rarity: r, power: DECK[k].power, serial: 1 + Math.floor(Math.random() * 40) };
@@ -1110,7 +1239,7 @@ function PackModal({ battle, demo, onClose }) {
         {(st === 'idle' || st === 'tear') && (
           <>
             <h3 className="pk-h">Pacote da luta</h3>
-            <p className="uft-muted" style={{ margin: '0 0 1.2rem' }}>5 cartas de tarô · pode vir um Arcano Maior</p>
+            <p className="uft-muted" style={{ margin: '0 0 1.2rem' }}>1 carta de tarô · quanto mais tu bate, mais chance de vir Lendária ou Ultra</p>
             <button className={`pk-pack ${st === 'tear' ? 'tear' : ''}`} onClick={() => open(false)}>
               <span className="pk-top" /><span className="pk-body"><b>UFT</b><small>ARCANOS DA TINTA</small><em>{battle.theme}</em></span>
             </button>
@@ -1119,7 +1248,7 @@ function PackModal({ battle, demo, onClose }) {
         )}
         {st === 'reveal' && (
           <>
-            <h3 className="pk-h">{shown >= cards.length ? (best ? `${RARITY[best.rarity].label.toUpperCase()}!` : 'Pacote aberto') : 'Vira as cartas'}</h3>
+            <h3 className="pk-h">{shown >= cards.length ? (best ? `${RARITY[best.rarity].label.toUpperCase()}!` : 'Tua carta') : 'Vira a carta'}</h3>
             {reveal && <MajorReveal o={reveal} onDone={() => setReveal(null)} />}
             <div className="pk-row">
               {cards.map((c, i) => (
@@ -1156,8 +1285,8 @@ function PackModal({ battle, demo, onClose }) {
   );
 }
 
-// Cartas na mão durante a luta
-function HandBar({ battle, side, voter, demo }) {
+// Cartas na mão durante a luta: 1 carta por round, cada uso dá XP e a carta sobe de nível
+function HandBar({ battle, side, voter, demo, round, uses, onDemoUse }) {
   const [cards, setCards] = useState(null);
   const [busy, setBusy] = useState(null);
   const [msg, setMsg] = useState('');
@@ -1165,17 +1294,28 @@ function HandBar({ battle, side, voter, demo }) {
   useEffect(() => { if (!demo) cardsOn().then(setOn); }, [demo]);
   useEffect(() => {
     if (!on) return;
-    if (demo) { setCards(fakeCards().map((c, i) => ({ ...c, id: 'h' + i }))); return; }
-    cardsApi(`?wallet=${walletToken()}`).then(j => setCards(j.cards || [])).catch(() => setCards([]));
-  }, [on, demo, battle]);
+    if (demo) { setCards(demoHand()); return; }
+    cardsApi(`?wallet=${walletToken()}`).then(j => setCards((j.cards || []).filter(c => !c.market_listing_id))).catch(() => setCards([]));
+  }, [on, demo, battle?.id]);
   if (!on || !cards) return null;
-  const hand = cards.filter(usable).sort((x, y) => y.power - x.power).slice(0, 8);
+  const mineUses = (uses || []).filter(u => u.sid === sid);
+  const usedNow = mineUses.some(u => u.round === round);
+  const usedIds = new Set(mineUses.map(u => u.owned_id).filter(Boolean));
+  const hand = [...cards].sort((x, y) => (RAR_ORDER.indexOf(x.rarity) - RAR_ORDER.indexOf(y.rarity)) || ((y.xp || 0) - (x.xp || 0))).slice(0, 10);
   const use = async (c) => {
+    if (usedNow) { setMsg(`Tu já jogou tua carta do round ${round}. Espera o próximo!`); return; }
     setBusy(c.id); setMsg('');
     try {
-      if (!demo) await cardsApi('', { action: 'use', owned_id: c.id, battle_id: battle.id, side, voter, sid });
-      setCards(cs => cs.map(x => x.id === c.id ? { ...x, last_used: todayBR() } : x));
-      if (demo) window.dispatchEvent(new CustomEvent('uft-demo-card', { detail: { n: c.power, side, card: c.card_key } }));
+      const sk = skillOfCard(c);
+      if (demo) {
+        const lvl = cardLevel(c);
+        const ms = sk ? (sk === 'tempo' ? 10000 : skillDurationFor(sk, c.rarity, lvl) * 1000) : 0;
+        onDemoUse?.({ id: 'me' + now(), side, round, skill: sk, skill_ms: ms, created_at: new Date().toISOString(), sid, voter, power: c.power, owned_id: c.id });
+        window.dispatchEvent(new CustomEvent('uft-demo-card', { detail: { n: c.power, side, card: c.card_key } }));
+      } else {
+        await cardsApi('', { action: 'use', owned_id: c.id, battle_id: battle.id, side, voter, sid });
+      }
+      setCards(cs => cs.map(x => x.id === c.id ? { ...x, xp: (x.xp || 0) + XP_PER_USE } : x));
       if (DECK[c.card_key]?.major) window.dispatchEvent(new CustomEvent('uft-major', { detail: c }));
       trackAction('uft_card_use', c.rarity);
     } catch (e) { setMsg(e.message); }
@@ -1183,10 +1323,22 @@ function HandBar({ battle, side, voter, demo }) {
   };
   return (
     <div className="hand">
-      <div className="hand-h"><span>🔮 TEUS ARCANOS</span><small>toca numa carta pra soltar a função dela na luta (1x por dia)</small><Link to="/uft/album">álbum</Link></div>
-      {hand.length === 0 ? <p className="uft-muted" style={{ margin: 0, fontSize: '.85rem' }}>{cards.length ? 'Tuas cartas já foram usadas hoje. Amanhã recarrega!' : 'Tu ainda não tem cards. Bate nessa luta e abre o pacote no final!'}</p> : (
-        <div className="hand-row">
-          {hand.map(c => <div key={c.id} className={`hand-c ${busy === c.id ? 'go' : ''}`}><TarotCard o={c} small onClick={() => !busy && use(c)} /></div>)}
+      <div className="hand-h">
+        <span>🔮 TEUS ARCANOS · ROUND {round}/{ROUNDS}</span>
+        <small>{usedNow ? `✔ carta do round ${round} jogada · a próxima libera no round ${Math.min(ROUNDS, round + 1)}` : '1 carta por round · Lendárias e Ultras têm habilidade especial'}</small>
+        <Link to="/uft/album">álbum</Link>
+      </div>
+      {hand.length === 0 ? <p className="uft-muted" style={{ margin: 0, fontSize: '.85rem' }}>Tu ainda não tem cartas. Bate nessa luta e abre o pacote no final!</p> : (
+        <div className={`hand-row ${usedNow ? 'locked' : ''}`}>
+          {hand.map(c => {
+            const xs = xpState(c.xp || 0);
+            return (
+              <div key={c.id} className={`hand-c ${busy === c.id ? 'go' : ''} ${usedIds.has(c.id) ? 'used' : ''}`}>
+                <TarotCard o={c} small onClick={() => !busy && use(c)} />
+                <div className="xpb"><i style={{ width: `${xs.pct}%` }} /><span>Nv {xs.level}{xs.toNext ? ` · ${xs.toNext} XP` : ' · MÁX'}</span></div>
+              </div>
+            );
+          })}
         </div>
       )}
       {msg && <div className="ar-berr">{msg}</div>}
@@ -1239,7 +1391,7 @@ export function UFTAlbum({ Header }) {
             </div>
           </div>
         ) : (
-          <div className="alb-grid">{list.map(c => <div key={c.id} className="alb-c"><TarotCard o={c} dim={!usable(c)} onClick={() => setSel(c)} /></div>)}</div>
+          <div className="alb-grid">{list.map(c => { const xs = xpState(c.xp || 0); return <div key={c.id} className="alb-c"><TarotCard o={c} onClick={() => setSel(c)} /><div className="xpb"><i style={{ width: `${xs.pct}%` }} /><span>Nv {xs.level}{xs.toNext ? ` · faltam ${xs.toNext} XP` : ' · MÁX'}</span></div><div className="alb-val">valor {(cardValue(c.card_key, c.rarity) / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</div></div>; })}</div>
         )}
         <p className="uft-muted" style={{ fontSize: '.8rem', marginTop: '2rem' }}>As cartas ficam guardadas neste aparelho. Cartas apagadas: usadas hoje, recarregam amanhã.</p>
       </div>
@@ -1340,7 +1492,8 @@ function drawFrame(ctx, st) {
   const rep = !st.b && st.replay ? st.replay : null;
   const b = st.b || rep?.b || null;
   const mode = st.b ? 'live' : rep ? 'replay' : 'idle';
-  const ph = mode === 'live' ? phaseOf(b) : mode === 'replay' ? 'over' : 'idle';
+  const rsx = mode === 'live' ? roundStateAt(b, st.uses || []) : null;
+  const ph = mode === 'live' ? (b.status === 'live' && b.starts_at ? rsx.phase : phaseOf(b)) : mode === 'replay' ? 'over' : 'idle';
   const finalScore = rep ? (rep.score || { a: 0, b: 0, voters: 0 }) : st.score;
   // na reprise o placar sobe do zero até o resultado final que aconteceu na luta
   let score = finalScore;
@@ -1393,11 +1546,13 @@ function drawFrame(ctx, st) {
     // lutadores
     const left = mode === 'replay'
       ? Math.max(0, REPLAY_SEC - (t - rep.startedAt))
-      : Math.max(0, (new Date(ph === 'countdown' ? b.starts_at : b.ends_at) - Date.now()) / 1000);
+      : ph === 'fight' ? rsx.left : Math.max(0, (new Date(ph === 'countdown' ? b.starts_at : b.ends_at) - Date.now()) / 1000);
+    const mres = mode === 'live' ? resultOf({ a: score.a, b: score.b, rounds: st.rounds }) : null;
+    const effx = mode === 'live' ? effectsAt(st.uses || []) : null;
     const tot = Math.max(1, score.a + score.b), pa = score.a / tot;
     const finalLead = finalScore.a === finalScore.b ? null : finalScore.a > finalScore.b ? 'a' : 'b';
     const lead = mode === 'replay' ? finalLead : (score.a === score.b ? null : score.a > score.b ? 'a' : 'b');
-    const winner = mode === 'replay' ? finalLead : (ph === 'over' ? lead : null);
+    const winner = mode === 'replay' ? finalLead : (ph === 'over' ? (mres?.winner ?? lead) : null);
     [['a', 150, '#ff7a1a'], ['b', W - 150 - 300, '#b14bff']].forEach(([s, x, c]) => {
       const im = loadImg(b[s + '_photo']);
       const pulse = mode === 'replay' && rp < 1 && s === repSide && (Math.floor(t * 6) % 2 === 0);
@@ -1411,6 +1566,16 @@ function drawFrame(ctx, st) {
       if (okImg(im)) cover(ctx, im, 0, 0, w, h);
       const sh = ctx.createLinearGradient(0, h * .55, 0, h); sh.addColorStop(0, 'transparent'); sh.addColorStop(1, 'rgba(0,0,0,.9)'); ctx.fillStyle = sh; ctx.fillRect(0, 0, w, h);
       if (hit) { ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(0, 0, w, h); }
+      // habilidade ativa nesse lutador
+      if (effx) {
+        const nowMs = Date.now(), e = effx[s];
+        const tag = e.lockUntil > nowMs ? ['🧊 CONGELADO', '#7dd3fc', e.lockUntil] : e.slowUntil > nowMs ? ['🐌 CÂMERA LENTA', '#c084fc', e.slowUntil] : e.doubleUntil > nowMs ? ['✖️ GOLPES x2', '#ffcc0d', e.doubleUntil] : null;
+        if (tag) {
+          if (tag[0].includes('CONGELADO')) { ctx.fillStyle = 'rgba(125,211,252,.35)'; ctx.fillRect(0, 0, w, h); }
+          ctx.fillStyle = 'rgba(0,0,0,.75)'; rrect(ctx, 10, 10, w - 20, 34, 17); ctx.fill();
+          ctx.fillStyle = tag[1]; ctx.font = '700 17px Oswald, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(`${tag[0]} ${Math.ceil((tag[2] - nowMs) / 1000)}s`, w / 2, 33);
+        }
+      }
       ctx.restore();
       ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.font = '900 28px Anton, Impact, sans-serif'; ctx.fillText(nmOf(b, s).slice(0, 20).toUpperCase(), w / 2, h - 46);
       ctx.fillStyle = c; ctx.font = '700 15px Oswald, sans-serif'; ctx.fillText((b[s + '_label'] || '').toUpperCase(), w / 2, h - 20);
@@ -1433,6 +1598,19 @@ function drawFrame(ctx, st) {
     } else {
       ctx.fillStyle = left < 10 && ph === 'fight' ? '#ff4d4d' : '#ffcc0d'; ctx.font = '900 40px Anton, Impact, sans-serif';
       ctx.fillText(ph === 'over' ? 'FIM' : String(Math.ceil(left)), W / 2, 127);
+      if (mode === 'live' && rsx && (ph === 'fight' || ph === 'over')) {
+        ctx.fillStyle = '#ffcc0d'; ctx.font = '700 14px Oswald, sans-serif';
+        ctx.fillText(ph === 'over' ? `ROUNDS ${mres.roundWins.a} × ${mres.roundWins.b}` : `ROUND ${rsx.round}/${ROUNDS}`, W / 2, 172);
+      }
+    }
+    // efeito grande quando alguém solta uma habilidade
+    const skf = mode === 'live' ? st.fx.skill : null;
+    if (skf && t - skf.t < 2.6 && SKILLS[skf.skill]) {
+      const S2 = SKILLS[skf.skill], a = Math.min(1, (t - skf.t) * 5) * (1 - Math.max(0, (t - skf.t - 2.1) / .5));
+      ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 0, W, H);
+      ctx.textAlign = 'center'; ctx.shadowColor = S2.color; ctx.shadowBlur = 50; ctx.fillStyle = S2.color; ctx.font = '900 96px Anton, Impact, sans-serif';
+      ctx.fillText(S2.name.toUpperCase(), W / 2, H * .5); ctx.shadowBlur = 0; ctx.fillStyle = '#fff'; ctx.font = '700 30px Oswald, sans-serif';
+      ctx.fillText(`${S2.icon} ${skillEffectLabel(skf.skill, skf.skill_ms)} · carta de ${skf.voter || 'Anônimo'}`, W / 2, H * .5 + 50); ctx.restore();
     }
     ctx.fillStyle = '#fff'; ctx.font = '600 16px Oswald, sans-serif'; ctx.fillText(`${score.voters || 0} NA LUTA · ${mode === 'replay' ? 'REPRISE · ' : ''}${b.theme || ''}`.toUpperCase(), W / 2, 186);
     // centro
@@ -1535,8 +1713,8 @@ async function whipPublish(url, stream, onState) {
 }
 
 function StudioFeed({ id, onData }) {
-  const { b, score, feed } = useBattle(id);
-  useEffect(() => { onData({ b, score, feed }); }, [b, score, feed, onData]);
+  const { b, score, feed, uses, rounds } = useBattle(id);
+  useEffect(() => { onData({ b, score, feed, uses, rounds }); }, [b, score, feed, uses, rounds, onData]);
   return null;
 }
 
@@ -1576,8 +1754,10 @@ function UFTStudioInner({ Header }) {
   // mantém o ringue andando sozinho enquanto o estúdio estiver aberto
   useEffect(() => { autopilot(); const t = setInterval(autopilot, 10000); return () => clearInterval(t); }, []);
 
-  const onData = useCallback(({ b, score, feed }) => {
-    const S = st.current; S.b = b || null; S.score = score; S.feed = feed;
+  const onData = useCallback(({ b, score, feed, uses, rounds }) => {
+    const S = st.current; S.b = b || null; S.score = score; S.feed = feed; S.uses = uses || []; S.rounds = rounds || null;
+    const lu = (uses || [])[(uses || []).length - 1];
+    if (lu && lu.skill && lu.id !== S.lastUse) { S.lastUse = lu.id; S.fx.skill = { ...lu, t: performance.now() / 1000 }; sfxBoom(3); }
     const top = feed[0];
     if (top && top.k !== lastFeed.current) {
       lastFeed.current = top.k; const t = performance.now() / 1000;
@@ -2080,6 +2260,7 @@ export function UFTDashboard({ Header }) {
           </div>
           <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap' }}>
             <button className="uft-btn red" onClick={() => navigate('/uft/desafio')}><Swords size={15} /> Lançar desafio</button>
+            <Link className="uft-btn" to="/uft/temporada">🏆 Temporada 1</Link>
             <Link className="uft-btn ghost" to="/uft/album">🎴 Álbum</Link>
             <Link className="uft-btn ghost" to="/uft/market">💰 Mercado</Link>
             <Link className="uft-btn ghost" to="/uft/live">📺 Live 24h</Link>
@@ -2339,6 +2520,7 @@ export function UFTHome({ Header }) {
             <div className="h3-cta">
               <a className="btn3" href="#ringue" onClick={() => ac()}>{isLive ? 'Entrar na luta' : 'Ver o ringue'}</a>
               <button className="btn3 ghost" onClick={() => { trackAction('uft_desafio_cta'); navigate('/uft/desafio'); }}><Swords size={16} /> Desafiar</button>
+              <Link className="btn3" to="/uft/temporada">🏆 Temporada 1</Link>
               <Link className="btn3 ghost" to="/uft/album">🎴 Meus cards</Link>
               <Link className="btn3 ghost" to="/uft/market">💰 Mercado de cartas</Link>
             </div>
@@ -2667,5 +2849,111 @@ export function UFTAdmin() {
         <p className="uft-muted" style={{ fontSize: '.8rem', marginBottom: 0 }}>"Soltar agora" dá {COUNTDOWN_SEC}s de contagem na tela de todo mundo e a luta começa. Para revanche, crie outra batalha.</p>
       </div>
     </div>
+  );
+}
+
+// ============ TEMPORADA 1 ============
+const brlC = (c) => (Number(c || 0) / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+async function seasonApi(q, body) {
+  const r = await fetch('/api/uft-season' + (q || ''), body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ wallet: walletToken(), ...body }) } : undefined);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.error || 'Não deu certo agora.'); e.status = r.status; throw e; }
+  return j;
+}
+export function UFTSeason({ Header }) {
+  const { user } = useUser();
+  const [info, setInfo] = useState(null);
+  const [off, setOff] = useState(false);
+  const [nick, setNick] = useState(() => user?.fullName || '');
+  const [ig, setIg] = useState('');
+  const [pix, setPix] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const load = useCallback(() => seasonApi(`?status=1&wallet=${walletToken()}`).then(j => (j && j.season ? setInfo(j) : setOff(true))).catch(() => setOff(true)), []);
+  useEffect(() => { load(); }, [load]);
+  // PIX gerado: confere sozinho a cada 5s até cair
+  useEffect(() => {
+    if (!pix?.asaas_id) return;
+    const t = setInterval(async () => { try { const j = await seasonApi(`?entry=${pix.asaas_id}&wallet=${walletToken()}`); if (j.status === 'paid') { setPix(null); setInfo(j); trackAction('uft_temporada_paga'); } } catch { /* tenta de novo */ } }, 5000);
+    return () => clearInterval(t);
+  }, [pix]);
+  const enter = async () => {
+    setErr(''); setBusy(true);
+    try { const j = await seasonApi('', { action: 'enter', nick, ig }); setPix({ ...j.pix, asaas_id: j.entry.asaas_id }); trackAction('uft_temporada_pix'); }
+    catch (e) { setErr(e.message); }
+    setBusy(false);
+  };
+  const s = info?.season || { name: 'Temporada 1', starts_at: '2026-12-17T00:00:00-03:00', ends_at: '2027-03-17T23:59:59-03:00' };
+  const prize = info?.prize;
+  const paid = info?.entry?.status === 'paid';
+  const daysLeft = Math.max(0, Math.ceil((new Date(s.ends_at) - now()) / 86400000));
+  return (
+    <Shell Header={Header}>
+      <section className="h3" style={{ minHeight: 'auto', paddingBottom: '2rem' }}>
+        <Stage />
+        <div style={{ position: 'relative', zIndex: 2, width: '100%', maxWidth: 1100, margin: '0 auto', textAlign: 'center' }}>
+          <Link to="/uft" className="h3-k" style={{ textDecoration: 'none' }}>← Ultimate Fight Tattoo</Link>
+          <h1 className="h3-logo" style={{ fontSize: 'clamp(3rem,9vw,6.5rem)' }}>TEMPORADA 1</h1>
+          <div className="h3-sub" style={{ fontSize: 'clamp(.75rem,1.6vw,1rem)' }}>{fmtDate(s.starts_at)} até {fmtDate(s.ends_at)} · faltam {daysLeft} dias</div>
+          <div className="ss-pool">
+            <small>PRÊMIO ACUMULADO AGORA</small>
+            <b>{prize ? brlC(prize.pool_cents) : 'R$ 0'}</b>
+            <span>{info?.entries != null ? `${info.entries} tatuador${info.entries === 1 ? '' : 'es'} inscrito${info.entries === 1 ? '' : 's'} · 70% de cada inscrição vai pro prêmio` : off ? 'abre assim que o PIX estiver ligado' : 'carregando...'}</span>
+          </div>
+          <div className="ss-pod">
+            {(prize?.places || [{ place: 1, pct: 50, label: 'Campeão', icon: '🥇' }, { place: 2, pct: 30, label: 'Vice-campeão', icon: '🥈' }, { place: 3, pct: 20, label: 'Terceiro lugar', icon: '🥉' }]).map(p => (
+              <div key={p.place} className={`ss-pl p${p.place}`}>
+                <div className="ic">{p.icon}</div><h4>{p.label}</h4>
+                <b>{p.cents != null ? brlC(p.cents) : `${p.pct}%`}</b><small>{p.pct}% do prêmio</small>
+                <ul>{p.place === 1 ? <><li>Cinturão UFT T1</li><li>Carta Ultra exclusiva com teu nome</li><li>Capa no Mestres da Tattoo</li></> : p.place === 2 ? <><li>Carta Lendária com teu nome</li><li>Destaque no portal</li></> : <><li>Carta Épica com teu nome</li><li>Destaque no portal</li></>}</ul>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+      <div className="uft-wrap" style={{ maxWidth: 1100, margin: '0 auto', padding: '0 1rem 4rem', display: 'grid', gap: '1.5rem' }}>
+        <div className="uft-card ss-box">
+          <h3 style={{ marginTop: 0 }}>🎟️ Inscrição de tatuador · {brlC(SEASON_ENTRY_CENTS_UI)}</h3>
+          {off ? <p className="uft-muted">A temporada abre assim que o banco e o PIX estiverem ligados.</p>
+            : paid ? <p style={{ color: '#22c55e', fontWeight: 800 }}>✔ Tu tá inscrito na Temporada 1 como @{info.entry.ig || info.entry.nick}. Agora é bater: cada luta conta ponto no ranking.</p>
+              : pix ? (
+                <div style={{ display: 'grid', gap: '.8rem', justifyItems: 'center' }}>
+                  {pix.encodedImage && <img src={`data:image/png;base64,${pix.encodedImage}`} alt="QR Code PIX" style={{ width: 220, borderRadius: 12, background: '#fff', padding: 8 }} />}
+                  {pix.payload && <button className="btn3 ghost" onClick={() => navigator.clipboard?.writeText(pix.payload)}>Copiar PIX copia e cola</button>}
+                  <p className="uft-muted" style={{ margin: 0 }}>Paga o PIX que a inscrição confirma sozinha aqui.</p>
+                </div>
+              ) : (
+                <div style={{ display: 'grid', gap: '.7rem' }}>
+                  <div className="ss-form">
+                    <label className="uft-lab">TEU NOME<input className="uft-in" value={nick} maxLength={40} onChange={e => setNick(e.target.value)} placeholder="Nome artístico" /></label>
+                    <label className="uft-lab">INSTAGRAM<input className="uft-in" value={ig} maxLength={60} onChange={e => setIg(e.target.value)} placeholder="@teuperfil" /></label>
+                  </div>
+                  <button className="btn3" disabled={busy} onClick={enter}>{busy ? 'Gerando PIX...' : `Quero lutar a Temporada 1 · ${brlC(SEASON_ENTRY_CENTS_UI)}`}</button>
+                  {err && <p style={{ color: '#ff6b6b', fontWeight: 700, margin: 0 }}>{err}</p>}
+                  <small className="uft-muted">O @ do Instagram precisa ser o mesmo que tu usa nas lutas: é por ele que o ranking conta teus pontos.</small>
+                </div>
+              )}
+        </div>
+        <div className="uft-card">
+          <h3 style={{ marginTop: 0 }}>📜 Como funciona</h3>
+          <ul className="ss-rules">
+            <li><b>Quem luta:</b> tatuadores inscritos. Cada luta tem <b>3 rounds</b> e o público decide no tap.</li>
+            <li><b>Pontos:</b> vitória <b>3</b> · empate <b>1</b> · cada round vencido <b>+1</b>. Desempate por vitórias e depois rounds.</li>
+            <li><b>Prêmio:</b> 70% de todas as inscrições formam o bolo (50% campeão, 30% vice, 20% terceiro). 30% cobre taxas do PIX, transmissão e organização.</li>
+            <li><b>Cartas:</b> o público usa 1 carta por round. Lendárias e Ultras travam, congelam, dobram ou param o tempo.</li>
+            <li><b>Fim da temporada:</b> {fmtDate(s.ends_at)}. O pagamento do prêmio é feito por PIX pra conta do tatuador em até 7 dias.</li>
+          </ul>
+        </div>
+        <div className="uft-card">
+          <h3 style={{ marginTop: 0 }}>🏆 Ranking</h3>
+          {!info?.ranking?.length ? <p className="uft-muted">O ranking aparece quando os primeiros inscritos lutarem.</p> : (
+            <div className="ss-rank">
+              <div className="hd"><span>#</span><span>Tatuador</span><span>Lutas</span><span>V-E-D</span><span>Rounds</span><span>Pts</span></div>
+              {info.ranking.map((r, i) => <div key={r.ig} className={i < 3 ? 'top' : ''}><span>{i + 1}</span><span><b>{r.nick}</b> <small>@{r.ig}</small></span><span>{r.fights}</span><span>{r.w}-{r.d}-{r.l}</span><span>{r.rw}</span><span className="pts">{r.pts}</span></div>)}
+            </div>
+          )}
+        </div>
+      </div>
+    </Shell>
   );
 }

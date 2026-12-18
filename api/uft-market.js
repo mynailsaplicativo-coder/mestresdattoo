@@ -3,15 +3,11 @@
 // - Carta comum: sempre em lote de 3 ou mais (sozinha nunca passa de R$ 3,00)
 // - Comprador paga PIX; vendedor recebe 70% em Tinta (1 Tinta = R$ 0,01); plataforma 30%
 import { hashToken, hasDb, configured, sb, rpc, asaas, customerId } from './_uft.js';
+import { RARITY_VALUE, lotValueRange } from '../src/uftRules.js';
 
-// Valor de cada raridade em centavos de real (piso = revenda, teto = compra)
-export const CARD_VALUE = {
-  comum: { min: 50, max: 300 },
-  rara: { min: 100, max: 600 },
-  epica: { min: 300, max: 1800 },
-  lendaria: { min: 1500, max: 9000 },
-  ultra: { min: 15000, max: 90000 },
-};
+// Piso e teto de UMA carta em centavos de real. O valor real de cada carta
+// é calculado em src/uftRules.js (varia dentro da faixa da raridade).
+export const CARD_VALUE = RARITY_VALUE;
 const SELLER_PCT = 70;
 const RESERVE_MIN = 30;
 const LOTE_MINIMO = 3;          // cartas por lote quando a venda é barata
@@ -32,13 +28,14 @@ async function releaseExpired() {
 }
 
 // Junta os dados das cartas de cada anúncio
+const clean = (rows) => (rows || []).map(({ token_hash, ...r }) => r);
 async function hydrate(listings) {
   if (!listings || !listings.length) return [];
   const ids = listings.map(l => l.id);
   const items = await sb(`uft_market_listing_cards?listing_id=in.(${ids.join(',')})&select=listing_id,owned_id`);
   const ownedIds = [...new Set((items || []).map(i => i.owned_id))];
   const owned = ownedIds.length
-    ? await sb(`uft_owned?id=in.(${ownedIds.join(',')})&select=id,card_key,rarity,power,serial`)
+    ? clean(await sb(`uft_owned?id=in.(${ownedIds.join(',')})&select=*`))
     : [];
   const byId = new Map((owned || []).map(o => [o.id, o]));
   const byListing = new Map();
@@ -76,7 +73,7 @@ export default async function handler(req, res) {
     // ---------------- MINHAS CARTAS / MEUS ANÚNCIOS ----------------
     if (req.method === 'GET' && req.query.mine) {
       await releaseExpired();
-      const owned = await sb(`uft_owned?token_hash=eq.${hash}&select=id,card_key,rarity,power,serial,last_used,market_listing_id&order=created_at.desc&limit=300`);
+      const owned = clean(await sb(`uft_owned?token_hash=eq.${hash}&select=*&order=created_at.desc&limit=300`));
       const listings = await sb(`uft_market_listings?seller_hash=eq.${hash}&status=in.(active,reserved)&select=id,rarity,cards_count,price_brl_cents,status,created_at&order=created_at.desc&limit=100`);
       const full = await hydrate(listings);
       return res.json({ owned: owned || [], listings: full, values: CARD_VALUE, seller_pct: SELLER_PCT, lote_min: LOTE_MINIMO, lote_valor_min: LOTE_VALOR_MIN });
@@ -126,10 +123,11 @@ export default async function handler(req, res) {
         return bad(res, 400, `Venda abaixo de R$ ${brl(LOTE_VALOR_MIN)} só em lote de ${LOTE_MINIMO} cartas ou mais.`);
       }
 
-      const faixa = CARD_VALUE[rarity] || CARD_VALUE.comum;
-      const min = faixa.min * n, max = faixa.max * n;
-      if (price < min || price > max) {
-        return bad(res, 400, `Preço fora da faixa desse lote (${n}x ${rarity}): R$ ${brl(min)} a R$ ${brl(max)}.`);
+      // Cada carta tem seu próprio valor de referência (varia dentro da faixa da raridade).
+      // O lote vale a soma das cartas que estão nele, não raridade × quantidade.
+      const faixa = lotValueRange(cards);
+      if (price < faixa.min || price > faixa.max) {
+        return bad(res, 400, `Preço fora da faixa desse lote (${n} carta${n > 1 ? 's' : ''} ${rarity}): R$ ${brl(faixa.min)} a R$ ${brl(faixa.max)}.`);
       }
 
       const [listing] = await sb('uft_market_listings', {

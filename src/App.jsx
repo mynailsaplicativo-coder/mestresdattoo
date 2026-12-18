@@ -15,7 +15,7 @@ import ContactMediaKit from './ContactMediaKit';
 import SearchOverlay from './SearchOverlay';
 import MastersInkSelection from './MastersInkSelection';
 import { ResistenciaHome, ResistenciaPainel, ResistenciaMember } from './Resistencia';
-import { UFTRoot, UFTBattlePage, UFTDesafio, UFTAceitar, UFTLiveBadge, UFTAlbum, UFTStudio, UFTLive } from './UFT';
+import { UFTRoot, UFTBattlePage, UFTDesafio, UFTAceitar, UFTLiveBadge, UFTAlbum, UFTStudio, UFTLive, UFTSeason } from './UFT';
 import { UFTMarket } from './UFTMarket';
 import { ArtistProfile, ArticlePage, useArtists, useArticles, ArtistCardLink, CATEGORY_LABEL, MagazineDirectory, ArtistsDirectory } from './ProfilePages';
 import { ARTICLES } from './library';
@@ -859,6 +859,7 @@ export default function App() {
         <Route path="/uft/b/:id" element={<UFTBattlePage Header={Header} />} />
         <Route path="/uft/desafio" element={<UFTDesafio Header={Header} />} />
         <Route path="/uft/album" element={<UFTAlbum Header={Header} />} />
+        <Route path="/uft/temporada" element={<UFTSeason Header={Header} />} />
         <Route path="/uft/market" element={<UFTMarket Header={Header} />} />
         <Route path="/uft/live" element={<UFTLive Header={Header} />} />
         <Route path="/live" element={<UFTLive Header={Header} />} />

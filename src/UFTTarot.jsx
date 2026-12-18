@@ -1,6 +1,9 @@
 // Arte das cartas ARCANOS DA TINTA (tudo vetorial, sem foto) + revelação dos Arcanos Maiores
 import { useEffect, useRef, useState } from 'react';
 import { DECK, SUITS } from './uftDeck';
+import { cardLevel, cardPower, cardValue, skillInfo } from './uftRules';
+
+const brl = (cents) => (Number(cents || 0) / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
 export const RARITY = {
   comum: { label: 'Comum', stars: 1 },
@@ -135,16 +138,23 @@ const Sigil = ({ seed }) => {
 };
 
 // imagens realistas geradas (quando existirem em /assets/tarot/<key>.webp)
-export const ART_IMG = new Set([...Array.from({ length: 22 }, (_, i) => 'm' + i), 's-agulhas', 's-tintas', 's-maquinas', 's-peles']);
+// Cartas com arte própria (as outras usam a arte do naipe)
+export const ART_IMG = new Set(["agulhas-as", "agulhas-valete", "m0", "m1", "m10", "m11", "m12", "m13", "m14", "m15", "m16", "m17", "m18", "m19", "m2", "m20", "m21", "m3", "m4", "m5", "m6", "m7", "m8", "m9", "s-agulhas", "s-maquinas", "s-peles", "s-tintas", "x0", "x1", "x10", "x11", "x12", "x13", "x14", "x15", "x16", "x17", "x18", "x19", "x2", "x20", "x21", "x3", "x4", "x5", "x6", "x7", "x8", "x9"]);
 
 export function TarotArt({ card, id }) {
   const c = DECK[card];
   if (!c) return null;
-  const img = c.major ? card : 's-' + c.suit;
+  if (c.legend && c.photo) return (
+    <>
+      <img className="tt-img" src={c.photo} alt={c.name} loading="lazy" draggable="false" />
+      <span className="tt-rank" style={{ '--sc': '#ffcc0d' }}>★ LENDA</span>
+    </>
+  );
+  const img = ART_IMG.has(card) ? card : 's-' + c.suit;
   if (ART_IMG.has(img)) return (
     <>
       <img className="tt-img" src={`/assets/tarot/${img}.webp`} alt={c.name} loading="lazy" draggable="false" />
-      {!c.major && <span className="tt-rank" style={{ '--sc': c.color }}>{c.rank === 'as' ? 'Ás' : c.court ? c.name.split(' ')[0] : c.rank}</span>}
+      {!c.major && <span className="tt-rank" style={{ '--sc': c.color }}>{c.rank === 'as' ? 'Ás' : c.court ? (c.sub || '').split(' ')[0] : c.rank}</span>}
       <i className="tt-vig" />
     </>
   );
@@ -205,13 +215,17 @@ export const finishOf = (o) => {
 };
 
 // Carta completa (frente) com 3D real: camadas em profundidade + brilho seguindo o dedo
-export function TarotCard({ o, small, dim, onClick, idle }) {
+export function TarotCard({ o, small, dim, onClick, idle, showValue }) {
   const c = DECK[o.card_key];
   const ref = useRef(null);
   if (!c) return null;
   const R = RARITY[o.rarity] || RARITY.comum;
   const fin = finishOf(o);
   const full = fin === 'rara';
+  const lvl = cardLevel(o);
+  const pw = cardPower(o);
+  const sk = skillInfo(o);
+  const val = cardValue(o.card_key, o.rarity);
   const set = (x, y, on) => {
     const el = ref.current; if (!el) return;
     el.style.setProperty('--rx', `${(.5 - y) * (small ? 14 : 26)}deg`); el.style.setProperty('--ry', `${(x - .5) * (small ? 16 : 30)}deg`);
@@ -233,8 +247,10 @@ export function TarotCard({ o, small, dim, onClick, idle }) {
         {!full ? <div className="tt-art"><div className="tt-par"><TarotArt card={o.card_key} id={o.id} /></div></div> : <div className="tt-spacer" />}
         <div className="tt-name">{c.name}</div>
         {!small && <div className="tt-msg">“{c.msg}”</div>}
-        <div className="tt-fn"><b>{c.fn}</b><span>+{o.power || c.power} golpes</span></div>
-        <div className="tt-foot"><span>{suit ? `${suit.name} · ${suit.el}` : R.label}</span><span>{'✦'.repeat(R.stars)}</span></div>
+        <div className="tt-fn"><b>{c.fn}</b><span>+{pw} golpes{lvl > 1 ? ` · Nv ${lvl}` : ''}</span></div>
+        {sk && <div className="tt-skill" title={sk.desc}>{sk.icon} {sk.short} · {sk.durationSec}s</div>}
+        {showValue && <div className="tt-value">{brl(val)}</div>}
+        <div className="tt-foot"><span>{c.sub ? `${c.sub} · ${suit?.el || ""}` : suit ? `${suit.name} · ${suit.el}` : R.label}</span><span>{'✦'.repeat(R.stars)}</span></div>
         {FINISH[fin].label && !small && <div className="tt-badge">{FINISH[fin].label}</div>}
         <i className="tt-foil" /><i className="tt-glare" /><i className="tt-sweep" />
       </div>
@@ -345,7 +361,7 @@ export function MajorReveal({ o, who, onDone, compact }) {
           <small>{ultra ? '✦ Arcano Supremo ✦' : '✦ Arcano Maior ✦'}{FINISH[fin].label ? ` · ${FINISH[fin].label}` : ''}</small>
           <h3 data-t={`${c.num} · ${c.name}`}>{c.num} · {c.name}</h3>
           <p>“{typed}<i className="mr-caret" />”</p>
-          <div className="hw-fn">{c.fn} · +{o.power || c.power} golpes{who ? ` · por ${who}` : ''}</div>
+          <div className="hw-fn">{c.fn} · +{cardPower(o)} golpes{skillInfo(o) ? ` · ${skillInfo(o).icon} ${skillInfo(o).short}` : ''}{who ? ` · por ${who}` : ''}</div>
           {!compact && <div className="mr-tap">toca pra continuar</div>}
         </div>
       </div>
@@ -375,6 +391,9 @@ export const TAROT_CSS = `
 .tt-fn{display:flex;justify-content:space-between;align-items:center;gap:.3rem;margin:5px 4px 0;padding:.25rem .4rem;background:rgba(255,255,255,.04);border:1px solid var(--c2);border-radius:4px;font-size:.6rem}
 .tt-fn b{font-family:Oswald,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tt-fn span{font-weight:900;color:#fff;white-space:nowrap}
 .tt-foot{display:flex;justify-content:space-between;margin:4px 6px 2px;font-size:.56rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--c)}
+.tt-skill{margin:3px 4px 0;padding:.14rem .25rem;text-align:center;font-family:Oswald,sans-serif;font-weight:900;font-size:.52rem;letter-spacing:.05em;text-transform:uppercase;color:#ffd76a;background:rgba(255,204,13,.08);border:1px solid rgba(255,204,13,.3);border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tt-value{margin:3px 4px 0;text-align:center;font-family:Anton,Impact,sans-serif;font-size:.66rem;letter-spacing:.04em;color:#9dffb0}
+.tt.sm .tt-skill{font-size:.38rem;padding:.08rem .15rem;margin-top:2px}.tt.sm .tt-value{font-size:.5rem;margin-top:2px}
 .tt-holo{position:absolute;inset:0;z-index:3;pointer-events:none;mix-blend-mode:color-dodge;opacity:0;background:radial-gradient(circle at var(--mx) var(--my),rgba(255,255,255,.55),transparent 40%),linear-gradient(115deg,transparent 25%,rgba(255,0,200,.3) 40%,rgba(0,255,230,.3) 50%,rgba(255,230,0,.3) 60%,transparent 75%);background-size:100% 100%,260% 260%;animation:fc-holo 5s linear infinite}
 .tt.r-epica .tt-holo{opacity:.18}.tt.r-lendaria .tt-holo{opacity:.3}.tt.r-ultra .tt-holo{opacity:.55}
 .tt.sm .tt-in{padding:3px;border-radius:7px}.tt.sm .tt-num{font-size:.55rem;top:5px;padding:0 .3rem}.tt.sm .tt-name{font-size:.5rem;padding:.12rem .15rem;margin-top:3px}

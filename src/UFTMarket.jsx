@@ -7,14 +7,11 @@ import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { DECK } from './uftDeck';
 import { TarotCard, TAROT_CSS } from './UFTTarot';
+import { cardValueRange, lotValueRange } from './uftRules';
 
 const RAR_LABEL = { comum: 'Comum', rara: 'Rara', epica: 'Épica', lendaria: 'Lendária', ultra: 'Ultra' };
 const RAR_COLOR = { comum: '#38e1ff', rara: '#a855f7', epica: '#c77dff', lendaria: '#ffd54a', ultra: '#ff5c5c' };
 const RAR_ORDER = ['comum', 'rara', 'epica', 'lendaria', 'ultra'];
-// faixa de UMA carta, em centavos
-const FAIXA = {
-  comum: [50, 300], rara: [100, 600], epica: [300, 1800], lendaria: [1500, 9000], ultra: [15000, 90000],
-};
 const PCT_VENDEDOR = 70;
 const LOTE_MIN = 3;          // cartas por lote
 const LOTE_VALOR_MIN = 500;  // R$ 5,00
@@ -43,7 +40,7 @@ async function marketApi(q, body) {
   return j;
 }
 
-function CardMini({ cardKey, rarity, power, id, price, badge, extra, onClick, selected }) {
+function CardMini({ cardKey, rarity, power, xp, id, price, badge, extra, onClick, selected }) {
   const c = DECK[cardKey] || {};
   const cor = RAR_COLOR[rarity] || '#fff';
   return (
@@ -54,7 +51,7 @@ function CardMini({ cardKey, rarity, power, id, price, badge, extra, onClick, se
           borderRadius: 12, cursor: onClick ? 'pointer' : 'default', transition: 'box-shadow .15s',
           boxShadow: selected ? '0 0 0 3px #22c55e, 0 0 26px rgba(34,197,94,.6)' : '0 0 22px rgba(0,0,0,.55)',
         }}>
-        <TarotCard o={{ card_key: cardKey, rarity, power: c.power || power || 0, id: id || cardKey }} small />
+        <TarotCard o={{ card_key: cardKey, rarity, power: c.power || power || 0, xp: xp || 0, id: id || cardKey }} small />
       </div>
       {selected && <span style={{ position: 'absolute', top: -8, right: -8, zIndex: 20, width: 26, height: 26, borderRadius: '50%', background: '#22c55e', color: '#04140a', display: 'grid', placeItems: 'center', fontWeight: 900, fontSize: '.85rem', boxShadow: '0 4px 10px rgba(0,0,0,.6)' }}>✓</span>}
       {price != null && (
@@ -132,18 +129,17 @@ export function UFTMarket({ Header }) {
   }, [pay]);
 
   const livres = owned.filter(c => !c.market_listing_id);
-  const faixaRar = (r) => FAIXA[r] || FAIXA.comum;
   const selCards = livres.filter(c => sel.includes(c.id));
   const selRarity = selCards[0]?.rarity || null;
   const nSel = selCards.length;
   const loteMinRar = selRarity === 'comum' ? LOTE_MIN : 1;
-  const rangeSel = selRarity ? [faixaRar(selRarity)[0] * nSel, faixaRar(selRarity)[1] * nSel] : [0, 0];
+  const rangeSel = selCards.length ? lotValueRange(selCards) : { min: 0, max: 0, value: 0 };
 
   const vendaRarity = venda[0]?.rarity || null;
   const nVenda = venda.length;
   const loteMinVenda = vendaRarity === 'comum' ? LOTE_MIN : 1;
-  const vendaRange = vendaRarity ? [faixaRar(vendaRarity)[0] * nVenda, faixaRar(vendaRarity)[1] * nVenda] : [0, 0];
-  const sugerido = nVenda ? faixaRar(vendaRarity)[1] * nVenda : 0;
+  const vendaRange = venda.length ? lotValueRange(venda) : { min: 0, max: 0, value: 0 };
+  const sugerido = vendaRange.value;
 
   const toggle = (c) => {
     setErro(''); setMsg('');
@@ -159,18 +155,17 @@ export function UFTMarket({ Header }) {
   const comecarVenda = (c) => {
     const escolhidas = c ? [c] : selCards;
     if (!escolhidas.length) return;
-    const f = faixaRar(escolhidas[0].rarity);
-    const n = escolhidas.length;
+    const f = lotValueRange(escolhidas);
     setVenda(escolhidas);
     setAbrirVenda(true);
-    setPreco((f[1] * n / 100).toFixed(2));
+    setPreco((f.value / 100).toFixed(2));
     setMsg(''); setErro('');
   };
 
   const anunciar = async () => {
     if (!nVenda) return;
     const cents = soNumero(preco);
-    const [min, max] = vendaRange;
+    const { min, max } = vendaRange;
     if (!cents) { setErro('Digita o preço do lote.'); return; }
     if (nVenda < loteMinVenda) {
       setErro(`Carta ${RAR_LABEL[vendaRarity].toLowerCase()} só vende em lote de ${loteMinVenda} ou mais (marca mais ${loteMinVenda - nVenda}).`);
@@ -322,18 +317,22 @@ export function UFTMarket({ Header }) {
               <p style={{ color: 'rgba(255,255,255,.6)' }}>Nenhuma carta livre pra vender. Abre um pacote no fim da luta ou cancela um anúncio.</p>
             ) : (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(170px,1fr))', gap: '1.6rem' }}>
-                {livres.map(c => (
+                {livres.map(c => {
+                  const v = cardValueRange(c.card_key, c.rarity);
+                  return (
                   <div key={c.id}>
                     <CardMini
                       cardKey={c.card_key}
                       rarity={c.rarity}
                       power={c.power}
+                      xp={c.xp}
                       id={c.id}
                       selected={sel.includes(c.id)}
                       onClick={() => toggle(c)}
                       extra={
-                        <div style={{ background: '#0b0b0f', padding: '.2rem .45rem', fontSize: '.6rem', color: 'rgba(255,255,255,.6)', borderRadius: 4 }}>
-                          {brl(faixaRar(c.rarity)[0])} – {brl(faixaRar(c.rarity)[1])}
+                        <div style={{ background: '#0b0b0f', padding: '.2rem .45rem', fontSize: '.6rem', color: 'rgba(255,255,255,.7)', borderRadius: 4, textAlign: 'center' }}>
+                          vale <b style={{ color: '#9dffb0' }}>{brl(v.value)}</b><br />
+                          <span style={{ color: 'rgba(255,255,255,.45)' }}>{brl(v.min)} – {brl(v.max)}</span>
                         </div>
                       }
                     />
@@ -343,17 +342,18 @@ export function UFTMarket({ Header }) {
                       {c.rarity === 'comum' ? (sel.includes(c.id) ? 'Tirar do lote' : 'Juntar no lote') : 'Anunciar'}
                     </button>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </>
         )}
 
         <div style={{ marginTop: '3rem', padding: '1.1rem 1.2rem', border: '1px solid rgba(255,204,13,.25)', borderRadius: 12, background: 'rgba(255,204,13,.05)', fontSize: '.82rem', lineHeight: 1.6, color: 'rgba(255,255,255,.8)' }}>
-          <b style={{ color: '#ffcc0d' }}>Valor das cartas (por carta)</b><br />
-          Comum {brl(50)} – {brl(300)} · Rara {brl(100)} – {brl(600)} · Épica {brl(300)} – {brl(1800)} · Lendária {brl(1500)} – {brl(9000)} · Ultra {brl(15000)} – {brl(90000)}<br />
-          O lote vale o número de cartas × a faixa da raridade. Na venda, {PCT_VENDEDOR}% vai pro vendedor (em Tinta na carteira) e 30% fica pra plataforma cobrir a taxa do PIX.<br />
-          <span style={{ color: 'rgba(255,255,255,.55)' }}>Cartas mais raras são mais difíceis de sair no pacote — por isso valem mais.</span>
+          <b style={{ color: '#ffcc0d' }}>Valor das cartas (cada carta tem o seu)</b><br />
+          O valor varia dentro do teto da raridade: Comum {brl(50)}–{brl(300)} · Rara {brl(100)}–{brl(600)} · Épica {brl(300)}–{brl(1800)} · Lendária {brl(1500)}–{brl(9000)} · Ultra {brl(15000)}–{brl(90000)}.<br />
+          O lote vale a soma do valor real das cartas que estão nele (não é raridade × quantidade). Na venda, {PCT_VENDEDOR}% vai pro vendedor (em Tinta na carteira) e 30% fica pra plataforma cobrir a taxa do PIX.<br />
+          <span style={{ color: 'rgba(255,255,255,.55)' }}>Cartas mais raras são mais difíceis de sair no pacote — por isso valem mais. Dentro da mesma raridade, cada Arcano tem seu valor.</span>
         </div>
       </div>
 
@@ -362,7 +362,7 @@ export function UFTMarket({ Header }) {
         <div style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 9000, background: 'rgba(8,8,12,.97)', borderTop: '1px solid rgba(255,204,13,.35)', padding: '.8rem 1rem', display: 'flex', gap: '.8rem', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', backdropFilter: 'blur(8px)' }}>
           <span style={{ fontWeight: 900, fontSize: '.9rem' }}>
             {nSel} carta{nSel > 1 ? 's' : ''} {selRarity ? RAR_LABEL[selRarity].toLowerCase() : ''}
-            {nSel > 1 && <span style={{ color: 'rgba(255,255,255,.6)', fontWeight: 700 }}> · vale {brl(rangeSel[0])} – {brl(rangeSel[1])}</span>}
+            {nSel > 1 && <span style={{ color: 'rgba(255,255,255,.6)', fontWeight: 700 }}> · vale {brl(rangeSel.min)} – {brl(rangeSel.max)}</span>}
           </span>
           {!podeAnunciar && <span style={{ fontSize: '.78rem', fontWeight: 800, color: '#ffb84a' }}>marca mais {loteMinRar - nSel} pra fechar o lote</span>}
           <button onClick={() => comecarVenda(null)} disabled={!podeAnunciar} style={{ ...btnBuy, marginTop: 0, width: 'auto', padding: '.55rem 1.2rem', opacity: podeAnunciar ? 1 : .45 }}>
@@ -392,7 +392,7 @@ export function UFTMarket({ Header }) {
             <label style={{ display: 'block', fontWeight: 900, fontSize: '.8rem', marginBottom: '.3rem' }}>Preço do {nVenda > 1 ? 'lote' : 'carta'} (R$)</label>
             <input value={preco} onChange={e => setPreco(e.target.value)} inputMode="decimal" style={input} />
             <p style={{ fontSize: '.72rem', color: 'rgba(255,255,255,.55)', margin: '.4rem 0 .3rem' }}>
-              Faixa desse lote: {brl(vendaRange[0])} a {brl(vendaRange[1])} · tu recebe ~{brl(Math.round(soNumero(preco) * PCT_VENDEDOR / 100))} em Tinta
+              Faixa desse lote: {brl(vendaRange.min)} a {brl(vendaRange.max)} · tu recebe ~{brl(Math.round(soNumero(preco) * PCT_VENDEDOR / 100))} em Tinta
             </p>
             <p style={{ fontSize: '.72rem', color: soNumero(preco) < LOTE_VALOR_MIN && nVenda < LOTE_MIN ? '#ff8f8f' : 'rgba(255,255,255,.45)', margin: '0 0 1rem' }}>
               {nVenda < loteMinVenda
