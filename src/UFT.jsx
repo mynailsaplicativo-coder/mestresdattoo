@@ -1027,9 +1027,9 @@ export function Arena({ id, compact }) {
   useEffect(() => {
     if (ph !== 'over' || !b || b.id !== id || packAuto.current) return;
     if (!(id === 'demo' || didTap(b.id))) return;
-    try { if (localStorage.getItem('uft_pk_' + b.id) === '1') return; } catch { /* sem storage */ }
+    try { if ((localStorage.getItem('uft_pk_' + b.id) === '1' && b.id !== 'demo') || packTaken(b)) return; } catch { /* sem storage */ }
     packAuto.current = true;
-    try { localStorage.setItem('uft_pk_' + b.id, '1'); } catch { /* sem storage */ }
+    try { localStorage.setItem('uft_pk_' + b.id, '1');  } catch { /* sem storage */ }
     setTimeout(() => setPackOpen(true), 1600);
   }, [ph, b, id]);
   if (b === undefined) return <div className="uft-card">Carregando batalha...</div>;
@@ -1146,7 +1146,7 @@ export function Arena({ id, compact }) {
               <h3>{nm(winner)} VENCEU</h3>
             </> : <h3>EMPATE TÉCNICO</h3>}
             <p>{rounds ? `Rounds ${match.roundWins.a} x ${match.roundWins.b} · ` : ''}{score.a.toLocaleString('pt-BR')} x {score.b.toLocaleString('pt-BR')} golpes · {score.voters} pessoas na luta</p>
-            <button className="ar-pack" onClick={() => setPackOpen(true)}>🔮 Abrir meu pacote de cartas</button>
+            <button className="ar-pack" onClick={() => setPackOpen(true)}>{packTaken(b) ? '🎴 Ver a carta que tirei' : '🔮 Abrir meu pacote de cartas'}</button>
             <button className="uft-btn ghost sm" onClick={share} style={{ pointerEvents: 'auto' }}><Share2 size={13} /> Compartilhar resultado</button>
           </div>
         )}
@@ -1282,19 +1282,25 @@ const fakeCards = () => {
 };
 
 // Abertura do pacote no fim da luta
+// pacote já aberto nessa luta: guarda as cartas pra não abrir de novo (o servidor também trava)
+const packKeyOf = (b) => (b ? `uft_pkc_${b.id}_${b.starts_at || ''}` : '');
+const packTaken = (b) => { try { return JSON.parse(localStorage.getItem(packKeyOf(b)) || 'null'); } catch { return null; } };
+const packStore = (b, cs) => { try { localStorage.setItem(packKeyOf(b), JSON.stringify(cs)); } catch { /* sem storage */ } };
 function PackModal({ battle, demo, onClose }) {
-  const [st, setSt] = useState('idle');
-  const [cards, setCards] = useState([]);
-  const [shown, setShown] = useState(0);
+  const prev = packTaken(battle);
+  const [st, setSt] = useState(prev?.length ? 'reveal' : 'idle');
+  const [cards, setCards] = useState(prev || []);
+  const [shown, setShown] = useState(prev?.length || 0);
   const [err, setErr] = useState('');
   const [local, setLocal] = useState(false);
   const open = async (useLocal) => {
-    if (st === 'tear' || st === 'reveal') return;
+    if (st === 'tear' || st === 'reveal' || packTaken(battle)) return;
     setSt('tear'); setErr(''); ac(); sfxPunch('a', 1.4);
     try {
       const j = (demo || useLocal) ? { cards: (() => { const cs = fakeCards(); saveDemo(cs); return cs; })() } : await cardsApi('', { action: 'open', battle_id: battle.id, sid });
       const sorted = [...(j.cards || [])].sort((x, y) => RAR_ORDER.indexOf(y.rarity) - RAR_ORDER.indexOf(x.rarity));
       if (!sorted.length) throw new Error('O pacote veio vazio. Tenta de novo.');
+      packStore(battle, sorted);
       setTimeout(() => { setCards(sorted); setShown(0); setSt('reveal'); trackAction('uft_pacote', battle.theme); }, 900);
     } catch (e) { setErr(e.message || 'Não deu certo agora.'); setLocal(useLocal); setSt('error'); }
   };
