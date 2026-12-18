@@ -1,4 +1,5 @@
-import { configured, creditTopup, creditSeason } from './_uft.js';
+import { configured, creditTopup, creditSeason, sb } from './_uft.js';
+import { syncTransfer } from './uft-payout.js';
 
 // Webhook do Asaas: avisa quando o PIX cai. A cobrança é sempre reconferida direto no Asaas.
 export default async function handler(req, res) {
@@ -12,6 +13,12 @@ export default async function handler(req, res) {
       const id = body.payment?.id;
       if (ref === 'uft-tinta') await creditTopup(id);
       else if (ref.startsWith('uft-season-')) await creditSeason(id);
+    }
+    // saque por PIX: confirma direto no Asaas (pago ou falhou -> devolve a Tinta)
+    if (/^TRANSFER_/.test(body.event || '') && String(body.transfer?.externalReference || '').startsWith('uft-saque-')) {
+      const pid = Number(String(body.transfer.externalReference).slice(10));
+      const [p] = await sb(`uft_payouts?id=eq.${pid}&select=*`);
+      if (p && p.asaas_id === body.transfer.id) await syncTransfer(p);
     }
   } catch { /* responde 200 pro Asaas não pausar a fila; o site também confere sozinho */ }
   return res.status(200).json({ ok: true });

@@ -428,6 +428,11 @@ const CSS = `
 .ar-bb .i{font-size:1.4rem}.ar-bb b{font-family:Anton,Impact,sans-serif;font-size:.95rem;letter-spacing:.05em}.ar-bb small{font-size:.68rem;font-weight:800;color:#ffcc0d}
 .ar-bb.l3{border-color:#ffcc0d;background:linear-gradient(180deg,#3d2a05,#120c02);box-shadow:0 0 18px rgba(255,204,13,.3)}
 .ar-feed .bst{color:#ffcc0d;font-weight:800}
+.po .po-sum{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin:.4rem 0 .6rem}.po .po-sum>div{background:rgba(255,255,255,.04);border:1px solid rgba(255,204,13,.25);border-radius:12px;padding:.6rem}.po .po-sum small{display:block;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.55);font-weight:800}.po .po-sum b{font-family:Anton,Impact,sans-serif;font-size:1.7rem;color:#5be38a}.po .po-sum span{font-family:Anton,Impact,sans-serif;font-size:1.3rem;color:#ffcc0d}
+.po-note{font-size:.78rem;line-height:1.45;margin:0 0 .8rem}.po-wait{background:rgba(255,204,13,.08);border:1px solid rgba(255,204,13,.3);border-radius:10px;padding:.7rem;margin:0}
+.po-form{display:grid;gap:.55rem;text-align:left}.po-form label{display:grid;gap:.25rem;font-size:.74rem;font-weight:800;color:rgba(255,255,255,.7)}.po-val{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap}.po-val .uft-in{flex:1;min-width:120px}
+.po-hist{margin-top:1rem;text-align:left;display:grid;gap:.35rem}.po-hist small{font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.5);font-weight:800}.po-hist>div{display:grid;grid-template-columns:1fr auto;gap:.1rem .6rem;font-size:.8rem;padding:.45rem .6rem;border-radius:8px;background:rgba(255,255,255,.04)}.po-hist em{grid-column:1/-1;font-style:normal;font-weight:800;font-size:.74rem}
+.po-admin{margin-top:1rem;border-color:rgba(91,227,138,.35)}.po-ahead{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin-bottom:.7rem}.po-ahead b{margin-right:auto}.po-list{display:grid;gap:.5rem}.po-row{display:flex;gap:.7rem;justify-content:space-between;align-items:center;flex-wrap:wrap;padding:.7rem;border-radius:10px;background:rgba(255,255,255,.04);font-size:.84rem}.po-row em{font-style:normal;font-weight:800}.po-row span{color:rgba(255,255,255,.75);word-break:break-all}.po-row small{color:rgba(255,255,255,.45)}.po-btns{display:flex;gap:.4rem}.po-prize{margin-top:1rem;padding-top:.8rem;border-top:1px solid rgba(255,255,255,.1);display:grid;gap:.45rem}
 .bm-bg{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.8);backdrop-filter:blur(6px);display:grid;place-items:center;padding:1rem}
 .bm{position:relative;width:min(440px,100%);max-height:92vh;overflow:auto;background:linear-gradient(180deg,#14141a,#08080b);border:2px solid #ffcc0d;border-radius:18px;padding:1.4rem;text-align:center;box-shadow:0 0 70px rgba(255,204,13,.25);animation:ar-slam .35s both}
 .bm h3{font-family:Anton,Impact,sans-serif;font-size:2.2rem;margin:.2rem 0;letter-spacing:.03em;color:#ffcc0d}
@@ -1325,6 +1330,165 @@ function WalletModal({ need, bal, onBal, onClose, onReady }) {
             </div>
           )}
       </div>
+    </div>
+  );
+}
+
+// ============ SAQUE POR PIX ============
+// Só a Tinta que veio de venda de carta ou prêmio vira PIX. Tinta comprada fica no jogo.
+async function payoutApi(q, body, adminKey) {
+  const headers = { 'Content-Type': 'application/json', ...(adminKey ? { 'x-uft-admin': adminKey } : {}) };
+  const r = await fetch('/api/uft-payout' + (q || ''), body ? { method: 'POST', headers, body: JSON.stringify({ wallet: walletToken(), ...body }) } : { headers });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.error || 'Não deu certo.'); e.status = r.status; throw e; }
+  return j;
+}
+const PIX_TYPES = [['CPF', 'CPF'], ['EMAIL', 'E-mail'], ['PHONE', 'Celular'], ['EVP', 'Chave aleatória'], ['CNPJ', 'CNPJ']];
+const PAYOUT_ST = { requested: ['Esperando aprovação', '#ffcc0d'], sending: ['Enviando PIX', '#7fd1ff'], sent: ['PIX enviado', '#7fd1ff'], paid: ['Pago', '#5be38a'], rejected: ['Recusado (Tinta voltou)', '#ff8a7a'], failed: ['Falhou (Tinta voltou)', '#ff8a7a'] };
+const toCents = (v) => Math.round(Number(String(v || '').replace(/[^\d,.]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')) * 100) || 0;
+
+function PayoutModal({ onClose, onBal }) {
+  const [info, setInfo] = useState(null);
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [ok, setOk] = useState(false);
+  const [f, setF] = useState({ pix_type: 'CPF', pix_key: '', holder: '', doc: '', valor: '' });
+  const load = useCallback(() => payoutApi(`?wallet=${walletToken()}`).then(setInfo).catch(e => setErr(e.message)), []);
+  useEffect(() => { load(); }, [load]);
+  const set = (k) => (e) => setF(s => ({ ...s, [k]: e.target.value }));
+  const open = (info?.payouts || []).find(p => ['requested', 'sending', 'sent'].includes(p.status));
+  const send = async () => {
+    setErr(''); const amount = toCents(f.valor);
+    if (!amount) return setErr('Coloca o valor do saque.');
+    setBusy(true);
+    try {
+      const j = await payoutApi('', { action: 'request', amount, pix_type: f.pix_type, pix_key: f.pix_key, holder: f.holder, doc: f.doc || (f.pix_type === 'CPF' || f.pix_type === 'CNPJ' ? f.pix_key : '') });
+      onBal?.(j.balance); setOk(true); trackAction('uft_saque', String(amount)); load();
+    } catch (e) { setErr(e.message); }
+    setBusy(false);
+  };
+  const min = info?.min || 2000;
+  return (
+    <div className="bm-bg" onClick={onClose}>
+      <div className="bm po" onClick={e => e.stopPropagation()}>
+        <button className="bm-x" onClick={onClose}><X size={18} /></button>
+        <div className="bm-ic"><Ic n="moedas" /></div>
+        <h3>SACAR POR PIX</h3>
+        {!info && !err && <p className="uft-muted">Carregando...</p>}
+        {info && <>
+          <div className="po-sum">
+            <div><small>Pode sacar</small><b>{brl(info.payable)}</b></div>
+            <div><small>Saldo total</small><span>{brl(info.balance)}</span></div>
+          </div>
+          <p className="uft-muted po-note">Só vira PIX a Tinta que tu ganhou vendendo carta no mercado ou em prêmio. Tinta comprada na recarga fica no jogo. Mínimo {brl(min)}. Cada saque passa por aprovação e cai em até 2 dias úteis.</p>
+          {ok ? <div className="bm-ok">Pedido enviado! Tu vê o andamento aqui embaixo.</div>
+            : open ? <p className="po-wait">Tu já tem um saque de <b>{brl(open.amount)}</b> em andamento.</p>
+            : info.payable < min ? <p className="po-wait">Ainda não dá pra sacar: falta {brl(min - info.payable)} pra chegar no mínimo.</p>
+            : (
+              <div className="po-form">
+                <label>Tipo da chave PIX
+                  <select className="uft-in" value={f.pix_type} onChange={set('pix_type')}>{PIX_TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+                </label>
+                <label>Chave PIX<input className="uft-in" value={f.pix_key} onChange={set('pix_key')} placeholder={f.pix_type === 'EMAIL' ? 'voce@email.com' : f.pix_type === 'PHONE' ? '(11) 99999-9999' : ''} /></label>
+                <label>Nome completo do titular<input className="uft-in" value={f.holder} onChange={set('holder')} autoComplete="name" /></label>
+                {f.pix_type !== 'CPF' && f.pix_type !== 'CNPJ' && <label>CPF ou CNPJ do titular<input className="uft-in" value={f.doc} onChange={set('doc')} inputMode="numeric" /></label>}
+                <label>Valor (R$)
+                  <div className="po-val"><input className="uft-in" value={f.valor} onChange={set('valor')} inputMode="decimal" placeholder={(min / 100).toFixed(2).replace('.', ',')} />
+                    <button type="button" className="uft-btn ghost sm" onClick={() => setF(s => ({ ...s, valor: (info.payable / 100).toFixed(2).replace('.', ',') }))}>Tudo</button></div>
+                </label>
+                <button className="uft-btn" disabled={busy} onClick={send}>{busy ? 'Enviando...' : 'Pedir saque'}</button>
+              </div>
+            )}
+          {err && <p style={{ color: '#ffc08a', margin: '.6rem 0 0' }}>{err}</p>}
+          {info.payouts?.length > 0 && (
+            <div className="po-hist">
+              <small>Teus saques</small>
+              {info.payouts.map(p => { const [l, c] = PAYOUT_ST[p.status] || [p.status, '#fff']; return (
+                <div key={p.id}><span>{new Date(p.created_at).toLocaleDateString('pt-BR')} · {p.pix_key}</span><b>{brl(p.amount)}</b><em style={{ color: c }}>{l}</em></div>
+              ); })}
+            </div>
+          )}
+        </>}
+        {err && !info && <p style={{ color: '#ffc08a' }}>{err}</p>}
+      </div>
+    </div>
+  );
+}
+
+// Painel do admin: aprova (manda o PIX pelo Asaas), recusa (a Tinta volta) e lança prêmio
+function AdminPayouts() {
+  const [key, setKey] = useState(() => { try { return localStorage.getItem('uft_admin_key') || ''; } catch { return ''; } });
+  const [draft, setDraft] = useState('');
+  const [data, setData] = useState(null);
+  const [st, setSt] = useState('open');
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(0);
+  const [prize, setPrize] = useState({ entry_id: '', valor: '' });
+  const load = useCallback(() => {
+    if (!key) return;
+    payoutApi(`?admin=1&status=${st}`, null, key).then(setData).catch(e => { setMsg(e.message); if (e.status === 401) { setKey(''); try { localStorage.removeItem('uft_admin_key'); } catch { /* ok */ } } });
+  }, [key, st]);
+  useEffect(() => { load(); }, [load]);
+  const act = async (id, action, extra) => {
+    if (action === 'approve' && !window.confirm('Mandar esse PIX agora pelo Asaas? O dinheiro sai da conta na hora.')) return;
+    let note;
+    if (action === 'reject') { note = window.prompt('Motivo da recusa (o jogador vê):', 'Dados do PIX não conferem'); if (note == null) return; }
+    setBusy(id || 1); setMsg('');
+    try { const j = await payoutApi('', { admin: 1, action, id, note, ...extra }, key); setMsg(action === 'prize' ? `Prêmio lançado pra ${j.nick || 'o inscrito'}.` : `Feito: ${PAYOUT_ST[j.status]?.[0] || 'ok'}`); load(); }
+    catch (e) { setMsg(e.message); }
+    setBusy(0);
+  };
+  if (!key) return (
+    <div className="uft-card po-admin">
+      <b>Saques (admin)</b>
+      <p className="uft-muted" style={{ margin: '.3rem 0 .6rem', fontSize: '.85rem' }}>Cola a chave UFT_ADMIN_KEY que tu colocou na Vercel. Ela fica só neste navegador.</p>
+      <div className="po-val"><input className="uft-in" type="password" value={draft} onChange={e => setDraft(e.target.value)} placeholder="Chave de admin" />
+        <button className="uft-btn sm" onClick={() => { try { localStorage.setItem('uft_admin_key', draft.trim()); } catch { /* ok */ } setKey(draft.trim()); }}>Entrar</button></div>
+      {msg && <p style={{ color: '#ffc08a' }}>{msg}</p>}
+    </div>
+  );
+  const rows = data?.payouts || [];
+  return (
+    <div className="uft-card po-admin">
+      <div className="po-ahead">
+        <b>Saques (admin)</b>
+        <select className="uft-in" value={st} onChange={e => setSt(e.target.value)} style={{ width: 'auto' }}>
+          <option value="open">Abertos</option><option value="paid">Pagos</option><option value="rejected">Recusados</option><option value="failed">Falhos</option><option value="all">Todos</option>
+        </select>
+        <button className="uft-btn ghost sm" onClick={load}>Atualizar</button>
+      </div>
+      {data && !data.asaas && <p style={{ color: '#ffc08a' }}>A chave do Asaas não está na Vercel: aprovar não vai funcionar.</p>}
+      {!data ? <p className="uft-muted">Carregando...</p> : rows.length === 0 ? <p className="uft-muted">Nenhum saque aqui.</p> : (
+        <div className="po-list">
+          {rows.map(p => { const [l, c] = PAYOUT_ST[p.status] || [p.status, '#fff']; return (
+            <div key={p.id} className="po-row">
+              <div><b>{brl(p.amount)}</b> <em style={{ color: c }}>{l}</em><br />
+                <span>{p.holder} · doc {p.doc} · {p.pix_type} {p.pix_key}</span><br />
+                <small>#{p.id} · {new Date(p.created_at).toLocaleString('pt-BR')}{p.note ? ` · ${p.note}` : ''}</small></div>
+              <div className="po-btns">
+                {p.status === 'requested' && <><button className="uft-btn sm" disabled={!!busy} onClick={() => act(p.id, 'approve')}>Pagar PIX</button>
+                  <button className="uft-btn ghost sm" disabled={!!busy} onClick={() => act(p.id, 'reject')}>Recusar</button></>}
+                {p.status === 'sent' && <button className="uft-btn ghost sm" disabled={!!busy} onClick={() => act(p.id, 'check')}>Conferir no Asaas</button>}
+              </div>
+            </div>
+          ); })}
+        </div>
+      )}
+      <div className="po-prize">
+        <b>Lançar prêmio (vira saldo sacável)</b>
+        <div className="po-val">
+          <select className="uft-in" value={prize.entry_id} onChange={e => setPrize(s => ({ ...s, entry_id: e.target.value }))}>
+            <option value="">Escolhe o inscrito...</option>
+            {(data?.entries || []).map(e => <option key={e.id} value={e.id}>{e.nick || 'sem nick'}{e.ig ? ` (@${e.ig})` : ''} · {e.season_id}</option>)}
+          </select>
+          <input className="uft-in" value={prize.valor} onChange={e => setPrize(s => ({ ...s, valor: e.target.value }))} placeholder="R$" inputMode="decimal" style={{ maxWidth: 110 }} />
+          <button className="uft-btn sm" disabled={!!busy || !prize.entry_id || !toCents(prize.valor)} onClick={() => {
+            const cents = toCents(prize.valor);
+            if (window.confirm(`Lançar ${brl(cents)} de prêmio sacável? Não dá pra desfazer pelo site.`)) act(0, 'prize', { entry_id: Number(prize.entry_id), cents });
+          }}>Lançar</button>
+        </div>
+      </div>
+      {msg && <p style={{ color: '#ffcc0d', margin: '.6rem 0 0' }}>{msg}</p>}
     </div>
   );
 }
@@ -2432,6 +2596,7 @@ export function UFTDashboard({ Header }) {
   const [bal, setBal] = useState(null);
   const [walOk, setWalOk] = useState(true);
   const [walOpen, setWalOpen] = useState(false);
+  const [poOpen, setPoOpen] = useState(false);
   const [cards, setCards] = useState(null);
   const [listings, setListings] = useState([]);
   const [mktReady, setMktReady] = useState(true);
@@ -2645,13 +2810,15 @@ export function UFTDashboard({ Header }) {
             <div>
               <small style={{ color: 'rgba(255,255,255,.55)', fontWeight: 800, letterSpacing: '.14em', fontSize: '.66rem', textTransform: 'uppercase' }}>Saldo em Tinta</small>
               <div style={{ fontFamily: 'Anton,Impact,sans-serif', fontSize: 'clamp(2rem,5vw,3rem)', color: '#ffcc0d', lineHeight: 1.05 }}>{!walOk ? 'indisponível' : bal == null ? '...' : brl(bal)}</div>
-              <small style={{ color: 'rgba(255,255,255,.6)', fontSize: '.78rem' }}>1 Tinta = R$ 0,01 · 70% de cada venda no mercado cai aqui · usa pra soltar golpes especiais nas lutas</small>
+              <small style={{ color: 'rgba(255,255,255,.6)', fontSize: '.78rem' }}>1 Tinta = R$ 0,01 · 70% de cada venda no mercado e os prêmios caem aqui e podem virar PIX · Tinta da recarga serve pros golpes especiais</small>
             </div>
             <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap' }}>
               <button className="uft-btn" onClick={() => setWalOpen(true)}><Ic n="tinta" /> Recarregar com PIX</button>
+              <button className="uft-btn ghost" onClick={() => setPoOpen(true)}><Ic n="moedas" /> Sacar por PIX</button>
               <Link className="uft-btn ghost" to="/uft/market"><Ic n="moedas" /> Ver mercado</Link>
             </div>
           </div>
+          {isAdmin && <AdminPayouts />}
         </section>
 
         {/* MINHAS CARTAS */}
@@ -2743,6 +2910,7 @@ export function UFTDashboard({ Header }) {
         </section>
       </div>
       {walOpen && <WalletModal need={null} bal={bal} onBal={setBal} onClose={() => setWalOpen(false)} onReady={() => setWalOpen(false)} />}
+      {poOpen && <PayoutModal onBal={setBal} onClose={() => setPoOpen(false)} />}
     </Shell>
   );
 }
@@ -3221,7 +3389,7 @@ export function UFTSeason({ Header }) {
           <ul className="ss-rules">
             <li><b>Quem luta:</b> tatuadores inscritos. Cada luta tem <b>3 rounds</b> e o público decide no tap.</li>
             <li><b>Pontos:</b> vitória <b>3</b> · empate <b>1</b> · cada round vencido <b>+1</b>. Desempate por vitórias e depois rounds.</li>
-            <li><b>Prêmio:</b> 70% de todas as inscrições formam o bolo (50% campeão, 30% vice, 20% terceiro). 30% cobre taxas do PIX, transmissão e organização.</li>
+            <li><b>Prêmio:</b> 70% de todas as inscrições formam o bolo (50% campeão, 30% vice, 20% terceiro). 30% cobre taxas do PIX, transmissão e organização. O prêmio cai na tua carteira do site e tu saca por PIX.</li>
             <li><b>Cartas:</b> o público usa 1 carta por round. Lendárias e Ultras travam, congelam, dobram ou param o tempo.</li>
             <li><b>Fim da temporada:</b> {fmtDate(s.ends_at)}. O pagamento do prêmio é feito por PIX pra conta do tatuador em até 7 dias.</li>
           </ul>
