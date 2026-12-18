@@ -10,6 +10,7 @@ import { trackAction } from './analytics';
 import { TarotCard, CardBack, MajorReveal, RARITY, TAROT_CSS } from './UFTTarot';
 import { DECK, BY_RARITY, LEGENDS_BY_RARITY } from './uftDeck';
 const LEGEND_KEYS = Object.keys(DECK).filter(k => DECK[k].legend);
+const isEpicDraw = (o) => { const c = DECK[o?.card_key]; return !!c && (c.major || c.legend || o.rarity === 'lendaria' || o.rarity === 'ultra'); };
 const poolOf = (r) => (LEGENDS_BY_RARITY[r]?.length && Math.random() < .5 ? LEGENDS_BY_RARITY[r] : BY_RARITY[r]);
 import { SEASON_ENTRY_CENTS as SEASON_ENTRY_CENTS_UI, roundStateAt, resultOf, effectsAt, tapMultiplier, skillOfCard, skillDurationFor, cardLevel, SKILLS, ROUNDS, XP_PER_USE, xpState, skillEffectLabel, cardValue } from './uftRules';
 
@@ -53,6 +54,39 @@ function useTick(ms) { const [, set] = useState(0); useEffect(() => { const t = 
 
 // ============ ESTILO ============
 const CSS = `
+/* ===== ANIMAÇÕES ===== */
+/* pacote: o envelope carrega energia antes de abrir */
+.pk-pack{animation:pk-charge 2.4s ease-in-out infinite}
+@keyframes pk-charge{0%,100%{transform:translateY(0) rotate(-1deg);filter:drop-shadow(0 0 12px rgba(255,204,13,.25))}50%{transform:translateY(-10px) rotate(1deg);filter:drop-shadow(0 0 34px rgba(255,204,13,.6))}}
+.pk-pack.tear{animation:pk-rip .9s cubic-bezier(.5,0,.2,1) forwards}
+@keyframes pk-rip{0%{transform:scale(1)}20%{transform:scale(1.08) rotate(-3deg)}35%{transform:scale(1.05) rotate(3deg)}50%{transform:scale(1.1) rotate(-2deg);filter:brightness(1.6) drop-shadow(0 0 40px #ffcc0d)}100%{transform:scale(1.6);opacity:0;filter:brightness(4) blur(6px)}}
+/* carta virando: onda de choque e faíscas na cor da raridade */
+.pk-slot{position:relative;--rc:#cbd5e1}
+.pk-slot.r-rara{--rc:#38bdf8}.pk-slot.r-epica{--rc:#c084fc}.pk-slot.r-lendaria{--rc:#ffcc0d}.pk-slot.r-ultra{--rc:#ff2fd0}
+.pk-slot::before,.pk-slot::after{content:'';position:absolute;left:50%;top:50%;width:100%;aspect-ratio:1;border-radius:50%;pointer-events:none;opacity:0;transform:translate(-50%,-50%) scale(.2)}
+.pk-slot::before{border:3px solid var(--rc);box-shadow:0 0 30px var(--rc),inset 0 0 30px var(--rc)}
+.pk-slot::after{background:radial-gradient(circle,var(--rc) 0 2px,transparent 3px) 0 0/22px 22px;mask:radial-gradient(circle,transparent 30%,#000 32%,transparent 70%);-webkit-mask:radial-gradient(circle,transparent 30%,#000 32%,transparent 70%)}
+.pk-slot.on::before{animation:pk-wave .9s .35s ease-out both}
+.pk-slot.on::after{animation:pk-sparks 1.1s .35s ease-out both}
+@keyframes pk-wave{0%{opacity:1;transform:translate(-50%,-50%) scale(.3)}100%{opacity:0;transform:translate(-50%,-50%) scale(2.6)}}
+@keyframes pk-sparks{0%{opacity:1;transform:translate(-50%,-50%) scale(.5) rotate(0)}100%{opacity:0;transform:translate(-50%,-50%) scale(2.2) rotate(40deg)}}
+.pk-slot.on .pk-front{animation:pk-land .7s .3s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes pk-land{0%{filter:brightness(3)}100%{filter:none}}
+/* álbum: cartas entram em cascata */
+.alb-c,.alb-m{animation:alb-in .55s cubic-bezier(.2,1.2,.4,1) both}
+.alb-c:nth-child(6n+2),.alb-m:nth-child(6n+2){animation-delay:.05s}.alb-c:nth-child(6n+3),.alb-m:nth-child(6n+3){animation-delay:.1s}.alb-c:nth-child(6n+4),.alb-m:nth-child(6n+4){animation-delay:.15s}.alb-c:nth-child(6n+5),.alb-m:nth-child(6n+5){animation-delay:.2s}.alb-c:nth-child(6n),.alb-m:nth-child(6n){animation-delay:.25s}
+@keyframes alb-in{from{opacity:0;transform:translateY(28px) rotateX(25deg) scale(.92)}}
+.alb-m.on{transition:transform .25s}.alb-m.on:hover{transform:translateY(-6px) scale(1.04)}
+.alb-lock{transition:filter .3s}.alb-m:not(.on):hover .alb-lock{filter:grayscale(1) brightness(.55)}
+/* mão de cartas: entra em leque, brilha pela raridade, voa ao jogar */
+.hand-c{animation:hand-in .5s calc(var(--i,0) * 70ms) cubic-bezier(.2,1.4,.4,1) both;transition:transform .2s cubic-bezier(.2,1.4,.4,1),filter .2s}
+@keyframes hand-in{from{opacity:0;transform:translateY(60px) rotate(-8deg)}}
+.hand-c:hover{transform:translateY(-14px) scale(1.08) rotate(-1.5deg)}
+.hand-c.r-lendaria:hover{filter:drop-shadow(0 0 16px rgba(255,204,13,.7))}.hand-c.r-ultra:hover{filter:drop-shadow(0 0 18px rgba(255,47,208,.75))}.hand-c.r-epica:hover{filter:drop-shadow(0 0 14px rgba(192,132,252,.65))}
+.hand-c.go{animation:hand-cast .6s cubic-bezier(.5,-0.4,.6,1) forwards}
+@keyframes hand-cast{0%{transform:translateY(-14px) scale(1.08)}35%{transform:translateY(-40px) scale(1.25) rotate(-4deg);filter:brightness(1.6)}100%{transform:translateY(-260px) scale(.4) rotate(12deg);opacity:0;filter:brightness(4) blur(3px)}}
+@media (prefers-reduced-motion: reduce){.pk-pack,.alb-c,.alb-m,.hand-c,.pk-slot::before,.pk-slot::after{animation:none!important}}
+
 /* TEMPORADA */
 .ss-pool{margin:1.6rem auto 1rem;display:grid;gap:.2rem;justify-items:center}
 .ss-pool small{font-family:Oswald,sans-serif;letter-spacing:.25em;color:#ffcc0d;font-size:.8rem}
@@ -503,8 +537,8 @@ const CSS = `
 .hand-h span{font-family:Anton,Impact,sans-serif;letter-spacing:.08em;color:#ffcc0d}
 .hand-h small{color:rgba(255,255,255,.55);font-size:.75rem}.hand-h a{margin-left:auto;color:#ffcc0d;font-size:.78rem;font-weight:800}
 .hand-row{display:flex;gap:.55rem;overflow-x:auto;padding:.4rem .1rem .3rem;scrollbar-width:thin}
-.hand-c{flex:0 0 128px;transition:transform .15s}.hand-c:hover{transform:translateY(-8px) scale(1.05)}
-.hand-c.go{animation:hand-go .5s forwards}@keyframes hand-go{to{transform:translateY(-60px) scale(1.3);opacity:0}}
+.hand-c{flex:0 0 128px}
+
 /* álbum */
 .alb-stats{display:flex;justify-content:center;gap:clamp(1.5rem,5vw,4rem);margin-top:1.6rem}
 .alb-stats b{display:block;font-family:Anton,Impact,sans-serif;font-size:2.4rem;line-height:1}.alb-stats small{font-family:Oswald,sans-serif;letter-spacing:.25em;text-transform:uppercase;font-size:.68rem;color:rgba(255,255,255,.6)}
@@ -1224,12 +1258,12 @@ function PackModal({ battle, demo, onClose }) {
   const flip = (i) => {
     if (i !== shown) return;
     const o = cards[i]; setShown(i + 1);
-    if (DECK[o?.card_key]?.major) { sfxBoom(o.rarity === 'ultra' ? 3 : 2); setTimeout(sfxBell, 1500); setTimeout(() => setReveal(o), 350); } else sfxPunch('b', .8);
+    if (isEpicDraw(o)) { sfxBoom(o.rarity === 'ultra' ? 3 : 2); setTimeout(sfxBell, 1500); setTimeout(() => setReveal(o), 350); } else sfxPunch('b', .8);
   };
   // vira sozinho as cartas normais; Arcano Maior espera o toque por causa da revelação
   useEffect(() => {
     if (st !== 'reveal' || shown >= cards.length) return;
-    if (DECK[cards[shown]?.card_key]?.major) return;
+    if (isEpicDraw(cards[shown])) return;
     const t = setTimeout(() => flip(shown), 650);
     return () => clearTimeout(t);
   }, [st, shown, cards]);
@@ -1255,7 +1289,7 @@ function PackModal({ battle, demo, onClose }) {
             {reveal && <MajorReveal o={reveal} onDone={() => setReveal(null)} />}
             <div className="pk-row">
               {cards.map((c, i) => (
-                <div key={c.id} className={`pk-slot ${i < shown ? 'on' : ''} ${i === shown ? 'next' : ''}`} onClick={() => flip(i)} style={{ animationDelay: `${i * .12}s` }}>
+                <div key={c.id} className={`pk-slot r-${c.rarity} ${i < shown ? 'on' : ''} ${i === shown ? 'next' : ''}`} onClick={() => flip(i)} style={{ animationDelay: `${i * .12}s` }}>
                   <div className="pk-flip">
                     <div className="pk-back"><CardBack /></div>
                     <div className="pk-front"><TarotCard o={c} /></div>
@@ -1333,10 +1367,10 @@ function HandBar({ battle, side, voter, demo, round, uses, onDemoUse }) {
       </div>
       {hand.length === 0 ? <p className="uft-muted" style={{ margin: 0, fontSize: '.85rem' }}>Tu ainda não tem cartas. Bate nessa luta e abre o pacote no final!</p> : (
         <div className={`hand-row ${usedNow ? 'locked' : ''}`}>
-          {hand.map(c => {
+          {hand.map((c, i) => {
             const xs = xpState(c.xp || 0);
             return (
-              <div key={c.id} className={`hand-c ${busy === c.id ? 'go' : ''} ${usedIds.has(c.id) ? 'used' : ''}`}>
+              <div key={c.id} className={`hand-c r-${c.rarity} ${busy === c.id ? 'go' : ''} ${usedIds.has(c.id) ? 'used' : ''}`} style={{ '--i': i }}>
                 <TarotCard o={c} small onClick={() => !busy && use(c)} />
                 <div className="xpb"><i style={{ width: `${xs.pct}%` }} /><span>Nv {xs.level}{xs.toNext ? ` · ${xs.toNext} XP` : ' · MÁX'}</span></div>
               </div>

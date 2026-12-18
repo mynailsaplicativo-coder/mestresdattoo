@@ -141,6 +141,25 @@ const Sigil = ({ seed }) => {
 // Cartas com arte própria (as outras usam a arte do naipe)
 export const ART_IMG = new Set(["agulhas-as", "agulhas-valete", "m0", "m1", "m10", "m11", "m12", "m13", "m14", "m15", "m16", "m17", "m18", "m19", "m2", "m20", "m21", "m3", "m4", "m5", "m6", "m7", "m8", "m9", "s-agulhas", "s-maquinas", "s-peles", "s-tintas", "x0", "x1", "x10", "x11", "x12", "x13", "x14", "x15", "x16", "x17", "x18", "x19", "x2", "x20", "x21", "x3", "x4", "x5", "x6", "x7", "x8", "x9"]);
 
+// Cartas de naipe sem ilustração própria ainda: cada uma ganha um desenho diferente
+// (recorte, espelho e tom do naipe). Quando chegar a arte própria, é só pôr o webp e o nome em ART_IMG.
+const ART_POOL = ['s-agulhas', 's-tintas', 's-maquinas', 's-peles', ...Array.from({ length: 22 }, (_, i) => 'x' + i), 'agulhas-as', 'agulhas-valete'];
+const SUIT_TONE = { agulhas: 'saturate(1.15)', tintas: 'hue-rotate(185deg) saturate(1.1)', maquinas: 'hue-rotate(-22deg) saturate(1.35) contrast(1.05)', peles: 'hue-rotate(320deg) saturate(1.2)' };
+const CROPS = ['50% 30%', '30% 50%', '70% 45%', '50% 70%', '35% 25%', '65% 65%'];
+const SUIT_ART = (() => {
+  const m = {}; let i = 0;
+  for (const k of Object.keys(DECK)) {
+    const c = DECK[k];
+    if (!c.suit || ART_IMG.has(k)) continue;
+    const pool = [`s-${c.suit}`, ...ART_POOL.filter(x => !x.startsWith('s-'))];
+    const img = i % 4 === 0 ? pool[0] : pool[1 + (i * 7) % (pool.length - 1)];
+    const flip = (i >> 1) % 2 === 1;
+    m[k] = { img, style: { objectPosition: CROPS[i % CROPS.length], transform: `${flip ? 'scaleX(-1) ' : ''}scale(${1.12 + (i % 3) * .1})`, filter: SUIT_TONE[c.suit] } };
+    i++;
+  }
+  return m;
+})();
+
 export function TarotArt({ card, id }) {
   const c = DECK[card];
   if (!c) return null;
@@ -150,11 +169,12 @@ export function TarotArt({ card, id }) {
       <span className="tt-rank tt-legend" style={{ '--sc': '#ffcc0d', top: '8%', left: '7%', right: 'auto', bottom: 'auto', fontSize: '.62em', padding: '.2em .55em' }}>★ LENDA</span>
     </>
   );
-  const img = ART_IMG.has(card) ? card : 's-' + c.suit;
+  const own = ART_IMG.has(card);
+  const v = own ? null : SUIT_ART[card];
+  const img = own ? card : v ? v.img : 's-' + c.suit;
   if (ART_IMG.has(img)) return (
     <>
-      <img className="tt-img" src={`/assets/tarot/${img}.webp`} alt={c.name} loading="lazy" draggable="false" />
-      {!c.major && <span className="tt-rank" style={{ '--sc': c.color }}>{c.rank === 'as' ? 'Ás' : c.court ? (c.sub || '').split(' ')[0] : c.rank}</span>}
+      <img className="tt-img" src={`/assets/tarot/${img}.webp`} alt={c.name} loading="lazy" draggable="false" style={v ? v.style : undefined} />
       <i className="tt-vig" />
     </>
   );
@@ -243,14 +263,14 @@ export function TarotCard({ o, small, dim, onClick, idle, showValue }) {
         <div className="tt-edge" />
         {full && <div className="tt-fullart"><TarotArt card={o.card_key} id={o.id} /></div>}
         {!small && !full && ['tl', 'tr', 'bl', 'br'].map(p => <CornerGear key={p} pos={p} />)}
-        <div className="tt-num">{c.major || c.exp ? c.num : c.rank === 'as' ? 'A' : c.court ? c.name.split(' ')[0] : c.rank}</div>
+        <div className="tt-num">{c.major || c.exp || c.legend ? c.num : (suit?.name || '✦').toUpperCase()}</div>
         {!full ? <div className="tt-art"><div className="tt-par"><TarotArt card={o.card_key} id={o.id} /></div></div> : <div className="tt-spacer" />}
         <div className="tt-name">{c.name}</div>
         {!small && <div className="tt-msg">“{c.msg}”</div>}
         <div className="tt-fn"><b>{c.fn}</b><span>+{pw} golpes{lvl > 1 ? ` · Nv ${lvl}` : ''}</span></div>
         {sk && <div className="tt-skill" title={sk.desc}>{sk.icon} {sk.short} · {sk.durationSec}s</div>}
         {showValue && <div className="tt-value">{brl(val)}</div>}
-        <div className="tt-foot"><span>{c.sub ? `${c.sub} · ${suit?.el || ""}` : suit ? `${suit.name} · ${suit.el}` : R.label}</span><span>{'✦'.repeat(R.stars)}</span></div>
+        <div className="tt-foot"><span>{[c.sub || suit?.name || R.label, suit?.el].filter(Boolean).join(' · ')}</span><span>{'✦'.repeat(R.stars)}</span></div>
         {FINISH[fin].label && !small && <div className="tt-badge">{FINISH[fin].label}</div>}
         <i className="tt-foil" /><i className="tt-glare" /><i className="tt-sweep" />
       </div>
@@ -352,14 +372,14 @@ export function MajorReveal({ o, who, onDone, compact }) {
     <div className={`hw ${ultra ? 'ultra' : ''} ${compact ? 'compact' : ''}`} onClick={() => !compact && onDone?.()}>
       <div className="hw-cam">
         <div className="hw-rays" />
-        <div className="hw-numbg">{c.num}</div>
+        <div className="hw-numbg">{c.num || '✦'}</div>
         <canvas ref={cv} className="hw-cv" />
         <div className="hw-ring" /><div className="hw-ring r2" />
         <div className="hw-flare" />
         <div className="hw-stage"><div className="hw-card"><TarotCard o={{ ...o, finish: fin }} idle /></div><div className="hw-shadow" /></div>
         <div className="hw-txt">
           <small>{ultra ? '✦ Arcano Supremo ✦' : '✦ Arcano Maior ✦'}{FINISH[fin].label ? ` · ${FINISH[fin].label}` : ''}</small>
-          <h3 data-t={`${c.num} · ${c.name}`}>{c.num} · {c.name}</h3>
+          <h3 data-t={c.num ? `${c.num} · ${c.name}` : c.name}>{c.num ? `${c.num} · ` : ''}{c.name}</h3>
           <p>“{typed}<i className="mr-caret" />”</p>
           <div className="hw-fn">{c.fn} · +{cardPower(o)} golpes{skillInfo(o) ? ` · ${skillInfo(o).icon} ${skillInfo(o).short}` : ''}{who ? ` · por ${who}` : ''}</div>
           {!compact && <div className="mr-tap">toca pra continuar</div>}

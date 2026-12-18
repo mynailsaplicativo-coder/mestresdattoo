@@ -147,7 +147,7 @@ export const DECK = (() => {
   for (const m of MAJOR) d['m' + m.n] = { key: 'm' + m.n, major: true, num: ROMAN[m.n], name: m.name, sym: m.sym, msg: m.msg, fn: m.fn, rarity: m.r, power: POWER[m.r] };
   for (const [sk, s] of Object.entries(SUITS)) {
     RANKS.forEach((rk, i) => {
-      d[`${sk}-${rk.k}`] = { key: `${sk}-${rk.k}`, major: false, suit: sk, rank: rk.k, court: rk.court, pips: /^\d+$/.test(rk.k) ? Number(rk.k) : rk.k === 'as' ? 1 : 0, name: SUIT_NAMES[sk][rk.k][0], sub: `${rk.name} de ${s.name}`, msg: SUIT_NAMES[sk][rk.k][2], fn: SUIT_NAMES[sk][rk.k][1], rarity: rk.r, power: POWER[rk.r], color: s.color };
+      d[`${sk}-${rk.k}`] = { key: `${sk}-${rk.k}`, major: false, suit: sk, rank: rk.k, court: rk.court, pips: /^\d+$/.test(rk.k) ? Number(rk.k) : rk.k === 'as' ? 1 : 0, name: SUIT_NAMES[sk][rk.k][0], sub: `Arcano de ${s.name}`, msg: SUIT_NAMES[sk][rk.k][2], fn: SUIT_NAMES[sk][rk.k][1], rarity: rk.r, power: POWER[rk.r], color: s.color };
     });
   }
   for (const x of EXP) d['x' + x.n] = { key: 'x' + x.n, exp: true, major: false, num: 'Nº ' + (x.n + 1), name: x.name, sigil: x.n + 1, msg: x.msg, fn: x.fn, rarity: x.r, power: POWER[x.r], color: '#e9b75a' };
