@@ -8,7 +8,9 @@ import { supabase } from './supabaseClient';
 import { uploadMedia } from './tattooweek/twData';
 import { trackAction } from './analytics';
 import { TarotCard, CardBack, MajorReveal, RARITY, TAROT_CSS } from './UFTTarot';
-import { DECK, BY_RARITY } from './uftDeck';
+import { DECK, BY_RARITY, LEGENDS_BY_RARITY } from './uftDeck';
+const LEGEND_KEYS = Object.keys(DECK).filter(k => DECK[k].legend);
+const poolOf = (r) => (LEGENDS_BY_RARITY[r]?.length && Math.random() < .5 ? LEGENDS_BY_RARITY[r] : BY_RARITY[r]);
 import { SEASON_ENTRY_CENTS as SEASON_ENTRY_CENTS_UI, roundStateAt, resultOf, effectsAt, tapMultiplier, skillOfCard, skillDurationFor, cardLevel, SKILLS, ROUNDS, XP_PER_USE, xpState, skillEffectLabel, cardValue } from './uftRules';
 
 const ADMIN_EMAILS = ['yurilojavirtual@gmail.com'];
@@ -1188,7 +1190,7 @@ const demoCards = () => { try { return JSON.parse(localStorage.getItem(DEMO_KEY)
 const saveDemo = (cs) => { try { localStorage.setItem(DEMO_KEY, JSON.stringify([...cs.map(c => ({ ...c, demo: true, created_at: new Date().toISOString() })), ...demoCards()].slice(0, 300))); } catch { /* sem espaço */ } };
 // mão do modo treino: mostra as habilidades especiais logo de cara
 const demoHand = () => ['ultra', 'lendaria', 'epica', 'rara', 'comum', 'comum'].map((r, i) => {
-  const keys = BY_RARITY[r]; const k = keys[Math.floor(Math.random() * keys.length)];
+  const keys = poolOf(r); const k = keys[Math.floor(Math.random() * keys.length)];
   return { id: 'h' + i, card_key: k, rarity: r, power: DECK[k].power, serial: 1 + i, xp: [520, 180, 90, 0, 0, 0][i] };
 });
 const fakeCards = () => {
@@ -1196,7 +1198,7 @@ const fakeCards = () => {
   const pick = () => { let x = Math.random() * 1000; for (const [r, w] of W) { if (x < w) return r; x -= w; } return 'comum'; };
   return [0].map((i) => {
     const r = pick();
-    const keys = BY_RARITY[r]; const k = keys[Math.floor(Math.random() * keys.length)];
+    const keys = poolOf(r); const k = keys[Math.floor(Math.random() * keys.length)];
     return { id: 'demo' + i + Math.random().toString(36).slice(2, 6), card_key: k, rarity: r, power: DECK[k].power, serial: 1 + Math.floor(Math.random() * 40) };
   });
 };
@@ -1375,9 +1377,13 @@ export function UFTAlbum({ Header }) {
       </section>
       <div className="uft-wrap" style={{ paddingBottom: '5rem' }}>
         {on === false && <div className="uft-note" style={{ marginTop: '1.5rem' }}>As cartas do modo treino ficam salvas só neste aparelho. Os pacotes valendo abrem em breve: cada luta ao vivo que você bater rende um pacote.</div>}
-        <div className="sx" style={{ marginTop: '2.5rem' }}><div><small>Coleção · baralho de 100 cartas</small><h2>Os 22 Arcanos Maiores</h2></div></div>
+        <div className="sx" style={{ marginTop: '2.5rem' }}><div><small>Coleção · 100 arcanos + {LEGEND_KEYS.length} lendas da tinta</small><h2>Os 22 Arcanos Maiores</h2></div></div>
         <div className="alb-majors">
           {Array.from({ length: 22 }, (_, n) => { const k = 'm' + n, own = (cards || []).find(c => c.card_key === k); return <div key={k} className={`alb-m ${own ? 'on' : ''}`} onClick={() => own && setSel(own)}>{own ? <TarotCard o={own} small /> : <div className="alb-lock"><CardBack label={DECK[k].num} /></div>}</div>; })}
+        </div>
+        <div className="sx" style={{ marginTop: '2.5rem' }}><div><small>Raras · tatuadores do portal Mestres da Tattoo</small><h2>Lendas da Tinta <span style={{ color: '#ffcc0d', fontSize: '.6em' }}>{LEGEND_KEYS.filter(k => (cards || []).some(c => c.card_key === k)).length}/{LEGEND_KEYS.length}</span></h2></div></div>
+        <div className="alb-majors alb-legends">
+          {LEGEND_KEYS.map(k => { const own = (cards || []).find(c => c.card_key === k); return <div key={k} className={`alb-m ${own ? 'on' : ''}`} onClick={() => own && setSel(own)} title={own ? DECK[k].name : '???'}>{own ? <TarotCard o={own} small /> : <div className="alb-lock"><CardBack label="★" /></div>}</div>; })}
         </div>
         <div className="alb-tabs">
           {['todas', ...RAR_ORDER].map(r => <button key={r} className={`alb-tab ${f === r ? 'on' : ''} ${r !== 'todas' ? 'r-' + r : ''}`} onClick={() => setF(r)}>{r === 'todas' ? 'Todas' : RARITY[r].label} <span>{r === 'todas' ? (cards || []).length : cnt(r)}</span></button>)}

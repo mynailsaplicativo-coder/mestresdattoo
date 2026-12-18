@@ -147,7 +147,7 @@ export function TarotArt({ card, id }) {
   if (c.legend && c.photo) return (
     <>
       <img className="tt-img" src={c.photo} alt={c.name} loading="lazy" draggable="false" />
-      <span className="tt-rank" style={{ '--sc': '#ffcc0d' }}>★ LENDA</span>
+      <span className="tt-rank tt-legend" style={{ '--sc': '#ffcc0d', top: '8%', left: '7%', right: 'auto', bottom: 'auto', fontSize: '.62em', padding: '.2em .55em' }}>★ LENDA</span>
     </>
   );
   const img = ART_IMG.has(card) ? card : 's-' + c.suit;

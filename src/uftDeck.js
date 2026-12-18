@@ -154,8 +154,11 @@ export const DECK = (() => {
   // Lendas da Tinta: tatuadores reais (com autorização)
   for (const l of LEGENDS) {
     const r = l.rarity === 'ultra' ? 'ultra' : 'lendaria';
-    d['l-' + l.ig] = { key: 'l-' + l.ig, legend: true, major: false, num: '★', name: l.name, sub: `@${l.ig} · ${l.style || 'Lenda da Tinta'}`, ig: l.ig, photo: l.photo, skill: l.skill, msg: l.msg || 'Uma lenda viva da tatuagem.', fn: l.fn || 'Assinatura de Lenda', rarity: r, power: POWER[r], color: '#ffcc0d' };
+    const id = l.id || l.ig;
+    d['l-' + id] = { key: 'l-' + id, legend: true, major: false, num: '★', name: l.name, sub: l.style || 'Lenda da Tinta', ig: l.ig || null, photo: l.photo, skill: l.skill, msg: l.msg || 'Uma lenda viva da tatuagem.', fn: l.fn || 'Assinatura de Lenda', rarity: r, power: POWER[r], color: '#ffcc0d' };
   }
   return d;
 })();
-export const BY_RARITY = Object.values(DECK).reduce((a, c) => { (a[c.rarity] ||= []).push(c.key); return a; }, {});
+export const BY_RARITY = Object.values(DECK).filter(c => !c.legend).reduce((a, c) => { (a[c.rarity] ||= []).push(c.key); return a; }, {});
+// Lendas da Tinta ficam num pote separado: quando sai Lendária/Ultra, metade das vezes vem uma Lenda
+export const LEGENDS_BY_RARITY = Object.values(DECK).filter(c => c.legend).reduce((a, c) => { (a[c.rarity] ||= []).push(c.key); return a; }, {});
