@@ -2993,6 +2993,12 @@ export function UFTDashboard({ Header }) {
           )}
         </section>
 
+        {/* TRAILER */}
+        <section className="uft-sec">
+          <DashHead kicker="Temporada 1" title="Trailer oficial" action={<Link className="uft-btn sm" to="/uft/temporada"><Ic n="trofeu" /> Ver a Temporada</Link>} />
+          <Trailer label="" />
+        </section>
+
         {/* ENTRAR NA LUTA */}
         <section className="uft-sec" id="d-ring" style={{ scrollMarginTop: '6.5rem' }}>
           <DashHead kicker="Ringue" title="Entrar na luta" action={<button className="uft-btn red sm" onClick={() => navigate('/uft/desafio')}><Swords size={13} /> Lançar meu desafio</button>} />
@@ -3178,6 +3184,19 @@ export function UFTRoot({ Header }) {
 }
 
 // ============ PÁGINA PRINCIPAL ============
+const TRAILER = { h: '/video/uft-trailer-t1.mp4', hp: '/video/uft-trailer-t1.jpg', v: '/video/uft-trailer-t1-vertical.mp4', vp: '/video/uft-trailer-t1-vertical.jpg' };
+const TRAILER_CSS = `.tlr{margin:1.6rem auto 0;max-width:880px}.tlr video{display:block;width:100%;border-radius:14px;border:1px solid rgba(255,204,13,.4);background:#000;box-shadow:0 0 50px rgba(255,204,13,.18)}.tlr video.v{width:auto;max-width:100%;max-height:78vh;margin:0 auto}.tlr small{display:block;margin-bottom:.6rem;font-family:Oswald,sans-serif;letter-spacing:.3em;font-size:.72rem;color:#ffcc0d;text-transform:uppercase}`;
+function Trailer({ label = 'Trailer oficial · Temporada 1' }) {
+  const [vert] = useState(() => { try { return window.matchMedia('(max-width: 640px)').matches; } catch { return false; } });
+  return (
+    <div className="tlr">
+      <style>{TRAILER_CSS}</style>
+      {label && <small>{label}</small>}
+      <video className={vert ? 'v' : ''} controls playsInline preload="none" poster={vert ? TRAILER.vp : TRAILER.hp} src={vert ? TRAILER.v : TRAILER.h} onPlay={() => trackAction('uft_trailer', vert ? 'vertical' : 'horizontal')} />
+    </div>
+  );
+}
+
 export function UFTHome({ Header }) {
   const navigate = useNavigate();
   const { list, scores, off } = useBattles();
@@ -3256,6 +3275,11 @@ export function UFTHome({ Header }) {
             <div className="uft-list">{[...scheduled, ...queue].slice(0, 9).map(b => <MiniBattle key={b.id} b={b} />)}</div>
           </section>
         )}
+
+        <section className="uft-sec">
+          <div className="sx"><div><small>Temporada 1</small><h2>Assiste o trailer</h2></div><Link className="uft-btn sm" to="/uft/temporada">Quero lutar</Link></div>
+          <Trailer label="" />
+        </section>
 
         <section className="uft-sec">
           <div className="sx"><div><small>Regras da casa</small><h2>Como funciona</h2></div></div>
@@ -3596,6 +3620,7 @@ export function UFTSeason({ Header }) {
             <b>{prize ? brlC(prize.pool_cents) : 'R$ 0'}</b>
             <span>{info?.entries != null ? `${info.entries} tatuador${info.entries === 1 ? '' : 'es'} inscrito${info.entries === 1 ? '' : 's'} · 70% de cada inscrição vai pro prêmio` : off ? 'abre assim que o PIX estiver ligado' : 'carregando...'}</span>
           </div>
+          <Trailer />
           <div className="ss-pod">
             {(prize?.places || [{ place: 1, pct: 50, label: 'Campeão', icon: '🥇' }, { place: 2, pct: 30, label: 'Vice-campeão', icon: '🥈' }, { place: 3, pct: 20, label: 'Terceiro lugar', icon: '🥉' }]).map(p => (
               <div key={p.place} className={`ss-pl p${p.place}`}>
