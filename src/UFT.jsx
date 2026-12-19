@@ -1,7 +1,7 @@
 // UFT · ULTIMATE FIGHT TATTOO — batalhas de 1 minuto, votação tap-tap ao vivo
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Link, useParams, useNavigate, useLocation } from 'react-router-dom';
-import { useUser } from '@clerk/clerk-react';
+import { useUser, useAuth } from '@clerk/clerk-react';
 import { SignInButton } from './AuthPage';
 import { Swords, Share2, Upload, Clock, Play, Trash2, X, Users, Crown } from 'lucide-react';
 import { supabase } from './supabaseClient';
@@ -12,7 +12,7 @@ import { DECK, BY_RARITY, LEGENDS_BY_RARITY, LEGEND_CHANCE, rarityLabelOf } from
 const LEGEND_KEYS = Object.keys(DECK).filter(k => DECK[k].legend);
 const isEpicDraw = (o) => { const c = DECK[o?.card_key]; return !!c && (c.major || c.legend || o.rarity === 'lendaria' || o.rarity === 'ultra'); };
 const poolOf = (r) => (LEGENDS_BY_RARITY[r]?.length && Math.random() * 100 < (LEGEND_CHANCE[r] || 0) ? LEGENDS_BY_RARITY[r] : BY_RARITY[r]);
-import { SEASON_ENTRY_CENTS as SEASON_ENTRY_CENTS_UI, roundStateAt, resultOf, effectsAt, tapMultiplier, skillOfCard, skillDurationFor, cardLevel, SKILLS, ROUNDS, skillEffectLabel, cardValue } from './uftRules';
+import { roundStateAt, resultOf, effectsAt, tapMultiplier, skillOfCard, skillDurationFor, cardLevel, SKILLS, ROUNDS, skillEffectLabel, cardValue } from './uftRules';
 
 const ADMIN_EMAILS = ['yurilojavirtual@gmail.com'];
 const COUNTDOWN_SEC = 15;          // contagem antes da luta começar
@@ -3573,38 +3573,45 @@ export function UFTAdmin() {
 }
 
 // ============ TEMPORADA 1 ============
-const brlC = (c) => (Number(c || 0) / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-async function seasonApi(q, body) {
-  const r = await fetch('/api/uft-season' + (q || ''), body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ wallet: walletToken(), ...body }) } : undefined);
+async function seasonApi(q, body, token) {
+  const r = await fetch('/api/uft-season' + (q || ''), body ? { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ wallet: walletToken(), ...body }) } : undefined);
   const j = await r.json().catch(() => ({}));
   if (!r.ok) { const e = new Error(j.error || 'Não deu certo agora.'); e.status = r.status; throw e; }
   return j;
 }
 export function UFTSeason({ Header }) {
-  const { user } = useUser();
+  const { user, isLoaded } = useUser();
+  const { isSignedIn, getToken } = useAuth();
+  const meta = user?.unsafeMetadata || {};
+  const photo = meta.photo || user?.imageUrl || '';
   const [info, setInfo] = useState(null);
   const [off, setOff] = useState(false);
-  const [nick, setNick] = useState(() => user?.fullName || '');
+  const [nick, setNick] = useState('');
   const [ig, setIg] = useState('');
-  const [pix, setPix] = useState(null);
+  const [founder, setFounder] = useState(0);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const load = useCallback(() => seasonApi(`?status=1&wallet=${walletToken()}`).then(j => (j && j.season ? setInfo(j) : setOff(true))).catch(() => setOff(true)), []);
   useEffect(() => { load(); }, [load]);
-  // PIX gerado: confere sozinho a cada 5s até cair
+  // puxa nome e @ do cadastro do site
   useEffect(() => {
-    if (!pix?.asaas_id) return;
-    const t = setInterval(async () => { try { const j = await seasonApi(`?entry=${pix.asaas_id}&wallet=${walletToken()}`); if (j.status === 'paid') { setPix(null); setInfo(j); trackAction('uft_temporada_paga'); } } catch { /* tenta de novo */ } }, 5000);
-    return () => clearInterval(t);
-  }, [pix]);
+    if (!user) return;
+    setNick(n => n || user.fullName || user.firstName || '');
+    setIg(v => v || (user.unsafeMetadata?.instagram ? '@' + user.unsafeMetadata.instagram : ''));
+  }, [user]);
   const enter = async () => {
     setErr(''); setBusy(true);
-    try { const j = await seasonApi('', { action: 'enter', nick, ig, ref: myRef() }); setPix({ ...j.pix, asaas_id: j.entry.asaas_id }); trackAction('uft_temporada_pix'); }
-    catch (e) { setErr(e.message); }
+    try {
+      const token = await getToken();
+      const j = await seasonApi('', { action: 'enter', nick, ig, photo: /^https:/.test(photo) ? photo : '', ref: myRef() }, token);
+      setInfo(i => ({ ...(i || {}), ...j })); setFounder(j.founder || 0);
+      trackAction('uft_temporada_inscrito', ig);
+      const clean = ig.trim().replace(/^@/, '').toLowerCase();
+      if (user && clean && clean !== meta.instagram) user.update({ unsafeMetadata: { ...meta, instagram: clean } }).catch(() => {});
+    } catch (e) { setErr(e.message); }
     setBusy(false);
   };
   const s = info?.season || { name: 'Temporada 1', starts_at: '2026-12-17T00:00:00-03:00', ends_at: '2027-03-17T23:59:59-03:00' };
-  const prize = info?.prize;
   const paid = info?.entry?.status === 'paid';
   const daysLeft = Math.max(0, Math.ceil((new Date(s.ends_at) - now()) / 86400000));
   return (
@@ -3616,16 +3623,16 @@ export function UFTSeason({ Header }) {
           <h1 className="h3-logo" style={{ fontSize: 'clamp(3rem,9vw,6.5rem)' }}>TEMPORADA 1</h1>
           <div className="h3-sub" style={{ fontSize: 'clamp(.75rem,1.6vw,1rem)' }}>{fmtDate(s.starts_at)} até {fmtDate(s.ends_at)} · faltam {daysLeft} dias</div>
           <div className="ss-pool">
-            <small>PRÊMIO ACUMULADO AGORA</small>
-            <b>{prize ? brlC(prize.pool_cents) : 'R$ 0'}</b>
-            <span>{info?.entries != null ? `${info.entries} tatuador${info.entries === 1 ? '' : 'es'} inscrito${info.entries === 1 ? '' : 's'} · 70% de cada inscrição vai pro prêmio` : off ? 'abre assim que o PIX estiver ligado' : 'carregando...'}</span>
+            <small>INSCRIÇÃO GRÁTIS · TATUADORES NA DISPUTA</small>
+            <b>{info?.entries != null ? info.entries : '—'}</b>
+            <span>{off ? 'abrindo em instantes' : 'é só ter conta no site: teu nome, teu @ e tua foto vêm do cadastro'}</span>
           </div>
           <Trailer />
           <div className="ss-pod">
-            {(prize?.places || [{ place: 1, pct: 50, label: 'Campeão', icon: '🥇' }, { place: 2, pct: 30, label: 'Vice-campeão', icon: '🥈' }, { place: 3, pct: 20, label: 'Terceiro lugar', icon: '🥉' }]).map(p => (
+            {[{ place: 1, label: 'Campeão' }, { place: 2, label: 'Vice-campeão' }, { place: 3, label: 'Terceiro lugar' }].map(p => (
               <div key={p.place} className={`ss-pl p${p.place}`}>
                 <div className="ic"><Ic n="medalha" className={`md${p.place}`} /></div><h4>{p.label}</h4>
-                <b>{p.cents != null ? brlC(p.cents) : `${p.pct}%`}</b><small>{p.pct}% do prêmio</small>
+                <b>{p.place}º</b><small>lugar no ranking</small>
                 <ul>{p.place === 1 ? <><li>Cinturão físico UFT T1, entregue ao vivo</li><li>Carta Ultra exclusiva com teu nome</li><li>Capa no Mestres da Tattoo</li></> : p.place === 2 ? <><li>Carta Lendária com teu nome</li><li>Destaque no portal</li></> : <><li>Carta Épica com teu nome</li><li>Destaque no portal</li></>}</ul>
               </div>
             ))}
@@ -3634,7 +3641,7 @@ export function UFTSeason({ Header }) {
             <h3><span>Além do pódio</span>MAIS PRÊMIOS DA TEMPORADA</h3>
             <div className="ss-xg">
               <div className="ss-x"><Ic n="coroa" /><h4>Cinturão físico</h4><p>Cinturão de verdade gravado <b>UFT T1</b>, entregue ao vivo pro campeão na transmissão do canal.</p></div>
-              <div className="ss-x"><Ic n="medalha" /><h4>Top 8 garantido</h4><p>Os 8 primeiros do ranking entram <b>de graça</b> na Temporada 2.</p></div>
+              <div className="ss-x"><Ic n="medalha" /><h4>Carta Fundador</h4><p>Os <b>100 primeiros inscritos</b> ganham a carta Fundador da Temporada 1, numerada, que nunca mais sai em pacote.</p></div>
               <div className="ss-x"><Ic n="cartas" /><h4>Prêmios de categoria</h4><p>Carta Rara Divina + destaque no portal pra:</p>
                 <ul><li><b>Nocaute da Temporada</b> · maior diferença de taps numa luta</li><li><b>Virada do Ano</b> · perdeu o 1º round e venceu</li><li><b>Revelação</b> · melhor colocado com menos de 2 anos de tattoo</li><li><b>Lutador do Mês</b> · quem mais pontuou no mês</li></ul></div>
               <div className="ss-x"><Ic n="luva" /><h4>Torcedor da Temporada</h4><p>Quem mais bateu e jogou carta nas lutas ganha uma <b>carta Lendária</b> e o nome gravado no álbum.</p></div>
@@ -3644,23 +3651,33 @@ export function UFTSeason({ Header }) {
       </section>
       <div className="uft-wrap" style={{ maxWidth: 1100, margin: '0 auto', padding: '0 1rem 4rem', display: 'grid', gap: '1.5rem' }}>
         <div className="uft-card ss-box">
-          <h3 style={{ marginTop: 0 }}>🎟️ Inscrição de tatuador · {brlC(SEASON_ENTRY_CENTS_UI)}</h3>
+          <h3 style={{ marginTop: 0 }}>🎟️ Inscrição de tatuador · grátis</h3>
           <p className="ss-founder"><Ic n="coroa" /> Os <b>100 primeiros inscritos</b> ganham a carta <b>Fundador da Temporada 1</b>, numerada, que nunca mais sai em pacote.</p>
-          {off ? <p className="uft-muted">A temporada abre assim que o banco e o PIX estiverem ligados.</p>
-            : paid ? <p style={{ color: '#22c55e', fontWeight: 800 }}>✔ Tu tá inscrito na Temporada 1 como @{info.entry.ig || info.entry.nick}. Agora é bater: cada luta conta ponto no ranking.</p>
-              : pix ? (
-                <div style={{ display: 'grid', gap: '.8rem', justifyItems: 'center' }}>
-                  {pix.encodedImage && <img src={`data:image/png;base64,${pix.encodedImage}`} alt="QR Code PIX" style={{ width: 220, borderRadius: 12, background: '#fff', padding: 8 }} />}
-                  {pix.payload && <button className="btn3 ghost" onClick={() => navigator.clipboard?.writeText(pix.payload)}>Copiar PIX copia e cola</button>}
-                  <p className="uft-muted" style={{ margin: 0 }}>Paga o PIX que a inscrição confirma sozinha aqui.</p>
+          {off ? <p className="uft-muted">A temporada abre em instantes. Tenta recarregar a página.</p>
+            : paid ? (
+              <div style={{ display: 'grid', gap: '.5rem' }}>
+                <p style={{ color: '#22c55e', fontWeight: 800, margin: 0 }}>✔ Tu tá inscrito na Temporada 1 como @{info.entry.ig || info.entry.nick}. Agora é bater: cada luta conta ponto no ranking.</p>
+                {founder > 0 && <p className="ss-founder" style={{ margin: 0 }}><Ic n="coroa" /> Tu ganhou a carta <b>&nbsp;Fundador Nº {String(founder).padStart(3, '0')}/100&nbsp;</b>. Ela já tá no teu álbum.</p>}
+                <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap' }}><Link className="uft-btn" to="/uft/desafio"><Swords size={15} /> Lançar meu primeiro desafio</Link><Link className="uft-btn ghost" to="/uft/album">Ver meu álbum</Link></div>
+              </div>
+            ) : !isLoaded ? <p className="uft-muted">Carregando tua conta...</p>
+              : !isSignedIn ? (
+                <div style={{ display: 'grid', gap: '.7rem', justifyItems: 'start' }}>
+                  <p style={{ margin: 0 }}>Pra lutar tu precisa da <b>conta do site</b>. É dela que vêm teu nome, teu @ do Instagram e tua foto nas lutas.</p>
+                  <Link className="btn3" to="/auth?next=%2Fuft%2Ftemporada">Entrar ou criar minha conta</Link>
                 </div>
               ) : (
-                <div style={{ display: 'grid', gap: '.7rem' }}>
+                <div style={{ display: 'grid', gap: '.8rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '.9rem' }}>
+                    {photo ? <img src={photo} alt="" style={{ width: 64, height: 64, borderRadius: '50%', objectFit: 'cover', border: '2px solid #ffcc0d' }} />
+                      : <span style={{ width: 64, height: 64, borderRadius: '50%', display: 'grid', placeItems: 'center', background: '#ffcc0d', color: '#000', fontFamily: 'Anton,Impact,sans-serif', fontSize: '1.8rem' }}>{(nick || '?')[0].toUpperCase()}</span>}
+                    <div className="uft-muted" style={{ fontSize: '.86rem' }}>Teus dados vêm do cadastro do site. Confere o nome e o @ antes de entrar.{!photo && ' Dá pra colocar foto no teu perfil, no menu da conta.'}</div>
+                  </div>
                   <div className="ss-form">
                     <label className="uft-lab">TEU NOME<input className="uft-in" value={nick} maxLength={40} onChange={e => setNick(e.target.value)} placeholder="Nome artístico" /></label>
                     <label className="uft-lab">INSTAGRAM<input className="uft-in" value={ig} maxLength={60} onChange={e => setIg(e.target.value)} placeholder="@teuperfil" /></label>
                   </div>
-                  <button className="btn3" disabled={busy} onClick={enter}>{busy ? 'Gerando PIX...' : `Quero lutar a Temporada 1 · ${brlC(SEASON_ENTRY_CENTS_UI)}`}</button>
+                  <button className="btn3" disabled={busy} onClick={enter}>{busy ? 'Inscrevendo...' : 'Entrar na Temporada 1 · grátis'}</button>
                   {err && <p style={{ color: '#ff6b6b', fontWeight: 700, margin: 0 }}>{err}</p>}
                   <small className="uft-muted">O @ do Instagram precisa ser o mesmo que tu usa nas lutas: é por ele que o ranking conta teus pontos.</small>
                 </div>
@@ -3671,9 +3688,9 @@ export function UFTSeason({ Header }) {
           <ul className="ss-rules">
             <li><b>Quem luta:</b> tatuadores inscritos. Cada luta tem <b>3 rounds</b> e o público decide no tap.</li>
             <li><b>Pontos:</b> vitória <b>3</b> · empate <b>1</b> · cada round vencido <b>+1</b>. Desempate por vitórias e depois rounds.</li>
-            <li><b>Prêmio:</b> 70% de todas as inscrições formam o bolo (50% campeão, 30% vice, 20% terceiro). 30% cobre taxas do PIX, transmissão e organização. O prêmio cai na tua carteira do site e tu saca por PIX.</li>
+            <li><b>Inscrição:</b> grátis, com a conta do site. A temporada é pela brincadeira e pela fama: não tem prêmio em dinheiro. O pódio leva cinturão, cartas exclusivas com o nome e destaque no portal.</li>
             <li><b>Cartas:</b> o público usa 1 carta por round. Lendárias e Ultras travam, congelam, dobram ou param o tempo.</li>
-            <li><b>Fim da temporada:</b> {fmtDate(s.ends_at)}. O pagamento do prêmio é feito por PIX pra conta do tatuador em até 7 dias.</li>
+            <li><b>Fim da temporada:</b> {fmtDate(s.ends_at)}. O campeão recebe o cinturão ao vivo na transmissão do canal.</li>
           </ul>
         </div>
         <div className="uft-card">

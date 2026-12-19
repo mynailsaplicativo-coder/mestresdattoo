@@ -1,7 +1,10 @@
-// UFT · TEMPORADA 1 — inscrição de R$ 30 via PIX (Asaas)
-// 70% das inscrições viram premiação: 50% campeão, 30% vice, 20% terceiro.
-import { configured, hasDb, hashToken, sb, asaas, customerId, seasonStats, seasonEntry, creditSeason } from './_uft.js';
-import { SEASON_FALLBACK, SEASON_ENTRY_CENTS, resultOf } from '../src/uftRules.js';
+// UFT · TEMPORADA 1 — inscrição GRÁTIS com a conta do site (nome, @ e foto do cadastro).
+// Sem prêmio em dinheiro: o pódio leva cinturão, cartas exclusivas e destaque no portal.
+// (O fluxo antigo de PIX continua aqui só pra conferir inscrições pagas que já existam.)
+import { randomBytes } from 'crypto';
+import { configured, hasDb, hashToken, sb, rpc, seasonStats, seasonEntry, creditSeason, rewardRefs } from './_uft.js';
+import { clerkUser } from './_clerk.js';
+import { SEASON_FALLBACK, resultOf } from '../src/uftRules.js';
 
 // Ranking da temporada: só tatuadores inscritos (pagos). Vitória 3 pts, empate 1, +1 por round vencido.
 async function ranking() {
@@ -36,8 +39,6 @@ async function ranking() {
   } catch { return []; }
 }
 
-const todayBR = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
-const brl = (cents) => (Number(cents) / 100).toFixed(2);
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -52,7 +53,7 @@ export default async function handler(req, res) {
     if (req.method === 'GET' && body.status) {
       const info = await seasonStats(SEASON_FALLBACK.id);
       const entry = hash ? await seasonEntry(hash) : null;
-      return res.json({ ...info, configured: configured(), entry, min_entry_cents: SEASON_ENTRY_CENTS, ranking: await ranking() });
+      return res.json({ ...info, configured: configured(), entry, free: true, ranking: await ranking() });
     }
 
     // ---------------- CONFERIR UM PIX ----------------
@@ -67,57 +68,50 @@ export default async function handler(req, res) {
     }
 
     if (req.method !== 'POST') return res.status(405).end();
-    if (!configured()) return res.status(503).json({ error: 'Pagamento ainda não configurado (falta a chave do Asaas na Vercel).' });
-    if (!hash) return res.status(400).json({ error: 'Carteira inválida.' });
+    if (!hash) return res.status(400).json({ error: 'Carteira inválida. Abre o site no mesmo navegador de sempre.' });
 
-    // ---------------- INSCREVER ----------------
+    // ---------------- INSCREVER (grátis, com a conta do site) ----------------
     if (body.action === 'enter') {
+      const u = await clerkUser(req);
+      if (!u) return res.status(401).json({ error: 'Entra na tua conta do site pra se inscrever.' });
       const nick = String(body.nick || '').trim().slice(0, 40) || null;
       const ig = String(body.ig || '').trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?#].*$/, '').replace(/^@/, '').toLowerCase().slice(0, 40);
+      const photo = /^https:\/\/[^\s"'<>]{8,500}$/.test(String(body.photo || '')) ? String(body.photo) : null;
       if (!nick || !/^[a-z0-9._]{2,30}$/.test(ig)) return res.status(400).json({ error: 'Coloca teu nome e o @ do Instagram.' });
-      const existing = await seasonEntry(hash);
-      if (existing?.status === 'paid') return res.status(409).json({ error: 'Você já está inscrito na Temporada 1.' });
+      const sid = SEASON_FALLBACK.id;
+      const mine = await seasonEntry(hash);
+      if (mine?.status === 'paid') return res.status(409).json({ error: 'Tu já está inscrito na Temporada 1.' });
+      const [byAcc] = await sb(`uft_season_entries?season_id=eq.${sid}&clerk_id=eq.${encodeURIComponent(u.id)}&status=eq.paid&select=ig`).catch(() => []);
+      if (byAcc) return res.status(409).json({ error: `Essa conta já está inscrita como @${byAcc.ig}.` });
+      const [byIg] = await sb(`uft_season_entries?season_id=eq.${sid}&ig=eq.${encodeURIComponent(ig)}&status=eq.paid&select=id`);
+      if (byIg) return res.status(409).json({ error: 'Esse @ já está inscrito na Temporada 1.' });
 
-      let dir;
-      try { dir = await customerId(); }
-      catch { return res.status(503).json({ error: 'Falta configurar o cliente do Asaas na Vercel (ASAAS_CUSTOMER_ID).' }); }
-
-      const pay = await asaas('/payments', {
-        method: 'POST',
-        body: JSON.stringify({
-          customer: dir,
-          billingType: 'PIX',
-          value: Number(brl(SEASON_ENTRY_CENTS)),
-          dueDate: todayBR(),
-          description: 'UFT · Inscrição Temporada 1',
-          externalReference: `uft-season-${SEASON_FALLBACK.id}`,
-        }),
-      });
-
-      let row;
+      const pid = 'free_' + randomBytes(9).toString('hex');
       try {
-        [row] = await sb('uft_season_entries', {
+        await sb('uft_season_entries', {
           method: 'POST',
           body: JSON.stringify([{
-            season_id: SEASON_FALLBACK.id,
-            token_hash: hash,
-            nick,
-            ig,
-            status: 'pending',
-            value_cents: SEASON_ENTRY_CENTS,
-            asaas_id: pay.id,
+            season_id: sid, token_hash: hash, nick, ig, photo, clerk_id: u.id,
+            status: 'pending', value_cents: 0, asaas_id: pid,
             ...(/^[a-z0-9]{6,12}$/.test(String(body.ref || '')) ? { ref_code: String(body.ref) } : {}),
           }]),
         });
-      } catch (e) { return res.status(500).json({ error: 'Não deu pra registrar a inscrição: ' + String(e.message || e).slice(0, 120) }); }
-
-      let qr = null;
-      try { qr = await asaas(`/payments/${pay.id}/pixQrCode`); } catch { /* segue sem QR */ }
-
-      return res.json({
-        entry: { id: row?.id, asaas_id: pay.id, value_cents: SEASON_ENTRY_CENTS, status: 'pending' },
-        pix: qr ? { encodedImage: qr.encodedImage, payload: qr.payload, expirationDate: qr.expirationDate } : null,
-      });
+      } catch (e) {
+        const m = String(e.message || e);
+        if (/clerk_id|photo/.test(m)) return res.status(503).json({ error: 'Falta rodar o SQL da temporada grátis no Supabase.' });
+        return res.status(500).json({ error: 'Não deu pra registrar a inscrição: ' + m.slice(0, 120) });
+      }
+      let out;
+      try { out = (await rpc('uft_season_confirm', { p_id: pid })) || {}; }
+      catch (e) {
+        await sb(`uft_season_entries?asaas_id=eq.${pid}`, { method: 'PATCH', body: JSON.stringify({ status: 'canceled' }) }).catch(() => {});
+        if (/duplicate|unique/i.test(String(e.message || e))) return res.status(409).json({ error: 'Esse @ já está inscrito na Temporada 1.' });
+        return res.status(500).json({ error: 'Não deu pra confirmar a inscrição agora. Tenta de novo.' });
+      }
+      const { inviter, ...rest } = out;
+      if (inviter) await rewardRefs(inviter).catch(() => {});
+      const info = await seasonStats(sid);
+      return res.json({ ...info, status: 'paid', founder: Number(rest.founder) || 0, entry: await seasonEntry(hash), ranking: await ranking() });
     }
 
     return res.status(400).json({ error: 'Ação inválida.' });
