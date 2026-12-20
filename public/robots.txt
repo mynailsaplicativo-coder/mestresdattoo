@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /api/
+
+# Resumo do site para IAs: https://www.mestresdatattoo.com/llms.txt
