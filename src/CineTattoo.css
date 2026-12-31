@@ -26,6 +26,8 @@
 .ct-quadro.nome{background:radial-gradient(ellipse at 40% 60%,#5a1510,#1d0907 75%);font:255px/.86 UnifrakturCook,serif;color:#fff0d2;text-align:center;text-shadow:0 0 34px rgba(255,190,110,.6)}
 .ct-quadro.nome span{display:block}
 .ct-quadro.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 32%;filter:contrast(1.05) brightness(.95);animation:ct-pan 9s linear infinite alternate}
+.ct-quadro.art video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ct-filme{cursor:pointer}.ct-facho,.ct-po,.ct-vista::after{pointer-events:none}
 @keyframes ct-pan{from{transform:scale(1.02)}to{transform:scale(1.16) translateY(-3%)}}
 .ct-quadro.cont{background:#cbb48e;color:#1b0c08;font:800 330px/1 'Bricolage Grotesque',sans-serif}
 .ct-quadro.cont::before{content:"";position:absolute;inset:0;background:linear-gradient(#1b0c08,#1b0c08) 50%/100% 4px no-repeat,linear-gradient(#1b0c08,#1b0c08) 50%/4px 100% no-repeat}
@@ -44,6 +46,15 @@
 .ct-abre{position:absolute;z-index:2;left:max(1.5rem,calc((100vw - 1392px)/2));top:clamp(156px,19.5vh,210px);width:min(41vw,36rem)}
 .ct h1{font-size:clamp(2.6rem,4.6vw,4.9rem)}
 .ct-abre p{margin:1.1rem 0 1.4rem;max-width:27rem;font-size:1.12rem;color:#f0dfc9}
+
+.ct-bt.sec{background:rgba(10,4,4,.72);color:var(--luz);box-shadow:inset 0 0 0 2px var(--luz)}
+.ct-bt.sec:hover{background:var(--luz);color:#1b0a08}
+.ct-posters .ct-bt{margin-top:1.1rem}
+.ct .ct-ficha{font-size:.98rem;color:#bda48e}
+.ct-trailer{width:min(1180px,94vw,calc((100dvh - 110px)*1.7778));max-width:none;max-height:none;margin:auto;padding:0;border:0;background:#0a0404;color:var(--luz);overflow:hidden}
+.ct-trailer::backdrop{background:rgba(4,1,1,.93)}
+.ct-trailer video{display:block;width:100%;aspect-ratio:16/9;background:#000}
+.ct-trailer div{display:flex;justify-content:space-between;align-items:center;padding:.5rem .8rem}
 
 /* ---- cartaz ---- */
 .ct-cartaz{max-width:1392px;margin:0 auto;padding:clamp(4rem,9vw,8rem) 1.5rem;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:3rem clamp(2rem,6vw,6rem);align-items:start}

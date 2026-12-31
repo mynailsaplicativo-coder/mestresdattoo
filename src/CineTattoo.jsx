@@ -7,8 +7,9 @@ import './CineTattoo.css';
 
 // ===== FILMES =====  Pra revelar um filme: troque titulo e sinopse e, se tiver, a capa.
 const FILMES = [
+  { id: 2, capa: '/cine/brasilia-visceral.webp', alt: 'Capa do documentário Brasília Visceral: pôr do sol na ponte JK e potes de tinta de tatuagem', titulo: 'Brasília Visceral', trailer: '/cine/brasilia-visceral-trailer.mp4', thumb: '/cine/brasilia-tela.webp',
+    sinopse: 'Teve um tempo em que tatuado era tratado como bandido. Quem tatuava em Brasília nessa época conta como encarou o preconceito, fez as próprias agulhas e levantou a cena da cidade.', ficha: 'Documentário, 1h04. Produção André Graffiti.' },
   { id: 1, capa: '/cine/cartaz-1.webp', alt: 'Braço tatuado com claquete, câmera e rolo de filme sob a luz do projetor', titulo: 'Título em segredo', sinopse: 'Produção do Mestres da Tattoo. Tá sendo filmado agora.' },
-  { id: 2, capa: '/cine/cartaz-2.webp', alt: 'Gravura de uma máquina de tattoo sobre o morro, com um rolo de filme descendo entre as casas', titulo: 'Título em segredo', sinopse: 'Cinema brasileiro de tatuagem. O nome sai quando a estreia for marcada.' },
 ];
 const WHATS = 'https://wa.me/5521985262854?text=' + encodeURIComponent('Oi! Tenho um filme de tatuagem e quero passar no Cine Tattoo.');
 const calmo = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -28,8 +29,19 @@ function encaixe(k) {
   return `matrix3d(${[a / PW, e / PW, 0, g / PW, b / PH, f / PH, 0, h / PH, 0, 0, 1, 0, p0[0], p0[1], 0, 1].map(n => +n.toFixed(8)).join(',')})`;
 }
 
-function Sala() {
-  const palco = useRef(null), filme = useRef(null), po = useRef(null);
+function Trailer({ filme, fechar }) {
+  const d = useRef(null);
+  useEffect(() => { if (!d.current.open) { d.current.showModal(); trackAction('cine_trailer', filme.titulo); } }, [filme]);
+  return (
+    <dialog className="ct-trailer" ref={d} aria-label={`Trailer de ${filme.titulo}`} onClose={fechar} onClick={e => { if (e.target === d.current) fechar(); }}>
+      <video src={filme.trailer} poster={filme.thumb} controls autoPlay playsInline />
+      <div><strong>{filme.titulo}</strong><button className="ct-lk" onClick={fechar}>Fechar</button></div>
+    </dialog>
+  );
+}
+
+function Sala({ assistir, pausa }) {
+  const palco = useRef(null), filme = useRef(null), po = useRef(null), tela = useRef(null);
   const [cena, setCena] = useState(() => (calmo() ? 'nome' : '3'));
 
   useLayoutEffect(() => {
@@ -43,18 +55,44 @@ function Sala() {
   // Rolo do filme: contagem, nome e pedaços dos cartazes, em loop
   useEffect(() => {
     if (calmo()) return;
-    const rolo = [['3', 800], ['2', 800], ['1', 800], ['nome', 7000], ['c2', 2600], ['c1', 2600], ['nome', 7000], ['c2', 2600], ['c1', 2600]];
-    let i = 0, t;
-    const prox = () => { i = i + 1 < rolo.length ? i + 1 : 6; };
-    // Cartaz que ainda não carregou não entra: a tela nunca fica vazia
-    const pronta = (c) => { const im = filme.current?.querySelector(`[data-cena="${c}"] img`); return !im || (im.complete && im.naturalWidth > 0); };
-    const roda = () => {
-      while (!pronta(rolo[i][0])) prox();
-      setCena(rolo[i][0]); t = setTimeout(() => { prox(); roda(); }, rolo[i][1]);
+    // Contagem, nome, trailer inteiro (sem som), nome, trailer... Sem vídeo, passam os cartazes.
+    const v = tela.current; let t, vivo = true;
+    const espera = (ms) => new Promise(ok => { t = setTimeout(ok, ms); });
+    const carregou = (c) => { const im = filme.current?.querySelector(`[data-cena="${c}"] img`); return im?.complete && im.naturalWidth > 0; };
+    const passaTrailer = async () => {
+      v.currentTime = 0;
+      try { await v.play(); } catch { if (!pausado.current) return false; }
+      if (!vivo) return true;
+      setCena('film');
+      await new Promise(ok => { v.onended = ok; v.onerror = ok; });
+      return true;
     };
-    roda();
-    return () => clearTimeout(t);
+    (async () => {
+      for (const n of ['3', '2', '1']) { setCena(n); await espera(800); }
+      while (vivo) {
+        setCena('nome'); await espera(3200);
+        if (!vivo) return;
+        if (await passaTrailer()) continue;
+        for (const c of ['c2', 'c1']) if (vivo && carregou(c)) { setCena(c); await espera(2600); }
+      }
+    })();
+    return () => { vivo = false; clearTimeout(t); v.onended = v.onerror = null; v.pause(); };
   }, []);
+
+  // O trailer da tela para quando sai de vista ou quando abre a versão com som
+  const pausado = useRef(false), visivel = useRef(true);
+  useEffect(() => {
+    const v = tela.current;
+    const ajusta = () => {
+      const para = pausa || !visivel.current;
+      if (para === pausado.current) return;
+      pausado.current = para;
+      if (para) v.pause(); else if (v.currentTime > 0 && !v.ended) v.play().catch(() => {});
+    };
+    ajusta();
+    const io = new IntersectionObserver(([e]) => { visivel.current = e.isIntersecting; ajusta(); }); io.observe(palco.current);
+    return () => io.disconnect();
+  }, [pausa]);
 
   // Poeira boiando no facho de luz
   useEffect(() => {
@@ -85,10 +123,11 @@ function Sala() {
       <div className="ct-palco" ref={palco}>
         <img className="ct-foto" src="/cine/sala.webp" alt="" fetchPriority="high" />
         <div className="ct-rolo a"><i><b><u /></b></i></div>
-        <div className="ct-filme" ref={filme} style={{ width: PW, height: PH }}>
+        <div className="ct-filme" ref={filme} onClick={assistir} title="Assistir trailer com som" style={{ width: PW, height: PH }}>
           <div className={`ct-quadro cont ${/^\d$/.test(cena) ? 'on' : ''}`}><span key={cena}>{/^\d$/.test(cena) ? cena : '1'}</span></div>
           <div className={`ct-quadro nome ${cena === 'nome' ? 'on' : ''}`}><span>Cine</span><span>Tattoo</span></div>
-          <div data-cena="c2" className={`ct-quadro art ${cena === 'c2' ? 'on' : ''}`}><img src="/cine/cartaz-2.webp" alt="" /></div>
+          <div className={`ct-quadro art ${cena === 'film' ? 'on' : ''}`}><video ref={tela} src="/cine/brasilia-visceral-tela.mp4" muted playsInline preload="auto" tabIndex={-1} /></div>
+          <div data-cena="c2" className={`ct-quadro art ${cena === 'c2' ? 'on' : ''}`}><img src="/cine/brasilia-tela.webp" alt="" /></div>
           <div data-cena="c1" className={`ct-quadro art ${cena === 'c1' ? 'on' : ''}`}><img src="/cine/cartaz-1.webp" alt="" /></div>
         </div>
         <div className="ct-facho" />
@@ -258,16 +297,18 @@ function Plateia() {
 
 export default function CineTattoo({ Header }) {
   useEffect(() => { const t = document.title; document.title = 'Cine Tattoo: filmes de tatuagem | Mestres da Tattoo'; return () => { document.title = t; }; }, []);
+  const [trailer, setTrailer] = useState(null);
   return (
     <div className="ct">
       <Header />
+      {trailer && <Trailer filme={trailer} fechar={() => setTrailer(null)} />}
       <main>
         <section className="ct-hero">
-          <Sala />
+          <Sala assistir={() => setTrailer(FILMES[0])} pausa={!!trailer} />
           <div className="ct-abre">
             <h1>O cinema da&nbsp;tatuagem</h1>
             <p>Filme de tattoo na tua tela por R$&nbsp;20. E o dinheiro que entra vai pra doações e campanhas.</p>
-            <a className="ct-bt" href="#plateia">Escolher minha poltrona</a>
+            <div className="ct-bts"><a className="ct-bt" href="#plateia">Escolher minha poltrona</a><button className="ct-bt sec" onClick={() => setTrailer(FILMES[0])}>Assistir trailer</button></div>
           </div>
         </section>
 
@@ -282,6 +323,8 @@ export default function CineTattoo({ Header }) {
                 <div className="ct-vitrine"><img src={f.capa} alt={f.alt} loading="lazy" width="960" height="1280" /></div>
                 <h3>{f.titulo}</h3>
                 <p>{f.sinopse}</p>
+                {f.ficha && <p className="ct-ficha">{f.ficha}</p>}
+                {f.trailer && <button className="ct-bt sec" onClick={() => setTrailer(f)}>Assistir trailer</button>}
               </article>
             ))}
           </div>
