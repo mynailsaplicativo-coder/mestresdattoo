@@ -3,6 +3,7 @@ import { useNavigate, useParams, Link } from 'react-router-dom';
 import { ArrowLeft, AtSign as Instagram, MapPin, X, Plus, Save, Trash2, Upload, ExternalLink } from 'lucide-react';
 import { supabase } from './supabaseClient';
 import { ARTICLES, ARTISTS } from './library';
+import { INDICADOS } from './historia';
 
 // ---------- helpers ----------
 export const slugify = (s) => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
@@ -162,7 +163,7 @@ export function ArtistProfile({ Header }) {
   const artists = useArtists();
   const articles = useArticles();
   const [lb, setLb] = useState(null);
-  const a = artists.find(x => x.slug === slug);
+  const a = artists.find(x => x.slug === (slug === 'estopa' ? 'stoppa' : slug));
   useEffect(() => { window.scrollTo(0, 0); }, [slug]);
 
   if (!a) {
@@ -441,6 +442,52 @@ function ArtistDirCard({ a }) {
     </Link>
   );
 }
+// ---------- VELHA GUARDA: quem entrou nos posts e os nomes que a galera indicou ----------
+const VG_CSS = `
+.vg-mural{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:0 2rem;margin:0;padding:0;list-style:none}
+.vg-mural li{padding:.85rem 0;border-bottom:1px solid rgba(255,255,255,.12);min-width:0}
+.vg-mural b{display:block;color:#fff;font-size:1.05rem;font-weight:800;overflow-wrap:anywhere}
+.vg-mural small{color:rgba(255,255,255,.66);font-size:.85rem}
+.vg-mural a{color:var(--wte-gold);font-size:.85rem;text-decoration:none;overflow-wrap:anywhere}
+.vg-mural a:hover,.vg-mural a:focus-visible{text-decoration:underline}
+.vg-nota{color:rgba(255,255,255,.72);max-width:65ch;line-height:1.6;margin:1.6rem 0 1.2rem}`;
+const semAcento = (t) => (t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+export function MuralIndicados({ q = '' }) {
+  const nomes = INDICADOS.filter(n => semAcento(n.join(' ')).includes(semAcento(q.trim())));
+  if (!nomes.length) return null;
+  return (
+    <div className="md-sec" id="nomes"><style>{VG_CSS}</style>
+      <div className="md-sechead"><div><h2>Nomes que a galera mandou</h2><p>Indicados nos comentários do @mestresdatattoo, em ordem alfabética.</p></div><span className="md-chip">{nomes.length} nomes</span></div>
+      <ul className="vg-mural">{nomes.map(([nome, lugar, ig], i) => (
+        <li key={i}><b>{nome}</b>{lugar && <small>{lugar}</small>}{lugar && ig && <small> · </small>}{ig && <a href={igUrl(ig)} target="_blank" rel="noreferrer">@{ig}</a>}</li>
+      ))}</ul>
+      <p className="vg-nota">A lista não é ranking e cresce com vocês. Nome e cidade estão como vieram nos comentários, e a história de cada um ainda vai ser levantada. Faltou alguém, ou tem algo errado?</p>
+      <Link className="mt-btn solid" to="/contato?artista=Velha%20guarda">Mandar um nome ou corrigir</Link>
+    </div>
+  );
+}
+export function VelhaGuarda({ Header }) {
+  const [q, setQ] = useState('');
+  const gente = useArtists().filter(a => (a.historia || a.category === 'Lendas') && semAcento(a.name + ' ' + a.city).includes(semAcento(q.trim()))).sort((a, b) => !!b.historia - !!a.historia);
+  useEffect(() => { const t = document.title; document.title = 'Velha guarda da tatuagem brasileira | Mestres da Tattoo'; window.scrollTo(0, 0); return () => { document.title = t; }; }, []);
+  return (
+    <div className="mt-page"><Style /><style>{DIR_CSS}</style><style>{VG_CSS}</style>{Header && <Header />}
+      <section className="md-hero"><div className="mt-wrap">
+        <h1 className="md-h1">Velha guarda</h1>
+        <p className="md-sub">Quem fez a tatuagem existir no Brasil, contado nos posts do Mestres e lembrado por vocês nos comentários.</p>
+        <input className="md-search" aria-label="Buscar nome ou cidade" placeholder="Buscar nome ou cidade..." value={q} onChange={e => setQ(e.target.value)} />
+      </div></section>
+      <div className="mt-wrap">
+        {gente.length > 0 && <div className="md-sec">
+          <div className="md-sechead"><div><h2>Quem já tem perfil</h2><p>Toca no nome pra ler a história.</p></div><span className="md-chip">{gente.length} perfis</span></div>
+          <div className="md-grid" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(220px,1fr))' }}>{gente.map(a => <ArtistDirCard key={a.slug} a={a} />)}</div>
+        </div>}
+        <MuralIndicados q={q} />
+      </div>
+    </div>
+  );
+}
+
 export function ArtistsDirectory({ Header }) {
   const all = useArtists();
   const [q, setQ] = useState('');
@@ -466,6 +513,7 @@ export function ArtistsDirectory({ Header }) {
             <div className="md-grid" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(220px,1fr))' }}>{t.items.map(a => <ArtistDirCard key={a.slug} a={a} />)}</div>
           </div>
         ))}
+        {(!tier || tier === 'Lendas') && <MuralIndicados q={q} />}
         {tiers.every(t => !t.items.length) && <p style={{ color: 'rgba(255,255,255,.6)', padding: '3rem 0' }}>Nenhum artista encontrado.</p>}
       </div>
     </div>

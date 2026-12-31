@@ -18,7 +18,7 @@ import { ResistenciaHome, ResistenciaPainel, ResistenciaMember } from './Resiste
 import { UFTRoot, UFTBattlePage, UFTDesafio, UFTAceitar, UFTLiveBadge, UFTAlbum, UFTStudio, UFTLive, UFTSeason, UFTTrade } from './UFT';
 import { UFTMarket } from './UFTMarket';
 import CineTattoo from './CineTattoo';
-import { ArtistProfile, ArticlePage, useArtists, useArticles, ArtistCardLink, CATEGORY_LABEL, MagazineDirectory, ArtistsDirectory } from './ProfilePages';
+import { ArtistProfile, ArticlePage, useArtists, useArticles, ArtistCardLink, CATEGORY_LABEL, MagazineDirectory, ArtistsDirectory, VelhaGuarda } from './ProfilePages';
 import { ARTICLES } from './library';
 import { SiteTracker } from './analytics';
 
@@ -852,6 +852,7 @@ export default function App() {
         <Route path="/magazine" element={<MagazineDirectory Header={Header} />} />
         <Route path="/magazine/:slug" element={<ArticlePage Header={Header} />} />
         <Route path="/artists" element={<ArtistsDirectory Header={Header} />} />
+        <Route path="/velha-guarda" element={<VelhaGuarda Header={Header} />} />
         <Route path="/artists/:slug" element={<ArtistProfile Header={Header} />} />
         <Route path="/submit" element={<SubmitEventHub />} />
         <Route path="/contato" element={<ContactMediaKit />} />

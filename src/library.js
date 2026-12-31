@@ -1,3 +1,4 @@
+import { comHistoria } from './historia.js';
 // Gerado a partir do acervo antigo (translations.js / magazine-data.js) + matérias novas.
 // Para adicionar artistas sem mexer no código, use o Admin → Artistas (tabela mt_artists no Supabase).
 export const ARTICLES = [
@@ -458,7 +459,7 @@ export const ARTICLES = [
  }
 ];
 
-export const ARTISTS = [
+const ACERVO = [
  {
   "slug": "alemao",
   "name": "Alemão",
@@ -1561,3 +1562,5 @@ export const ARTISTS = [
   "articles": []
  }
 ];
+
+export const ARTISTS = comHistoria(ACERVO);
