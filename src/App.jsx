@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Flame, Swords, 
   CalendarDays, BookOpen, UserRound, Mail, Send, Search, Archive, Earth, ListFilter, 
   ChevronDown, RotateCcw, Sparkles, MapPin, Store, BadgeCheck, UserCircle, Globe, PlayCircle, Clock,
-  Calendar, User, Star
+  Calendar, User, Star, Clapperboard
 } from 'lucide-react';
 import { magazineArticles, featuredArtists, registeredEvents as fallbackEvents, registeredVideos } from './contentData';
 import { supabase } from './supabaseClient';
@@ -17,6 +17,7 @@ import MastersInkSelection from './MastersInkSelection';
 import { ResistenciaHome, ResistenciaPainel, ResistenciaMember } from './Resistencia';
 import { UFTRoot, UFTBattlePage, UFTDesafio, UFTAceitar, UFTLiveBadge, UFTAlbum, UFTStudio, UFTLive, UFTSeason, UFTTrade } from './UFT';
 import { UFTMarket } from './UFTMarket';
+import CineTattoo from './CineTattoo';
 import { ArtistProfile, ArticlePage, useArtists, useArticles, ArtistCardLink, CATEGORY_LABEL, MagazineDirectory, ArtistsDirectory } from './ProfilePages';
 import { ARTICLES } from './library';
 import { SiteTracker } from './analytics';
@@ -71,6 +72,7 @@ function Header() {
           {SHOW_DESAFIO && <button className="wte-nav-btn" onClick={() => navigate('/tattooweek')} style={{ color: 'var(--wte-gold)' }}><Sparkles size={14} /> Desafio dos Mestres</button>}
           <button className="wte-nav-btn" onClick={() => navigate('/resistencia')} style={{ color: '#ff4d4d' }}><Flame size={14} /> Resistência</button>
           <button className="wte-nav-btn" onClick={() => navigate('/uft')} style={{ color: '#60a5fa' }}><Swords size={14} /> UFT</button>
+          <button className="wte-nav-btn" onClick={() => navigate('/cine-tattoo')} style={{ color: '#ffe9c6', whiteSpace: 'nowrap' }}><Clapperboard size={14} /> Cine Tattoo</button>
           <button className="wte-nav-btn" onClick={() => navigate('/hub')}><Store size={14} /> Guest Hub</button>
           <button className="wte-nav-btn" onClick={() => navigate('/contato')}><Star size={14} /> Mídia Kit</button>
           <SignedOut>
@@ -95,7 +97,7 @@ function Header() {
 
           <div style={{ width: '1px', height: '24px', background: 'rgba(255,255,255,0.2)', margin: '0 0.5rem' }}></div>
           
-          <button className="wte-nav-btn" onClick={() => navigate('/hub')}><Store size={14} /> Marketplace & Guest</button>
+          <button className="wte-nav-btn wte-nav-dup" onClick={() => navigate('/hub')}><Store size={14} /> Marketplace & Guest</button>
         </nav>
       </div>
     </header>
@@ -865,6 +867,7 @@ export default function App() {
         <Route path="/uft/troca/:code" element={<UFTTrade Header={Header} />} />
         <Route path="/uft/market" element={<UFTMarket Header={Header} />} />
         <Route path="/uft/live" element={<UFTLive Header={Header} />} />
+        <Route path="/cine-tattoo" element={<CineTattoo Header={Header} />} />
         <Route path="/live" element={<UFTLive Header={Header} />} />
         <Route path="/uft/estudio" element={<UFTStudio Header={Header} />} />
         <Route path="/uft/aceitar/:id" element={<UFTAceitar Header={Header} />} />

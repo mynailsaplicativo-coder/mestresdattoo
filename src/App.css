@@ -553,3 +553,6 @@
     border-radius: 4px;
   }
 }
+
+/* Marketplace & Guest leva pro mesmo lugar do Guest Hub: some quando o menu aperta */
+@media (max-width: 1700px) { .wte-nav-dup { display: none; } }
