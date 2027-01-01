@@ -1,0 +1,98 @@
+// CINE TATTOO · ingresso pago no Stripe (página de pagamento do próprio Stripe).
+// GET: meus ingressos. POST { filme }: abre o pagamento. POST { conferir }: volta do pagamento.
+// POST com evento do Stripe (webhook): serve só de aviso, tudo é reconferido direto no Stripe.
+import { hasDb, sb } from './_uft.js';
+import { clerkUser } from './_clerk.js';
+import { DIAS, PRECO, VENDA } from '../src/cineVenda.js';
+
+const SITE = 'https://www.mestresdatattoo.com/cine-tattoo';
+const chave = () => process.env.STRIPE_SECRET_KEY;
+const pronto = () => !!chave() && hasDb();
+
+async function stripe(path, form) {
+  const r = await fetch(`https://api.stripe.com/v1/${path}`, {
+    method: form ? 'POST' : 'GET',
+    headers: { Authorization: `Bearer ${chave()}`, ...(form ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}) },
+    body: form ? new URLSearchParams(form).toString() : undefined,
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error?.message || `Stripe ${r.status}`), { status: r.status });
+  return j;
+}
+
+const meus = (id) => sb(`cine_ingressos?clerk_id=eq.${encodeURIComponent(id)}&status=eq.pago&vale_ate=gt.${new Date().toISOString()}&select=filme,vale_ate&order=vale_ate.desc`);
+
+// Confere a compra no Stripe e libera o ingresso (uma vez só por pagamento)
+async function confirma(id, dono) {
+  if (!/^cs_[A-Za-z0-9_]+$/.test(String(id || ''))) return 'invalido';
+  const s = await stripe(`checkout/sessions/${id}`);
+  const m = s.metadata || {};
+  if (m.origem !== 'cine-tattoo' || !m.clerk_id || !VENDA[m.filme]) return 'invalido';
+  if (dono && m.clerk_id !== dono) return 'invalido';
+  if (s.payment_status !== 'paid') return s.status === 'expired' ? 'expirado' : 'pendente';
+  if (s.amount_total !== PRECO || s.currency !== 'brl') return 'invalido';
+  await sb('cine_ingressos?on_conflict=stripe_id', {
+    method: 'POST',
+    headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
+    body: JSON.stringify({ stripe_id: s.id, pagamento_id: s.payment_intent, clerk_id: m.clerk_id, filme: Number(m.filme), valor_centavos: s.amount_total, vale_ate: new Date(Date.now() + DIAS * 864e5).toISOString() }),
+  });
+  return 'pago';
+}
+
+async function aviso(ev) {
+  const o = ev.data?.object || {};
+  if (/^checkout\.session\.(completed|async_payment_succeeded)$/.test(ev.type)) {
+    // a conta pode ter outras vendas: só olha as do cinema
+    if (o.metadata?.origem === 'cine-tattoo') await confirma(o.id);
+  } else if (ev.type === 'charge.refunded' && /^ch_[A-Za-z0-9]+$|^py_[A-Za-z0-9]+$/.test(o.id || '')) {
+    const c = await stripe(`charges/${o.id}`);
+    if (c.refunded && c.payment_intent) await sb(`cine_ingressos?pagamento_id=eq.${encodeURIComponent(c.payment_intent)}`, { method: 'PATCH', body: JSON.stringify({ status: 'devolvido' }) });
+  }
+}
+
+export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  const b = req.method === 'POST' ? (typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {})) : {};
+
+  if (b.object === 'event') {
+    if (!pronto()) return res.status(503).json({ error: 'Pagamento não configurado.' });
+    try { await aviso(b); return res.json({ ok: true }); }
+    catch (e) {
+      if (e.status === 404) return res.json({ ok: true }); // não existe nesta conta: nada a fazer
+      console.error('cine-ingresso aviso', e.message); return res.status(500).json({ error: 'tenta de novo' }); // o Stripe reenvia
+    }
+  }
+
+  try {
+    const user = await clerkUser(req);
+    const aberta = pronto() ? Object.keys(VENDA).filter(f => VENDA[f].aberta).map(Number) : [];
+    if (req.method === 'GET') return res.json({ aberta, meus: user && pronto() ? await meus(user.id) : [] });
+    if (req.method !== 'POST') return res.status(405).json({ error: 'Método não aceito.' });
+    if (!user) return res.status(401).json({ error: 'Entra na tua conta do site pra comprar o ingresso.' });
+    if (!pronto()) return res.status(503).json({ error: 'A bilheteria ainda não abriu.' });
+
+    if (b.conferir) { const status = await confirma(b.conferir, user.id); return res.json({ status, aberta, meus: await meus(user.id) }); }
+
+    const filme = Number(b.filme);
+    if (!aberta.includes(filme)) return res.status(409).json({ error: 'A venda desse filme ainda não abriu.' });
+    if ((await meus(user.id)).some(i => i.filme === filme)) return res.status(409).json({ error: 'Tu já tem ingresso pra esse filme.' });
+    // Sem fixar a forma de pagamento: aparecem as que estiverem ligadas no painel do Stripe (cartão, PIX...)
+    const s = await stripe('checkout/sessions', {
+      mode: 'payment', locale: 'pt-BR',
+      'line_items[0][quantity]': '1',
+      'line_items[0][price_data][currency]': 'brl',
+      'line_items[0][price_data][unit_amount]': String(PRECO),
+      'line_items[0][price_data][product_data][name]': `Cine Tattoo: ${VENDA[filme].titulo}`,
+      'line_items[0][price_data][product_data][description]': `Ingresso pra assistir por ${DIAS} dias`,
+      'metadata[origem]': 'cine-tattoo', 'metadata[clerk_id]': user.id, 'metadata[filme]': String(filme),
+      'payment_intent_data[metadata][origem]': 'cine-tattoo',
+      success_url: `${SITE}?compra={CHECKOUT_SESSION_ID}`, cancel_url: SITE,
+    });
+    return res.json({ url: s.url });
+  } catch (e) {
+    const m = String(e?.message || '');
+    console.error('cine-ingresso', m);
+    if (/cine_ingressos/.test(m) && /not exist|not find|schema cache/i.test(m)) return res.status(503).json({ error: 'A bilheteria ainda não abriu.' });
+    return res.status(500).json({ error: 'Não deu pra falar com o pagamento. Tenta de novo em um minuto.' });
+  }
+}

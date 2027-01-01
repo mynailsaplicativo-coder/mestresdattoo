@@ -49,7 +49,8 @@
 
 .ct-bt.sec{background:rgba(10,4,4,.72);color:var(--luz);box-shadow:inset 0 0 0 2px var(--luz)}
 .ct-bt.sec:hover{background:var(--luz);color:#1b0a08}
-.ct-posters .ct-bt{margin-top:1.1rem}
+.ct-posters .ct-bt{margin:1.1rem .7rem 0 0}
+.ct .ct-aviso{margin-top:1rem;color:var(--luz);font-weight:600}
 .ct .ct-ficha{font-size:.98rem;color:#bda48e}
 .ct-trailer{width:min(1180px,94vw,calc((100dvh - 110px)*1.7778));max-width:none;max-height:none;margin:auto;padding:0;border:0;background:#0a0404;color:var(--luz);overflow:hidden}
 .ct-trailer::backdrop{background:rgba(4,1,1,.93)}

@@ -180,11 +180,55 @@ async function compartilha(t) {
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 
-async function api(body, token) {
-  const r = await fetch('/api/cine', { method: body ? 'POST' : 'GET', headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: body ? JSON.stringify(body) : undefined });
+async function api(body, token, rota = '/api/cine') {
+  const r = await fetch(rota, { method: body ? 'POST' : 'GET', headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => { throw new Error('A plateia não respondeu. Tenta de novo em um minuto.'); });
   if (!r.ok) throw Object.assign(new Error(j.error || 'Deu ruim. Tenta de novo.'), { sala: j.ocupadas ? j : null });
   return j;
+}
+
+// ===== BILHETERIA =====
+function useBilheteria() {
+  const [q, setQ] = useSearchParams();
+  const { isLoaded, isSignedIn, getToken } = useAuth();
+  const [b, setB] = useState({ aberta: [], meus: [] });
+  const [aviso, setAviso] = useState('');
+  const compra = q.get('compra');
+  useEffect(() => {
+    if (!isLoaded) return;
+    let vivo = true, t;
+    const busca = async (vez = 0) => {
+      try {
+        const volta = compra && isSignedIn;
+        const j = await api(volta ? { conferir: compra } : null, isSignedIn ? await getToken() : null, '/api/cine-ingresso');
+        if (!vivo) return;
+        setB(j);
+        if (!volta) return;
+        if (j.status === 'pendente' && vez < 20) { setAviso('Esperando o pagamento cair. Pode deixar essa página aberta.'); t = setTimeout(() => busca(vez + 1), 4000); return; }
+        setAviso({ pago: 'Pagamento confirmado. Teu ingresso tá liberado!', pendente: 'O pagamento ainda não caiu. Assim que cair, o ingresso aparece aqui na tua conta.', expirado: 'Essa compra expirou e nada foi cobrado. É só comprar de novo.' }[j.status] || 'Não achei essa compra na tua conta.');
+        if (j.status === 'pago') { trackAction('cine_compra', compra.slice(-8)); setQ({}, { replace: true }); }
+      } catch (e) { if (vivo && compra) setAviso(e.message); }
+    };
+    busca();
+    return () => { vivo = false; clearTimeout(t); };
+  }, [isLoaded, isSignedIn]); // eslint-disable-line react-hooks/exhaustive-deps
+  return { ...b, aviso };
+}
+function Ingresso({ filme, bilheteria }) {
+  const navigate = useNavigate();
+  const { isSignedIn, getToken } = useAuth();
+  const [indo, setIndo] = useState(false);
+  const [erro, setErro] = useState('');
+  const meu = bilheteria.meus.find(i => i.filme === filme.id);
+  if (meu) return <p className="ct-ficha">Teu ingresso vale até {new Date(meu.vale_ate).toLocaleDateString('pt-BR')}.</p>;
+  if (!bilheteria.aberta.includes(filme.id)) return null;
+  async function compra() {
+    if (!isSignedIn) { navigate('/auth?next=' + encodeURIComponent('/cine-tattoo')); return; }
+    setErro(''); setIndo(true); trackAction('cine_comprar', filme.titulo);
+    try { const j = await api({ filme: filme.id }, await getToken(), '/api/cine-ingresso'); window.location.assign(j.url); }
+    catch (e) { setErro(e.message); setIndo(false); }
+  }
+  return <><button className="ct-bt" disabled={indo} onClick={compra}>{indo ? 'Abrindo o pagamento...' : 'Comprar ingresso, R$\u00a020'}</button>{erro && <p className="ct-erro" role="alert">{erro}</p>}</>;
 }
 
 // ===== PLATEIA =====
@@ -298,6 +342,7 @@ function Plateia() {
 export default function CineTattoo({ Header }) {
   useEffect(() => { const t = document.title; document.title = 'Cine Tattoo: filmes de tatuagem | Mestres da Tattoo'; return () => { document.title = t; }; }, []);
   const [trailer, setTrailer] = useState(null);
+  const bilheteria = useBilheteria();
   return (
     <div className="ct">
       <Header />
@@ -316,6 +361,7 @@ export default function CineTattoo({ Header }) {
           <div className="ct-txt">
             <h2>Em breve no cartaz</h2>
             <p>Cada ingresso custa R$&nbsp;20 e vale pra um filme. Pagou no PIX, tu tem 30 dias pra assistir quantas vezes quiser.</p>
+            {bilheteria.aviso && <p className="ct-aviso" role="status">{bilheteria.aviso}</p>}
           </div>
           <div className="ct-posters">
             {FILMES.map(f => (
@@ -325,6 +371,7 @@ export default function CineTattoo({ Header }) {
                 <p>{f.sinopse}</p>
                 {f.ficha && <p className="ct-ficha">{f.ficha}</p>}
                 {f.trailer && <button className="ct-bt sec" onClick={() => setTrailer(f)}>Assistir trailer</button>}
+                <Ingresso filme={f} bilheteria={bilheteria} />
               </article>
             ))}
           </div>
