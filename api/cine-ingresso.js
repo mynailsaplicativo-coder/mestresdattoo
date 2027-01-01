@@ -55,6 +55,9 @@ export default async function handler(req, res) {
   const b = req.method === 'POST' ? (typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {})) : {};
 
   if (b.object === 'event') {
+    // a conta do Stripe recebe avisos de outros projetos: esses saem daqui com "ok" e pronto
+    if (/^checkout\.session\./.test(b.type) && b.data?.object?.metadata?.origem !== 'cine-tattoo') return res.json({ ok: true });
+    if (b.type === 'charge.refunded' && !pronto()) return res.json({ ok: true }); // sem chave não existe ingresso vendido
     if (!pronto()) return res.status(503).json({ error: 'Pagamento não configurado.' });
     try { await aviso(b); return res.json({ ok: true }); }
     catch (e) {
