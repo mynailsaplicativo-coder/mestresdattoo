@@ -9,6 +9,8 @@ import './CineTattoo.css';
 const FILMES = [
   { id: 2, capa: '/cine/brasilia-visceral.webp', alt: 'Capa do documentário Brasília Visceral: pôr do sol na ponte JK e potes de tinta de tatuagem', titulo: 'Brasília Visceral', trailer: '/cine/brasilia-visceral-trailer.mp4', thumb: '/cine/brasilia-tela.webp',
     sinopse: 'Teve um tempo em que tatuado era tratado como bandido. Quem tatuava em Brasília nessa época conta como encarou o preconceito, fez as próprias agulhas e levantou a cena da cidade.', ficha: 'Documentário, 1h04. Produção André Graffiti.' },
+  { id: 3, capa: '/cine/tattoo-nation.webp', alt: 'Costas tatuadas em preto e cinza com o rosto de um palhaço de óculos na testa', titulo: 'Tattoo Nation',
+    sinopse: 'A história do preto e cinza contada por quem fez: Freddy Negrete, Jack Rudy, Charlie Cartwright, Ed Hardy, Mark Mahoney e Mister Cartoon.', ficha: 'Documentário, 2013, 1h26. Direção Eric Schwartz.' },
   { id: 1, capa: '/cine/cartaz-1.webp', alt: 'Braço tatuado com claquete, câmera e rolo de filme sob a luz do projetor', titulo: 'Título em segredo', sinopse: 'Produção do Mestres da Tattoo. Tá sendo filmado agora.' },
 ];
 const WHATS = 'https://wa.me/5521985262854?text=' + encodeURIComponent('Oi! Tenho um filme de tatuagem e quero passar no Cine Tattoo.');

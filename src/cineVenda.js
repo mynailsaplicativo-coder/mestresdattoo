@@ -4,4 +4,5 @@ export const PRECO = 2000; // centavos
 export const DIAS = 30;
 export const VENDA = {
   2: { titulo: 'Brasília Visceral', aberta: false },
+  3: { titulo: 'Tattoo Nation', aberta: false },
 };
