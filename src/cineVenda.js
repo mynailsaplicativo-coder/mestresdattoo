@@ -1,7 +1,6 @@
 // Venda de ingressos do Cine Tattoo (usado pela página e pelo servidor).
 // Cada filme tem a data de estreia: antes dela é pré-venda, e o filme só abre a partir dela.
-// Depois da estreia, a venda só continua se o vídeo estiver configurado na Vercel
-// (BUNNY_LIBRARY_ID, BUNNY_TOKEN_KEY e CINE_VIDEO_<número do filme>). Assim ninguém paga sem ter o que assistir.
+// Depois da estreia, a venda só continua se o filme estiver pronto no site (api/_filme.js). Assim ninguém paga sem ter o que assistir.
 export const PRECO = 2000; // centavos
 export const DIAS = 30;
 export const VENDA = {

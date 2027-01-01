@@ -2,9 +2,9 @@
 // GET: meus ingressos. POST { filme }: abre o pagamento. POST { conferir }: volta do pagamento.
 // POST { assistir }: confere o ingresso e devolve um link do filme que vence sozinho.
 // POST com evento do Stripe (webhook): serve só de aviso, tudo é reconferido direto no Stripe.
-import { createHash } from 'node:crypto';
 import { hasDb, sb } from './_uft.js';
 import { clerkUser } from './_clerk.js';
+import { passa, passe, projeta, publica } from './_filme.js';
 import { sala as plateia } from './cine.js';
 import { poltronaValida } from '../src/cineSala.js';
 import { DIAS, PRECO, SESSAO, VENDA, preVenda } from '../src/cineVenda.js';
@@ -13,16 +13,7 @@ const SITE = 'https://www.mestresdatattoo.com/cine-tattoo';
 const chave = () => process.env.STRIPE_SECRET_KEY;
 const pronto = () => !!chave() && hasDb();
 
-// Vídeo no Bunny Stream: o link só abre com a assinatura feita aqui e vale por 6 horas
-const HORAS = 6;
-const video = (f) => { const v = String(process.env[`CINE_VIDEO_${f}`] || '').trim(); return /^[0-9a-f-]{36}$/i.test(v) ? v : null; };
-const sala = () => { const lib = String(process.env.BUNNY_LIBRARY_ID || '').trim(), key = String(process.env.BUNNY_TOKEN_KEY || '').trim(); return /^\d+$/.test(lib) && key ? { lib, key } : null; };
-const passa = (f) => !!(sala() && video(f));
 const vende = (f) => !!VENDA[f]?.aberta && (preVenda(f) || passa(f));
-function link(f) {
-  const { lib, key } = sala(), v = video(f), expires = Math.floor(Date.now() / 1000) + HORAS * 3600;
-  return `https://iframe.mediadelivery.net/embed/${lib}/${v}?token=${createHash('sha256').update(key + v + expires).digest('hex')}&expires=${expires}&autoplay=true&responsive=true`;
-}
 
 async function stripe(path, form) {
   const r = await fetch(`https://api.stripe.com/v1/${path}`, {
@@ -93,6 +84,12 @@ export default async function handler(req, res) {
     }
   }
 
+  if (req.method === 'GET' && hasDb()) {
+    const q = new URL(req.url || '/', SITE).searchParams;
+    if (q.has('cofre')) return res.json({ cofre: publica() }); // chave pública, serve só pra trancar
+    if (q.has('rolo') || q.has('chave')) return projeta({ rolo: q.get('rolo'), chave: q.get('chave') }, res);
+  }
+
   try {
     const user = await clerkUser(req);
     const aberta = pronto() ? Object.keys(VENDA).filter(vende).map(Number) : [];
@@ -108,7 +105,7 @@ export default async function handler(req, res) {
       if (!(await meus(user.id)).some(i => i.filme === f)) return res.status(403).json({ error: 'Teu ingresso pra esse filme não tá valendo.' });
       if (preVenda(f)) return res.status(403).json({ error: `O filme abre dia ${VENDA[f].dia}. Teu ingresso tá garantido.` });
       if (!passa(f)) return res.status(503).json({ error: 'O filme tá fora do ar agora. Teu ingresso continua valendo, tenta daqui a pouco.' });
-      return res.json({ url: link(f) });
+      return res.json({ url: `/api/cine-ingresso?rolo=${passe(f)}` });
     }
 
     const filme = Number(b.filme);

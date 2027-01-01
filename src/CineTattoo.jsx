@@ -193,11 +193,33 @@ async function api(body, token, rota = '/api/cine') {
 
 // ===== SESSÃO =====  O filme de verdade, pra quem tem ingresso
 function Sessao({ filme, url, fechar }) {
-  const d = useRef(null);
-  useEffect(() => { if (!d.current.open) d.current.showModal(); }, []);
+  const d = useRef(null), v = useRef(null);
+  const [erro, setErro] = useState('');
+  useEffect(() => {
+    if (!d.current.open) d.current.showModal();
+    const el = v.current, onde = `cine-parou-${filme.id}`;
+    let hls, vivo = true, salvo = 0;
+    const falhou = () => vivo && setErro('O filme parou de carregar. Sai da sessão e abre de novo: ele volta de onde tu parou.');
+    const volta = () => { try { const t = Number(localStorage.getItem(onde)); if (t > 30 && t < el.duration - 60) el.currentTime = t; } catch { /* sem memória no navegador */ } };
+    const guarda = () => { if (Math.abs(el.currentTime - salvo) < 5) return; salvo = el.currentTime; try { localStorage.setItem(onde, String(Math.floor(salvo))); } catch { /* idem */ } };
+    el.addEventListener('loadedmetadata', volta, { once: true }); el.addEventListener('timeupdate', guarda);
+    (async () => {
+      const { default: Hls } = await import('hls.js/light');
+      if (!vivo) return;
+      if (Hls.isSupported()) {
+        let tentou = false;
+        hls = new Hls({ maxBufferLength: 40, maxMaxBufferLength: 60, maxBufferSize: 12e6 });
+        hls.on(Hls.Events.ERROR, (_, e) => { if (!e.fatal) return; if (e.type === Hls.ErrorTypes.MEDIA_ERROR && !tentou) { tentou = true; hls.recoverMediaError(); } else falhou(); });
+        hls.loadSource(url); hls.attachMedia(el);
+      } else { el.addEventListener('error', falhou); el.src = url; } // iPhone toca direto
+      el.play().catch(() => {});
+    })().catch(falhou);
+    return () => { vivo = false; hls?.destroy(); el.removeAttribute('src'); el.load(); };
+  }, [url, filme.id]);
   return (
     <dialog className="ct-trailer" ref={d} aria-label={`Filme ${filme.titulo}`} onClose={fechar}>
-      <iframe src={url} title={filme.titulo} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+      <video ref={v} controls playsInline controlsList="nodownload" onContextMenu={e => e.preventDefault()} />
+      {erro && <p className="ct-erro" role="alert">{erro}</p>}
       <div><strong>{filme.titulo}</strong><button className="ct-lk" onClick={fechar}>Sair da sessão</button></div>
     </dialog>
   );
