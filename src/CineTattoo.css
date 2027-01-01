@@ -54,7 +54,7 @@
 .ct .ct-ficha{font-size:.98rem;color:#bda48e}
 .ct-trailer{width:min(1180px,94vw,calc((100dvh - 110px)*1.7778));max-width:none;max-height:none;margin:auto;padding:0;border:0;background:#0a0404;color:var(--luz);overflow:hidden}
 .ct-trailer::backdrop{background:rgba(4,1,1,.93)}
-.ct-trailer video{display:block;width:100%;aspect-ratio:16/9;background:#000}
+.ct-trailer video,.ct-trailer iframe{display:block;border:0;width:100%;aspect-ratio:16/9;background:#000}
 .ct-trailer div{display:flex;justify-content:space-between;align-items:center;padding:.5rem .8rem}
 
 /* ---- cartaz ---- */

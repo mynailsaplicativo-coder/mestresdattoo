@@ -189,6 +189,18 @@ async function api(body, token, rota = '/api/cine') {
   return j;
 }
 
+// ===== SESSÃO =====  O filme de verdade, pra quem tem ingresso
+function Sessao({ filme, url, fechar }) {
+  const d = useRef(null);
+  useEffect(() => { if (!d.current.open) d.current.showModal(); }, []);
+  return (
+    <dialog className="ct-trailer" ref={d} aria-label={`Filme ${filme.titulo}`} onClose={fechar}>
+      <iframe src={url} title={filme.titulo} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+      <div><strong>{filme.titulo}</strong><button className="ct-lk" onClick={fechar}>Sair da sessão</button></div>
+    </dialog>
+  );
+}
+
 // ===== BILHETERIA =====
 function useBilheteria() {
   const [q, setQ] = useSearchParams();
@@ -221,8 +233,20 @@ function Ingresso({ filme, bilheteria }) {
   const { isSignedIn, getToken } = useAuth();
   const [indo, setIndo] = useState(false);
   const [erro, setErro] = useState('');
+  const [sessao, setSessao] = useState(null);
   const meu = bilheteria.meus.find(i => i.filme === filme.id);
-  if (meu) return <p className="ct-ficha">Teu ingresso vale até {new Date(meu.vale_ate).toLocaleDateString('pt-BR')}.</p>;
+  async function assiste() {
+    setErro(''); setIndo(true); trackAction('cine_assistir', filme.titulo);
+    try { const j = await api({ assistir: filme.id }, await getToken(), '/api/cine-ingresso'); setSessao(j.url); }
+    catch (e) { setErro(e.message); }
+    setIndo(false);
+  }
+  if (meu) return <>
+    <p className="ct-ficha">Teu ingresso vale até {new Date(meu.vale_ate).toLocaleDateString('pt-BR')}.</p>
+    <button className="ct-bt" disabled={indo} onClick={assiste}>{indo ? 'Apagando as luzes...' : 'Assistir agora'}</button>
+    {erro && <p className="ct-erro" role="alert">{erro}</p>}
+    {sessao && <Sessao filme={filme} url={sessao} fechar={() => setSessao(null)} />}
+  </>;
   if (!bilheteria.aberta.includes(filme.id)) return null;
   async function compra() {
     if (!isSignedIn) { navigate('/auth?next=' + encodeURIComponent('/cine-tattoo')); return; }
@@ -361,7 +385,7 @@ export default function CineTattoo({ Header }) {
 
         <section className="ct-cartaz">
           <div className="ct-txt">
-            <h2>Em breve no cartaz</h2>
+            <h2>{bilheteria.aberta.length ? 'No cartaz' : 'Em breve no cartaz'}</h2>
             <p>Cada ingresso custa R$&nbsp;20 e vale pra um filme. Pagou no PIX, tu tem 30 dias pra assistir quantas vezes quiser.</p>
             {bilheteria.aviso && <p className="ct-aviso" role="status">{bilheteria.aviso}</p>}
           </div>
