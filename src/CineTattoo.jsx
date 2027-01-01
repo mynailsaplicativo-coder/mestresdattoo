@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth, useUser } from '@clerk/clerk-react';
 import { trackAction } from './analytics';
 import { FILAS, POR_FILA, LUGARES, poltronaValida } from './cineSala';
+import { SESSAO, VENDA, preVenda } from './cineVenda';
 import './CineTattoo.css';
 
 // ===== FILMES =====  Pra revelar um filme: troque titulo e sinopse e, se tiver, a capa.
@@ -13,6 +14,7 @@ const FILMES = [
     sinopse: 'A história do preto e cinza contada por quem fez: Freddy Negrete, Jack Rudy, Charlie Cartwright, Ed Hardy, Mark Mahoney e Mister Cartoon.', ficha: 'Documentário, 2013, 1h26. Direção Eric Schwartz.' },
   { id: 1, capa: '/cine/cartaz-1.webp', alt: 'Braço tatuado com claquete, câmera e rolo de filme sob a luz do projetor', titulo: 'Título em segredo', sinopse: 'Produção do Mestres da Tattoo. Tá sendo filmado agora.' },
 ];
+const ABRE = VENDA[SESSAO]; // o filme da sala com poltrona
 const WHATS = 'https://wa.me/5521985262854?text=' + encodeURIComponent('Oi! Tenho um filme de tatuagem e quero passar no Cine Tattoo.');
 const calmo = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -160,7 +162,7 @@ async function ingressoStory({ nome, poltrona, sessao }) {
   for (let i = 0; i <= 13; i++) for (const px of [X, X + L]) { x.beginPath(); x.arc(px, Y + i * 40, 11, 0, 6.3); x.fill(); }
   x.strokeStyle = '#7d1216'; x.lineWidth = 4; x.strokeRect(X + 34, Y + 30, L - 68, A - 60);
   x.textAlign = 'left'; x.fillStyle = '#7d1216';
-  x.font = '600 34px "Bricolage Grotesque"'; x.fillText('Lugar guardado na estreia', X + 74, Y + 100);
+  x.font = '600 34px "Bricolage Grotesque"'; x.fillText(`Estreia, ${ABRE.dia}`, X + 74, Y + 100);
   x.fillStyle = '#1b0a08'; x.font = '800 66px "Bricolage Grotesque"'; x.fillText(nome, X + 74, Y + 190, L - 150);
   x.fillStyle = '#7d1216'; x.font = '230px UnifrakturCook'; x.fillText(poltrona, X + 66, Y + 420, 420);
   x.textAlign = 'right'; x.fillStyle = '#1b0a08'; x.font = '600 36px "Bricolage Grotesque"';
@@ -235,12 +237,14 @@ function Ingresso({ filme, bilheteria }) {
   const [erro, setErro] = useState('');
   const [sessao, setSessao] = useState(null);
   const meu = bilheteria.meus.find(i => i.filme === filme.id);
+  const espera = preVenda(filme.id);
   async function assiste() {
     setErro(''); setIndo(true); trackAction('cine_assistir', filme.titulo);
     try { const j = await api({ assistir: filme.id }, await getToken(), '/api/cine-ingresso'); setSessao(j.url); }
     catch (e) { setErro(e.message); }
     setIndo(false);
   }
+  if (meu && espera) return <p className="ct-aviso">Teu ingresso tá garantido. O filme abre aqui dia {VENDA[filme.id].dia}.</p>;
   if (meu) return <>
     <p className="ct-ficha">Teu ingresso vale até {new Date(meu.vale_ate).toLocaleDateString('pt-BR')}.</p>
     <button className="ct-bt" disabled={indo} onClick={assiste}>{indo ? 'Apagando as luzes...' : 'Assistir agora'}</button>
@@ -248,6 +252,7 @@ function Ingresso({ filme, bilheteria }) {
     {sessao && <Sessao filme={filme} url={sessao} fechar={() => setSessao(null)} />}
   </>;
   if (!bilheteria.aberta.includes(filme.id)) return null;
+  if (filme.id === SESSAO) return <a className="ct-bt" href="#plateia">Escolher poltrona, R$&nbsp;20</a>;
   async function compra() {
     if (!isSignedIn) { navigate('/auth?next=' + encodeURIComponent('/cine-tattoo')); return; }
     setErro(''); setIndo(true); trackAction('cine_comprar', filme.titulo);
@@ -258,7 +263,7 @@ function Ingresso({ filme, bilheteria }) {
 }
 
 // ===== PLATEIA =====
-function Plateia() {
+function Plateia({ bilheteria }) {
   const navigate = useNavigate();
   const [q] = useSearchParams();
   const { isLoaded, isSignedIn, getToken } = useAuth();
@@ -280,18 +285,26 @@ function Plateia() {
       catch (e) { if (vivo) { setSala({ sessao: 1, ocupadas: [], minha: null, fechada: true }); setErro(e.message); } }
     })();
     return () => { vivo = false; };
-  }, [isSignedIn]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isSignedIn, bilheteria.meus.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => { if (q.get('poltrona')) document.getElementById('plateia')?.scrollIntoView(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (q.get('poltrona') || q.get('compra')) document.getElementById('plateia')?.scrollIntoView(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const minha = sala?.minha;
   const ocup = new Set((sala?.ocupadas || []).filter(p => p !== minha?.poltrona));
   const escolhida = minha && !trocando ? minha.poltrona : sel;
   const valor = nome ?? minha?.nome ?? user?.fullName ?? '';
+  const pago = !!sala?.pago, vende = bilheteria.aberta.includes(SESSAO);
   const livres = LUGARES - (sala?.ocupadas?.length || 0);
 
+  async function paga(poltrona) {
+    setErro(''); setIndo(true); trackAction('cine_comprar', poltrona);
+    try { const j = await api({ filme: SESSAO, poltrona, nome: valor }, await getToken(), '/api/cine-ingresso'); window.location.assign(j.url); }
+    catch (x) { setErro(x.message); if (x.sala) { setSala(x.sala); setSel(''); } setIndo(false); }
+  }
   async function guarda(e) {
-    e.preventDefault(); setErro(''); setIndo(true);
+    e.preventDefault();
+    if (!pago) { paga(sel); return; }
+    setErro(''); setIndo(true);
     try {
       const j = await api({ poltrona: sel, nome: valor, email: user?.primaryEmailAddress?.emailAddress || '' }, await getToken());
       setSala(j); setTrocando(false); setSel(''); trackAction('cine_poltrona', sel);
@@ -304,7 +317,8 @@ function Plateia() {
     <section className="ct-plateia" id="plateia">
       <div className="ct-txt">
         <h2>Escolhe a tua poltrona</h2>
-        <p>Garante teu lugar na estreia. Marcar é grátis: tu só paga quando o filme abrir, se quiser assistir.</p>
+        <p>A estreia é dia {ABRE.dia}, com o {ABRE.titulo}. A poltrona custa R$&nbsp;20 e já é o teu ingresso: a partir da estreia, tu tem 30 dias pra assistir.</p>
+        {bilheteria.aviso && <p className="ct-aviso" role="status">{bilheteria.aviso}</p>}
       </div>
 
       <div className="ct-sala">
@@ -331,32 +345,35 @@ function Plateia() {
           : minha && !trocando ? (
             <>
               <div className="ct-ingresso" ref={ingresso} tabIndex={-1}>
-                <small>Lugar guardado na estreia</small>
+                <small>{pago ? `Estreia, ${ABRE.dia}` : 'Falta pagar'}</small>
                 <strong>{minha.nome}</strong>
                 <b>{minha.poltrona}</b>
                 <span>Fila {minha.poltrona[0]}, poltrona {minha.poltrona.slice(1)}<br />Sessão {minha.sessao}</span>
               </div>
-              <p>Quando a estreia for marcada, a gente te avisa no e-mail da tua conta.</p>
-              <div className="ct-bts">
+              <p>{pago ? `Ingresso pago. O filme abre aqui nesta página dia ${ABRE.dia}.` : 'Essa poltrona foi marcada antes da venda abrir. Paga o ingresso pra ela ficar garantida.'}</p>
+              {!pago && vende && <button className="ct-bt" disabled={indo} onClick={() => paga(minha.poltrona)}>{indo ? 'Abrindo o pagamento...' : 'Pagar R$\u00a020'}</button>}
+              {pago && <div className="ct-bts">
                 <button className="ct-bt" disabled={img === 'indo'} onClick={async () => { setImg('indo'); try { await compartilha(minha); setImg(''); } catch { setImg('erro'); } }}>{img === 'indo' ? 'Imprimindo...' : 'Postar meu ingresso'}</button>
                 <button className="ct-lk" onClick={() => { setTrocando(true); setSel(minha.poltrona); }}>Trocar de poltrona</button>
-              </div>
+              </div>}
               {img === 'erro' && <p className="ct-erro">A imagem não saiu. Tenta de novo.</p>}
             </>
           ) : !sel ? (
-            <p className="ct-cta"><b>{livres === LUGARES ? 'A sala tá vazia. Senta primeiro.' : `${livres} ${livres === 1 ? 'lugar livre' : 'lugares livres'} na sessão ${sala.sessao}.`}</b> Toca numa poltrona pra marcar.</p>
+            <p className="ct-cta"><b>{livres === LUGARES ? 'A sala tá vazia. Senta primeiro.' : `${livres} ${livres === 1 ? 'lugar livre' : 'lugares livres'} na sessão ${sala.sessao}.`}</b> {pago ? 'Teu ingresso tá pago. Toca na poltrona que tu quer.' : 'Toca numa poltrona pra escolher.'}</p>
+          ) : !pago && !vende ? (
+            <p className="ct-cta"><b>A venda tá fechada agora.</b> Volta daqui a pouco.</p>
           ) : isLoaded && isSignedIn ? (
             <form onSubmit={guarda}>
               <b className="ct-num">{sel}</b>
               <label>Nome no ingresso<input value={valor} maxLength={40} onChange={e => setNome(e.target.value)} required minLength={2} autoComplete="name" /></label>
-              <button className="ct-bt" disabled={indo}>{indo ? 'Guardando...' : 'Guardar meu lugar'}</button>
+              <button className="ct-bt" disabled={indo}>{pago ? (indo ? 'Guardando...' : 'Guardar meu lugar') : (indo ? 'Abrindo o pagamento...' : 'Pagar R$\u00a020 e garantir')}</button>
               {trocando && <button type="button" className="ct-lk" onClick={() => { setTrocando(false); setSel(''); }}>Ficar na {minha.poltrona}</button>}
             </form>
           ) : (
             <div className="ct-entra">
               <b className="ct-num">{sel}</b>
-              <p>Essa tá livre. Entra na tua conta do site pra ela ficar no teu nome.</p>
-              <button className="ct-bt" onClick={() => navigate(`/auth?next=${encodeURIComponent(`/cine-tattoo?poltrona=${sel}`)}`)}>Entrar e guardar a {sel}</button>
+              <p>Essa tá livre. Entra na tua conta do site e paga R$&nbsp;20 pra ela ficar no teu nome.</p>
+              <button className="ct-bt" onClick={() => navigate(`/auth?next=${encodeURIComponent(`/cine-tattoo?poltrona=${sel}`)}`)}>Entrar e comprar a {sel}</button>
             </div>
           )}
         {erro && !sala?.fechada && <p className="ct-erro" role="alert">{erro}</p>}
@@ -378,15 +395,15 @@ export default function CineTattoo({ Header }) {
           <Sala assistir={() => setTrailer(FILMES[0])} pausa={!!trailer} />
           <div className="ct-abre">
             <h1>O cinema da&nbsp;tatuagem</h1>
-            <p>Filme de tattoo na tua tela por R$&nbsp;20. E o dinheiro que entra vai pra doações e campanhas.</p>
+            <p>Estreia dia {ABRE.dia}. Filme de tattoo na tua tela por R$&nbsp;20, e o dinheiro que entra vai pra doações e campanhas.</p>
             <div className="ct-bts"><a className="ct-bt" href="#plateia">Escolher minha poltrona</a><button className="ct-bt sec" onClick={() => setTrailer(FILMES[0])}>Assistir trailer</button></div>
           </div>
         </section>
 
         <section className="ct-cartaz">
           <div className="ct-txt">
-            <h2>{bilheteria.aberta.length ? 'No cartaz' : 'Em breve no cartaz'}</h2>
-            <p>Cada ingresso custa R$&nbsp;20 e vale pra um filme. Pagou no PIX, tu tem 30 dias pra assistir quantas vezes quiser.</p>
+            <h2>No cartaz</h2>
+            <p>Cada ingresso custa R$&nbsp;20 e vale pra um filme. Tu tem 30 dias pra assistir quantas vezes quiser.</p>
             {bilheteria.aviso && <p className="ct-aviso" role="status">{bilheteria.aviso}</p>}
           </div>
           <div className="ct-posters">
@@ -394,6 +411,7 @@ export default function CineTattoo({ Header }) {
               <article key={f.id}>
                 <div className="ct-vitrine"><img src={f.capa} alt={f.alt} loading="lazy" width="960" height="1280" /></div>
                 <h3>{f.titulo}</h3>
+                {preVenda(f.id) && <p className="ct-dia">Estreia dia {VENDA[f.id].dia}</p>}
                 <p>{f.sinopse}</p>
                 {f.ficha && <p className="ct-ficha">{f.ficha}</p>}
                 {f.trailer && <button className="ct-bt sec" onClick={() => setTrailer(f)}>Assistir trailer</button>}
@@ -408,7 +426,7 @@ export default function CineTattoo({ Header }) {
           <span>O dinheiro dos ingressos do Cine Tattoo vai pra doações e campanhas.</span>
         </section>
 
-        <Plateia />
+        <Plateia bilheteria={bilheteria} />
 
         <section className="ct-diretor">
           <img src="/cine/sala-v.webp" alt="" loading="lazy" />

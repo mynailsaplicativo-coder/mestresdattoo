@@ -1,12 +1,16 @@
-// CINE TATTOO · plateia da estreia: cada conta do site marca UMA poltrona (de graça).
+// CINE TATTOO · plateia da estreia: a poltrona vem com o ingresso pago (api/cine-ingresso.js).
+// Aqui a pessoa vê a sala e, com ingresso valendo, escolhe ou troca de poltrona.
 // Nome e e-mail ficam só no banco; a página pública recebe apenas quais poltronas estão ocupadas.
 import { hasDb, sb } from './_uft.js';
 import { clerkUser } from './_clerk.js';
 import { LUGARES, poltronaValida } from '../src/cineSala.js';
+import { SESSAO } from '../src/cineVenda.js';
 
 const falta = (m) => /cine_plateia/.test(m) && /not exist|not find|schema cache/i.test(m);
 
-async function sala(userId) {
+export const temIngresso = async (userId) => !!(await sb(`cine_ingressos?clerk_id=eq.${encodeURIComponent(userId)}&filme=eq.${SESSAO}&status=eq.pago&vale_ate=gt.${new Date().toISOString()}&select=id&limit=1`)).length;
+
+export async function sala(userId) {
   const [minha] = userId ? await sb(`cine_plateia?clerk_id=eq.${encodeURIComponent(userId)}&select=nome,sessao,poltrona`) : [];
   // Sessão aberta = a última; quando lota, abre a próxima.
   const [ult] = await sb('cine_plateia?select=sessao&order=sessao.desc&limit=1');
@@ -14,7 +18,7 @@ async function sala(userId) {
   let rows = await sb(`cine_plateia?sessao=eq.${sessao}&select=poltrona`);
   if (rows.length >= LUGARES && !minha) { sessao += 1; rows = []; }
   if (minha && minha.sessao !== sessao) { sessao = minha.sessao; rows = await sb(`cine_plateia?sessao=eq.${sessao}&select=poltrona`); }
-  return { sessao, ocupadas: rows.map(r => r.poltrona), minha: minha || null };
+  return { sessao, ocupadas: rows.map(r => r.poltrona), minha: minha || null, pago: userId ? await temIngresso(userId) : false };
 }
 
 export default async function handler(req, res) {
@@ -35,6 +39,7 @@ export default async function handler(req, res) {
     const dados = { nome, poltrona, email: /^\S+@\S+\.\S+$/.test(email) ? email : null };
 
     const antes = await sala(user.id);
+    if (!antes.pago) return res.status(402).json({ error: 'A poltrona é tua depois do pagamento do ingresso.' });
     try {
       if (antes.minha) await sb(`cine_plateia?clerk_id=eq.${encodeURIComponent(user.id)}`, { method: 'PATCH', body: JSON.stringify(dados) });
       else await sb('cine_plateia', { method: 'POST', body: JSON.stringify({ ...dados, clerk_id: user.id, sessao: antes.sessao }) });
