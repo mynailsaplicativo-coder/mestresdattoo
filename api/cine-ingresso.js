@@ -86,7 +86,7 @@ export default async function handler(req, res) {
 
   if (req.method === 'GET' && hasDb()) {
     const q = new URL(req.url || '/', SITE).searchParams;
-    if (q.has('cofre')) return res.json({ cofre: publica() }); // chave pública, serve só pra trancar
+    if (q.has('cofre')) return res.json({ cofre: publica(), prontos: Object.keys(VENDA).filter(passa).map(Number) }); // chave pública, serve só pra trancar
     if (q.has('rolo') || q.has('chave')) return projeta({ rolo: q.get('rolo'), chave: q.get('chave') }, res);
   }
 
